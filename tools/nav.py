@@ -2,7 +2,8 @@
 To add a language: write src/<id>/, add its tree to NAVS, and set ready to True in LANGS.
 Use the same page ids in every language: the switcher then stays on the page that is open."""
 LANGS=[dict(id='python',name='Python',ab='Py',ready=True),dict(id='java',name='Java',ab='Ja',ready=False),dict(id='cpp',name='C++',ab='C+',ready=False),dict(id='javascript',name='JavaScript',ab='JS',ready=False)]
-NEXT=['Strings','Graphs','Trees','Design a data structure','Heaps','Dynamic programming','Stacks','Backtracking','Linked lists','Tries']
+# in learning order: each topic uses only what came before it
+NEXT=['Strings','Linked lists','Stacks and queues','Trees','Heaps','Tries','Graphs','Backtracking','Dynamic programming','Design a data structure']
 NAVS={'python':{
  'pins':[['intro','Introduction','home'],['problems','Problems','code'],['mock','Mock interview','chat']],
  'sections':[
