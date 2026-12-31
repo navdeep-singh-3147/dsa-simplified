@@ -80,3 +80,5 @@ figure.chz{border-radius:0!important;hyphens:manual}figure.chz li>*{display:flex
 .art figure.chz{padding-block:4px}.art figure.chz section:last-child{border-bottom:0}.art .ds-p{background:var(--card);border:1px solid var(--rule)}
 @media(max-width:640px){.art figure.chz,.art figure.mi,.art figure.lp,.art figure.ml,.art figure.dg,.art .live{padding-inline:15px}}
 .art figure.ml figcaption{font-size:13.5px;margin-top:14px;text-align:left}
+/* tables stand on their own panel too */
+.art .tbl{background:var(--card);border-radius:14px}.tt.tbl,.tt .tbl{border-radius:0}
