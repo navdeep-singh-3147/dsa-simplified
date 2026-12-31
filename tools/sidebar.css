@@ -25,4 +25,4 @@
 .grp.nxt>button b{font-size:14px;font-weight:550!important}.nxt .tin .ls{border-left-color:var(--rule2)}
 @media(max-width:1023.98px){#nav a{min-height:40px}}
 #nav .tin>div+div{margin-top:12px}
-.grp.tpc+.grp.tpc{margin-top:12px}
+.grp.tpc+.grp.tpc{margin-top:3px}.grp.tpc>.tin{padding-bottom:3px}
