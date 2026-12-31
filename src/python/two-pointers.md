@@ -255,6 +255,8 @@ print(k_sum([1, 0, -1, 0, -2, 2], 0, 4))
 
 @ladder three_closest
 
+@dry three_closest
+
 ### Count pairs with one step
 With sorted numbers, one comparison can count many pairs at once:
 

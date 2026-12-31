@@ -161,6 +161,8 @@ The same code appears in real work. "How many of the last messages fit into 8,00
 
 @ladder subarray_product
 
+@dry subarray_product
+
 @trick Count by the right end
 Every subarray has exactly one right end. If you count at each `right` how many good ones end there, you count each subarray once.
 @end

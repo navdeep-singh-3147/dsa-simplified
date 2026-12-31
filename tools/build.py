@@ -82,23 +82,39 @@ def names(s):
     for x in [q.strip() for q in s.split(',')]:
         a,_,b=x.partition('=');o.append((a.strip(),(b or a).strip()))
     return o
+BYFILE={};RUNS={}
+def bestruns():
+    """runs.txt: one dry run for the best solution of every problem."""
+    import ast
+    for part in re.split(r'^#### ',(SRC/'runs.txt').read_text(),flags=re.M)[1:]:
+        h,_,body=part.partition('\n');i,_,f=[x.strip() for x in h.partition('=')];assert i in LABS,i
+        if f:RUNS[i]=f;continue
+        dorun(i,f'{i}.py | {LABS[i]["t"]}',body);RUNS[i]=d=BYFILE.pop(f'{i}.py')
+        assert ast.dump(ast.parse(d['code']))==ast.dump(ast.parse(LABS[i]['sol'])),('the dry run shows other code',i)
+        for r in d['runs']:assert r['steps'],(i,r['call'])
+    miss=set(LABS)-set(RUNS);assert not miss,('no dry run',miss)
 def dorun(pid,head,body):
-    f,_,title=head.partition('|');conf,code=body.split('\n---\n',1);ptr={};win={};hide=set();tab=[];runs=[]
+    f,_,title=head.partition('|');conf,code=body.split('\n---\n',1);ptr={};win={};hide=set();tab=[];runs=[];only=None;show=[]
     for l in conf.strip().splitlines():
         k,_,v=l.partition(': ')
         if k.startswith('ptr '):ptr[k[4:]]=names(v)
         elif k.startswith('win '):win[k[4:]]=[x.strip() for x in v.split('..')]
         elif k=='hide':hide|={x.strip() for x in v.split(',')}
         elif k=='tab':tab=[(a.strip(),(b or a).strip()) for a,_,b in (x.partition('=') for x in v.split(';'))]
+        elif k=='trace':only=[x.strip() for x in v.split(',')]
+        elif k=='show':show=[tuple(y.strip() for y in x.split('=',1)) for x in v.split(' ;; ')]
         elif k=='run':runs.append([x.strip() for x in v.split(' | ')])
         else:raise SystemExit(f'{pid}: {l}')
     R=[];clean=''
     for call,lab in runs:
-        clean,t=trace(code,call,ptr,win,hide,tab);t.update(call=call,label=lab);R.append(t)
+        clean,t=trace(code,call,ptr,win,hide,tab,None,only,show);t.update(call=call,label=lab);R.append(t)
         if len(t['steps'])>70:print('LONG',pid,call,len(t['steps']))
     ntr[0]+=len(R)
     d={'title':title.strip(),'file':f.strip(),'code':clean,'runs':R}
-    return f'<div class="w tr"><header>{esc(title.strip())}<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">'+json.dumps(d,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')+'</script></div>'
+    BYFILE[f.strip()]=d
+    return trbox(d)
+def trbox(d):
+    return f'<div class="w tr"><header>{esc(d["title"])}<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">'+json.dumps(d,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')+'</script></div>'
 def page(p):
     t=p.read_text();pid=p.stem;hold=[];k=[0]
     def H(s):hold.append(s);return f'\n\nHOLD{len(hold)-1}X\n\n'
@@ -110,6 +126,7 @@ def page(p):
         if rn:s='<div class="io">'+s+f'<pre data-lang="out" data-file="Output"><code>{html.escape(run(c).rstrip(),quote=False)}</code></pre></div>'
         return H(s)
     t=re.sub(r'^@pic ([\w-]+)$',lambda m:H(PIC[m[1]]),t,flags=re.M)
+    t=re.sub(r'^@dry (\w+)$',lambda m:H('<p><strong>Watch the best solution run:</strong></p>'+trbox(RUNS[m[1]])),t,flags=re.M)
     t=re.sub(r'^@ladder (\w+)$',lambda m:H(ladder(m[1])),t,flags=re.M)
     t=re.sub(r'^```(\w+)( run)?(?: ([^\n]*))?\n(.*?)^```$',code,t,flags=re.S|re.M)
     def fl(m):k[0]+=1;return H(flow(pid,k[0],m[1].strip(),m[2]))
@@ -151,7 +168,7 @@ def page(p):
     for _ in range(4):h=re.sub(r'<p>HOLD(\d+)X</p>|HOLD(\d+)X',lambda m:hold[int(m[1] or m[2])],h)
     h=terms(h)
     assert 'HOLD' not in h and '@@' not in h,pid
-    bad=re.search(r'(?:^|\n|>)@(flow|end|html|q|say|note|warn|keys|tip|steps|refs|trick|trace|live|more)\b[^<]*',h);assert not bad,(pid,bad and bad[0][:90])
+    bad=re.search(r'(?:^|\n|>)@(flow|end|html|q|say|note|warn|keys|tip|steps|refs|trick|trace|live|more|dry)\b[^<]*',h);assert not bad,(pid,bad and bad[0][:90])
     h=re.sub(r'<a href="(https?://[^"]+)"',r'<a target="_blank" rel="noopener" href="\1"',h)
     if pid=='glossary':h=re.sub(r'<button type="button" class="tm"[^>]*>(.*?)</button>',r'\1',h)
     ms='<span>Code in Python</span>'+''.join(f'<span>{esc(x)}</span>' for x in M.get('meta','').split(' ;; ') if x)
@@ -231,7 +248,7 @@ def ladder(i):
     L=LABS[i];d=dict(id=i,t=L['t'],app=L['app'],why=L['why'])
     return f'<div class="lad" data-id="{i}"><script type="application/json">'+json.dumps(d,ensure_ascii=False).replace('</','<\\/')+'</script></div>'
 if __name__=='__main__':
-    labs();approaches();drills();heads={};links={};tot=0
+    labs();approaches();drills();bestruns();heads={};links={};tot=0
     order=sorted(SRC.glob('*.md'),key=lambda p:p.stem=='cheat-sheet')
     for p in order:
         assert p.stem in TITLES,p
@@ -240,6 +257,7 @@ if __name__=='__main__':
         if i not in heads:print('MISSING PAGE',i)
     (OUT/'heads.json').write_text(json.dumps(heads,ensure_ascii=False));CACHE.write_text(json.dumps(RC))
     (OUT/'labs.json').write_text('[\n'+',\n'.join(json.dumps(x,ensure_ascii=False) for x in LABS.values())+'\n]')
+    (OUT/'runs.json').write_text('{\n'+',\n'.join(json.dumps(i)+':'+json.dumps(BYFILE[d] if isinstance(d,str) else d,ensure_ascii=False,separators=(',',':')) for i,d in RUNS.items())+'\n}')
     (OUT/'drills.json').write_text('[\n'+',\n'.join(json.dumps(x,ensure_ascii=False) for x in DRILLS)+'\n]')
     for a,c in links.items():
         for x in c-set(TITLES):print('BROKEN LINK',a,'->',x)

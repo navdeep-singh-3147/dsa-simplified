@@ -165,6 +165,8 @@ Each value needs only the one before it. So the list shrinks to one variable. Re
 ### The end is joined to the start
 @ladder max_circular
 
+@dry max_circular
+
 ### Furthest reach
 **Task.** `nums[i]` is the longest jump from index `i`. Can you reach the end?
 

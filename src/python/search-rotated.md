@@ -79,6 +79,8 @@ Stand in the middle and look right. If the next number is larger, you walk uphil
 
 @ladder find_peak
 
+@dry find_peak
+
 ## Common mistakes
 - **`nums[lo] < nums[mid]` without the `=`.** With two numbers left, `lo` and `mid` are the same place.
 - **Comparing the target before you know the sorted half.** First find the sorted half, then check if the target lies in it.

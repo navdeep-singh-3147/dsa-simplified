@@ -134,6 +134,8 @@ From plain loops to the version for 10 million documents:
 
 @ladder top_k_docs
 
+@dry top_k_docs
+
 ## Worked example 2: softmax
 **Task.** Turn scores into probabilities that add up to 1. The formula is `exp(x)` divided by the sum of all `exp(x)`.
 
@@ -153,6 +155,8 @@ print("safe:  ", softmax(x).round(4))
 ```
 
 `exp(1000)` is larger than the largest number that fits, so it becomes infinity. Infinity divided by infinity gives `nan`, "not a number".
+
+@dry softmax
 
 @trick Subtract the maximum before exp
 Subtracting the same number from all scores does not change the probabilities, because it cancels at the top and bottom. The largest exponent is then 0, and `exp(0) = 1` never overflows.
@@ -175,6 +179,8 @@ print("nearest centre:", dist.argmin(axis=1))   # (2,)
 Compare the versions. The step from "better" to "best" is about memory and not about time:
 
 @ladder pairwise_distances
+
+@dry pairwise_distances
 
 ## Common mistakes
 | Mistake | Fix |

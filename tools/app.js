@@ -18,12 +18,14 @@ const copyTo=async(b,t)=>{const o=b.textContent;try{await navigator.clipboard.wr
 
 /* ================= solutions: brute force, better, best ================= */
 const lvlOf=(j,n)=>j===n-1?2:j===0?0:1;
+/* the dry run of a best solution, inside its tab on the problem page */
+let RUNS=null;const runIn=async(el,id)=>{try{RUNS=RUNS||await(await fetch(`pages/${LANG}/runs.json`)).json()}catch(e){el.innerHTML='<p class="cap">The dry run could not be loaded. Reload the page to try again.</p>';return}if(!RUNS[id]||!document.contains(el))return;el.innerHTML='<div class="w tr"><script type="application/json"></'+'script></div>';el.querySelector('script').textContent=JSON.stringify({...RUNS[id],title:'Watch it run'});traces(el)};
 const ladderIn=(el,L,locked)=>{let k=0,open=locked?0:L.app.length-1;const n=L.app.length,up=s=>s.trim().replace(/^./,c=>c.toUpperCase());const draw=()=>{const s=L.app[k],last=k===n-1,sub=s.n.split(':')[1];
 el.innerHTML=`<div class="so-t"><div class="tabs" role="tablist" aria-label="Solutions">${L.app.map((a,j)=>`<button type="button" role="tab" data-k="${j}" aria-selected="${j===k}"${j>open?' disabled title="Answer the question below first"':''}>${esc(a.n.split(':')[0])}</button>`).join('')}</div><p class="so-x"><span>Time <b>${esc(s.t)}</b></span><span>Space <b>${esc(s.s)}</b></span></p></div>
 <div class="so" role="tabpanel"><div class="so-i">${sub?`<h4>${esc(up(sub))}</h4>`:''}${s.i}</div>
 <div class="so-c"><pre data-lang="python"><code>${hl(s.c.trimEnd(),'python')}</code></pre><button type="button" data-cp="1">Copy</button></div>
 <div class="so-w"><h4>Why ${esc(s.t.replace(/ (per|always|average|extra).*$/,''))}?</h4><ul>${s.k.map(x=>`<li>${x}</li>`).join('')}</ul></div>
-${last?`<div class="so-w"><h4>Traps and follow-ups</h4>${L.why.replace(/^(<p>)?Time O\([^)]*\)(, space O\([^)]*\))?\. (?=\S)/,'$1')}</div>`:`<div class="so-q"><p><b>The interviewer asks</b>${s.q}</p><button type="button" class="btn on" data-nx="1">Show the ${esc(L.app[k+1].n.split(':')[0].toLowerCase())} way</button></div>`}</div>`};
+${last&&locked?'<div class="so-r"></div>':''}${last?`<div class="so-w"><h4>Traps and follow-ups</h4>${L.why.replace(/^(<p>)?Time O\([^)]*\)(, space O\([^)]*\))?\. (?=\S)/,'$1')}</div>`:`<div class="so-q"><p><b>The interviewer asks</b>${s.q}</p><button type="button" class="btn on" data-nx="1">Show the ${esc(L.app[k+1].n.split(':')[0].toLowerCase())} way</button></div>`}</div>`;const rn=el.querySelector('.so-r');if(rn)runIn(rn,L.id)};
 el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cp)return copyTo(b,L.app[k].c);if(b.dataset.k)k=+b.dataset.k;else if(b.dataset.nx){k++;open=Math.max(open,k)}else return;draw();el.querySelector('[aria-selected=true]').focus({preventScroll:true});const p=el.closest('.wk-b');if(p)p.scrollTop=0;else{const y=el.getBoundingClientRect().top;if(y<56||y>innerHeight*.7)el.scrollIntoView({block:'start'})}};draw()};
 /* tiles that lead to a heading on the same page */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b&&b.closest('.chz')){jump=b.dataset.h;land()}});

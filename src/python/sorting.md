@@ -62,6 +62,8 @@ All ways to write a sort yourself, from simple to safe:
 
 @ladder sort_array
 
+@dry sort_array
+
 @trick Joining appears everywhere
 The merge step also solves Merge Sorted Array, the intersection of two sorted lists, and counting pairs that are in the wrong order. Large files that do not fit into memory are sorted like this too: sort parts, then join them.
 @end
@@ -141,6 +143,8 @@ If you always take the last number, a sorted list gives the worst case: one side
 You do not need the whole order. After one split you know in which part the answer lies, so continue only there.
 
 @ladder kth_largest
+
+@dry kth_largest
 
 ## Counting sort: no comparisons
 If the values come from a small range, count them. [Sort first](#sort-first) shows the code. The same idea with counts as indexes solves Top K Frequent.

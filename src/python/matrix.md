@@ -129,6 +129,8 @@ There are two kinds of sorted grids, and people mix them up.
 
 @ladder search_matrix
 
+@dry search_matrix
+
 **Kind 2:** rows and columns are sorted, but a new row may start smaller. Start in the **top right corner**. Everything on the left is smaller, everything below is larger. So each comparison removes a row or a column:
 
 ```python run Staircase search, O(R + C)
@@ -157,6 +159,8 @@ In the top left corner, both directions get larger, so a comparison tells you no
 **Task.** In the Game of Life, each new state depends on the old states of 8 neighbours.
 
 @ladder game_of_life
+
+@dry game_of_life
 
 ## Go deeper: diagonals
 All cells with the same `r + c` lie on one diagonal. Use that sum as a key:

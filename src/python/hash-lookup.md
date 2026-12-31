@@ -189,5 +189,7 @@ Ask: "What is the same for all items of one group?" That is your key. Anagrams s
 
 @ladder top_k_frequent
 
+@dry top_k_frequent
+
 ## Practise
 {{two_sum}} {{contains_duplicate}} {{longest_consecutive}} {{top_k_frequent}}

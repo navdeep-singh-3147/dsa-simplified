@@ -105,6 +105,8 @@ A **heap** is a list that always keeps its smallest item at the front. `heappush
 
 @ladder erase_overlap
 
+@dry erase_overlap
+
 @trick Say why the greedy choice is safe
 "Take any best solution. Swap its first interval for the one that ends first. It ends no later, so nothing new overlaps. So there is always a best solution that starts with my choice." This is called an exchange argument. Interviewers ask for it.
 @end
@@ -113,6 +115,8 @@ A **heap** is a list that always keeps its smallest item at the front. `heappush
 Two people share their free times. When are both free? Compare the current two intervals, and move on in the list whose interval ends first.
 
 @ladder interval_intersection
+
+@dry interval_intersection
 
 ## Find the gaps
 The gaps between joined intervals are the free times. You need only one number: the latest end so far.

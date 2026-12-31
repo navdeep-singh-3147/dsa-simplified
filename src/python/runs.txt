@@ -1,0 +1,528 @@
+Dry runs of best solutions, one block per problem. "= file.py" reuses the dry run of a lesson. The build checks that the code is the same as the best solution.
+
+#### two_sum = two_sum.py
+#### longest_consecutive = longest_consecutive.py
+#### two_sum_sorted = two_sum_sorted.py
+#### three_sum = three_sum.py
+#### max_area = max_area.py
+#### move_zeroes = move_zeroes.py
+#### merge_sorted = merge_sorted.py
+#### min_subarray_len = min_subarray_len.py
+#### longest_ones = longest_ones.py
+#### subarray_sum = subarray_sum.py
+#### product_except_self = product_except_self.py
+#### max_subarray = max_subarray.py
+#### max_profit = max_profit.py
+#### jump_game = can_jump.py
+#### merge_intervals = merge_intervals.py
+#### rotate = rotate.py
+#### majority = majority.py
+#### first_missing_positive = first_missing_positive.py
+#### find_duplicate = find_duplicate.py
+#### rotate_image = rotate_image.py
+#### spiral = spiral.py
+#### chunk_tokens = chunk_tokens.py
+#### binary_search = binary_search.py
+#### search_rotated = search_rotated.py
+#### find_min_rotated = find_min.py
+#### eating_speed = min_speed.py
+#### insert_interval = insert_interval.py
+#### meeting_rooms = min_rooms.py
+#### window_max = window_max.py
+#### equal_zero_one = longest_equal.py
+
+#### contains_duplicate
+ptr nums: x=len(seen_)
+run: contains_duplicate([4, 7, 2, 7, 9]) | Found early
+run: contains_duplicate([1, 2, 3]) | All different
+run: contains_duplicate([]) | Empty list
+---
+def contains_duplicate(nums):
+    seen = set()             #: The set holds every number we have passed. It is empty at the start.
+    for x in nums:
+        if x in seen:        #: Is {x} in the set? Yes, so it appears twice. Stop. || Is {x} in the set? No.
+            return True
+        seen.add(x)          #: Add {x}, for the numbers that come later.
+    return False             #: The end of the list. Every number was new.
+
+#### remove_duplicates
+ptr nums: write
+run: remove_duplicates([1, 1, 2, 2, 3]) | Normal case
+run: remove_duplicates([1, 2, 3]) | Nothing to remove
+run: remove_duplicates([5, 5, 5]) | All equal
+---
+def remove_duplicates(nums):
+    write = 0                                        #: `write` is the next free place. Everything before it is finished.
+    for x in nums:
+        if write == 0 or x != nums[write - 1]:       #: {"The first number always stays" if write == 0 else f"{x} is different from the last one kept, {nums[write - 1]}"}. Keep {x}. || {x} equals the last one kept. Skip it.
+            nums[write] = x                          #: Write {x} at index {write}.
+            write += 1
+    return write                                     #: The first {write} place(s) hold the answer: {nums[:write]}. What comes after them does not matter.
+
+#### sort_colors
+ptr nums: low, i, high
+run: sort_colors([2, 0, 2, 1, 1, 0]) | Normal case
+run: sort_colors([2, 2, 0]) | A swap brings another 2
+---
+def sort_colors(nums):
+    low, i, high = 0, 0, len(nums) - 1               #: Before `low` are the 0s, after `high` are the 2s. `i` looks at the next unknown number.
+    while i <= high:                                 #: Index {i} to {high} is still unknown. || `i` has passed `high`. Nothing is unknown any more.
+        if nums[i] == 0:
+            nums[low], nums[i] = nums[i], nums[low]  #: A 0. Swap it to index {low}, the end of the 0 zone. Then move `low` and `i`.
+            low += 1
+            i += 1
+        elif nums[i] == 2:
+            nums[high], nums[i] = nums[i], nums[high]   #: A 2. Swap it to index {high}. `i` stays, because the new number at index {i} is a {nums[i]} that we have not looked at.
+            high -= 1
+        else:
+            i += 1                                   #: A 1 is already in the middle zone. Move `i` to {i}.
+
+#### trap
+ptr h: l, r
+win h: l .. r
+tab: l; r; left_max; right_max; water
+run: trap([4, 2, 0, 3, 2, 5]) | Normal case
+run: trap([3, 0, 2]) | The right side decides
+run: trap([1, 2, 3]) | Nothing can stay
+---
+def trap(h):
+    if not h:
+        return 0
+    l, r = 0, len(h) - 1
+    left_max, right_max, water = h[l], h[r], 0       #: The highest wall seen from the left is {left_max}, from the right {right_max}.
+    while l < r:
+        if left_max <= right_max:                    #: {left_max} ≤ {right_max}: on the right there is a wall that is high enough, so the left side decides. Move `l`. || {left_max} > {right_max}: now the right side decides. Move `r`.
+            l += 1
+            left_max = max(left_max, h[l])
+            water += left_max - h[l]                 #:* Index {l}: wall {left_max} − height {h[l]} = {left_max - h[l]} water. Total {water}.
+        else:
+            r -= 1
+            right_max = max(right_max, h[r])
+            water += right_max - h[r]                #:* Index {r}: wall {right_max} − height {h[r]} = {right_max - h[r]} water. Total {water}.
+    return water                                     #: The pointers have met. Every place was counted once.
+
+#### max_average
+win nums: i - k + 1 if 'i' in dir() else 0 .. i if 'i' in dir() else k - 1
+hide: k
+tab: i; enters=nums[i]; leaves=nums[i - k]; window; best
+run: max_average([1, 12, -5, -6, 50, 3], 4) | Normal case
+run: max_average([-1, -2, -3], 2) | All negative
+---
+def max_average(nums, k):
+    window = sum(nums[:k])               #: The first {k} numbers add up to {window}.
+    best = window                        #: The best sum so far is {best}.
+    for i in range(k, len(nums)):
+        window += nums[i] - nums[i - k]  #: {nums[i]} enters and {nums[i - k]} leaves. The new sum is {window}.
+        best = max(best, window)         #:* The best sum is {best}.
+    return best / k                      #: Divide only once, at the end: {best} / {k}.
+
+#### range_sum
+trace: __init__, query
+show: pre=self.pre
+ptr pre: i, j + 1=j + 1
+run: RangeSum([5, 3, 8, 6]).query(1, 3) | From index 1 to 3
+run: RangeSum([5, 3, 8, 6]).query(0, 1) | From the start
+---
+class RangeSum:
+    def __init__(self, nums):
+        self.pre = [0]                           #: `pre` starts with 0: the sum of no numbers.
+        for x in nums:
+            self.pre.append(self.pre[-1] + x)    #: Last total + {x} = {self.pre[-1]}. Add it to the end.
+
+    def query(self, i, j):
+        return self.pre[j + 1] - self.pre[i]     #: Everything up to index {j} is {self.pre[j + 1]}. Everything before index {i} is {self.pre[i]}. The difference is the answer, with no loop.
+
+#### car_pooling
+hide: change, c
+show: change (km 0 to 8)=change[:9]
+run: car_pooling([[2, 1, 5], [3, 3, 7]], 4) | Too many
+run: car_pooling([[2, 1, 5], [3, 5, 7]], 3) | One leaves, one enters
+---
+def car_pooling(trips, capacity):
+    change = [0] * 1001                  #: One place for every kilometre. Nobody enters or leaves yet.
+    for people, start, end in trips:
+        change[start] += people
+        change[end] -= people            #: {people} people enter at km {start} and leave at km {end}. Write only these two changes.
+    inside = 0                           #: Now drive from km 0 and add up the changes.
+    for c in change:
+        inside += c                      #: {f"At this place {abs(c)} {'enter' if c > 0 else 'leave'}. Now {inside} are inside." if c else ""}
+        if inside > capacity:            #: {inside} is more than the {capacity} seats. Not possible. || {f"{inside} is not more than {capacity}. Drive on." if c else ""}
+            return False
+    return True                          #: The end of the road. There was always a seat.
+
+#### max_product
+tab: x; hi; lo; best
+run: max_product([2, 3, -2, 4, -1]) | Two negative numbers
+run: max_product([-2, 0, -1]) | A zero in the middle
+---
+def max_product(nums):
+    best = hi = lo = nums[0]                  #: Start with the first number, {nums[0]}. `hi` and `lo` are the largest and the smallest product that end here.
+    for x in nums[1:]:
+        choices = (x, hi * x, lo * x)         #: The next number is {x}. Three choices: {x} alone, {hi} × {x} = {hi * x}, or {lo} × {x} = {lo * x}.
+        hi, lo = max(choices), min(choices)   #: The largest is {hi}, the smallest is {lo}. {"A negative number has turned the order around." if x < 0 else ""}
+        best = max(best, hi)                  #:* The best product so far is {best}.
+    return best                               #: The end of the list.
+
+#### min_difference
+show: gaps between neighbours=[b - a for a, b in zip(s, s[1:])]
+run: min_difference([10, 3, 21, 8]) | Normal case
+run: min_difference([5, 1, 5]) | Two equal numbers
+---
+def min_difference(nums):
+    s = sorted(nums)                                #: After sorting, the closest number is always a neighbour.
+    return min(b - a for a, b in zip(s, s[1:]))     #: Compare only neighbours. The gaps are {[b - a for a, b in zip(s, s[1:])]}, and the smallest one is the answer.
+
+#### next_permutation
+ptr nums: i, j
+run: next_permutation([1, 3, 5, 4, 2]) | Normal case
+run: next_permutation([1, 2, 3]) | Only the last two change
+run: next_permutation([3, 2, 1]) | Already the last one
+---
+def next_permutation(nums):
+    i = len(nums) - 2                         #: Look from the right for the first number that is smaller than the one after it. Start at index {i}.
+    while i >= 0 and nums[i] >= nums[i + 1]:  #: {nums[i]} ≥ {nums[i + 1]}: this end only falls, so it cannot grow. Go left. || {f"{nums[i]} < {nums[i + 1]}: index {i} is the place to change" if i >= 0 else "There is no such number. This is the last order"}.
+        i -= 1
+    if i >= 0:
+        j = len(nums) - 1
+        while nums[j] <= nums[i]:             #: {nums[j]} is not larger than {nums[i]}. Go left. || {nums[j]} is the smallest number on the right that is larger than {nums[i]}.
+            j -= 1
+        nums[i], nums[j] = nums[j], nums[i]   #: Swap them. Index {i} now holds {nums[i]}.
+    nums[i + 1:] = reversed(nums[i + 1:])     #: Reverse everything after index {i}, so that the end is as small as possible.
+
+#### set_zeroes
+hide: R, C, row
+run: set_zeroes([[1, 1, 1], [1, 0, 1], [1, 1, 1]]) | Zero in the middle
+run: set_zeroes([[0, 1, 2], [3, 4, 5]]) | Zero in the first row
+---
+def set_zeroes(m):
+    R, C = len(m), len(m[0])
+    first_row = any(x == 0 for x in m[0])
+    first_col = any(row[0] == 0 for row in m)  #: The first row and column will hold the marks. So remember first if they have a zero of their own: row {first_row}, column {first_col}.
+    for r in range(1, R):
+        for c in range(1, C):
+            if m[r][c] == 0:                   #: Row {r}, column {c} is 0. || Row {r}, column {c} is {m[r][c]}. No mark.
+                m[r][0] = m[0][c] = 0          #: Mark it at the start of row {r} and at the top of column {c}.
+    for r in range(1, R):
+        for c in range(1, C):
+            if m[r][0] == 0 or m[0][c] == 0:   #: Row {r}, column {c}: there is a mark for its row or its column. It becomes 0. || Row {r}, column {c}: no mark. It stays {m[r][c]}.
+                m[r][c] = 0
+    if first_row:                              #: The first row had a zero of its own, so all of it becomes 0. || The first row had no zero of its own.
+        m[0] = [0] * C
+    if first_col:                              #: The first column had a zero of its own, so all of it becomes 0. || The first column had no zero of its own.
+        for row in m:
+            row[0] = 0
+
+#### pad_batch
+hide: x
+run: pad_batch([[5, 6, 7], [8]], 0) | Two sentences
+run: pad_batch([[], [4]], 0) | An empty one
+---
+def pad_batch(batch, pad):
+    longest = max((len(x) for x in batch), default=0)                   #: The lengths are {[len(x) for x in batch]}, so every row gets {longest} place(s).
+    ids = [x + [pad] * (longest - len(x)) for x in batch]               #: Fill each row up to {longest} with the padding number {pad}.
+    mask = [[1] * len(x) + [0] * (longest - len(x)) for x in batch]     #: The mask has a 1 for a real token and a 0 for padding.
+    return ids, mask                                                    #: Both have the shape {len(ids)} × {longest}.
+
+#### recall_at_k
+win ranked: 0 .. min(k, len(ranked)) - 1
+run: precision_recall([7, 3, 9, 1], [3, 1, 5], 2) | Top 2
+run: precision_recall([7, 3, 9, 1], [3, 1, 5], 4) | Top 4
+---
+def precision_recall(ranked, relevant, k):
+    rel = set(relevant)                                  #: These documents are the right ones. A set makes "is it there?" cheap.
+    hits = sum(1 for d in ranked[:k] if d in rel)        #: The first {k} results are {ranked[:k]}. {hits} of them are right.
+    precision = hits / k if k else 0.0                   #: Precision: {hits} of the {k} shown are right.
+    recall = hits / len(rel) if rel else 0.0             #: Recall: {hits} of the {len(rel)} right ones were found.
+    return round(precision, 4), round(recall, 4)         #: A larger k can only raise recall, but it often lowers precision.
+
+#### fuse_results
+hide: lst
+tab: list=lst; rank; doc; points of doc=round(points[doc], 5)
+run: fuse([["a", "b", "c"], ["b", "d"]], 3) | Two lists
+run: fuse([["a"], ["b"]], 2) | Nothing in common
+---
+import heapq
+
+def fuse(result_lists, k):
+    points = {}                                            #: No document has points yet.
+    for lst in result_lists:
+        for rank, doc in enumerate(lst, 1):
+            points[doc] = points.get(doc, 0) + 1 / (60 + rank)      #:* `{doc}` is number {rank} in the list {lst}. It gets 1 / (60 + {rank}) = {1 / (60 + rank):.4f} points. {"It was in an earlier list too, so its points add up." if doc in points_ else ""}
+    return heapq.nlargest(k, points, key=points.get)       #: Take the {k} documents with the most points. Being in both lists counts more than one good place.
+
+#### top_k_docs
+run: top_k_docs(np.array([1., 0.]), np.array([[0., 1.], [2., 0.], [1., 1.]]), 2) | Best 2 of 3
+run: top_k_docs(np.array([1., 2.]), np.array([[1., 2.], [2., 1.]]), 9) | k is larger than the list
+---
+import numpy as np
+
+def top_k_docs(query, docs, k):
+    lengths = np.linalg.norm(docs, axis=1) * np.linalg.norm(query)      #: For each document: its length × the length of the query.
+    scores = docs @ query / np.maximum(lengths, 1e-12)                  #: One matrix product gives all dot products. Divide by the lengths. A score of 1 means the same direction.
+    if k < len(scores):                                                 #: {k} is smaller than {len(scores)}, so a full sort is not needed. || k = {k} is not smaller than the {len(scores)} documents. Take all of them.
+        best = np.argpartition(-scores, k)[:k]                          #: The positions of the {k} best scores: {best.tolist()}. Their order is not fixed yet.
+    else:
+        best = np.arange(len(scores))                                   #: All positions: {best.tolist()}.
+    return best[np.argsort(-scores[best])].tolist()                     #: Sort only these {len(best)}, the best first.
+
+#### softmax
+show: x - largest of the row=x - x.max(axis=1, keepdims=True)
+run: softmax(np.array([[1., 2., 3.]])) | One row
+run: softmax(np.array([[1000., 1000.], [0., -1000.]])) | Very large numbers
+---
+import numpy as np
+
+def softmax(x):
+    e = np.exp(x - x.max(axis=1, keepdims=True))     #: Take the largest number of each row away first. Now nothing is above 0, so `exp` is at most 1 and cannot overflow.
+    return e / e.sum(axis=1, keepdims=True)          #: Divide each row by its sum. The sums are {[round(v, 2) for v in e.sum(axis=1).tolist()]}. After that, each row adds up to 1.
+
+#### pairwise_distances
+run: pairwise(np.array([[0., 0.], [3., 0.]]), np.array([[3., 4.], [0., 1.]])) | 2 × 2 points
+run: pairwise(np.array([[1., 1.]]), np.array([[1., 1.], [4., 5.]])) | A point and itself
+---
+import numpy as np
+
+def pairwise(a, b):
+    a2 = (a ** 2).sum(axis=1)[:, None]        #: The squared length of each row of `a`, as a column. The shape is {a2.shape}.
+    b2 = (b ** 2).sum(axis=1)                 #: The squared length of each row of `b`. The shape is {b2.shape}.
+    d2 = a2 + b2 - 2 * a @ b.T                #: a² + b² − 2ab, for all pairs at once. Row i, column j belongs to a[i] and b[j].
+    return np.sqrt(np.maximum(d2, 0))         #: Turn values just below 0 into 0, then take the root.
+
+#### first_last
+trace: search_range, first_at_least
+ptr nums: lo, mid, hi
+hide: target
+run: search_range([5, 7, 7, 8, 8, 10], 8) | Normal case
+run: search_range([5, 7, 7, 8], 6) | Not in the list
+run: search_range([], 0) | Empty list
+---
+def search_range(nums, target):
+    def first_at_least(x):
+        lo, hi = 0, len(nums)        #: Search the first position with a value of at least {x}. `hi` starts one place after the end, which means "there is none".
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if nums[mid] >= x:       #: Index {mid} holds {nums[mid]} ≥ {x}. It may be the first one, so keep it. || Index {mid} holds {nums[mid]} < {x}. Drop it and all before it.
+                hi = mid
+            else:
+                lo = mid + 1
+        return lo                    #: `lo` and `hi` have met at index {lo}.
+
+    start = first_at_least(target)
+    if start == len(nums) or nums[start] != target:       #: {"This is after the end" if start == len(nums) else f"Index {start} holds {nums[start]} and not {target}"}. So {target} is not in the list. || Index {start} holds {target}. That is the first position. Now search {target} + 1 to find the end.
+        return [-1, -1]
+    return [start, first_at_least(target + 1) - 1]
+
+#### find_peak
+ptr nums: lo, mid, hi
+win nums: lo .. hi
+tab: lo; hi; mid; nums[mid]; next one=nums[mid + 1]
+run: find_peak([1, 2, 5, 3, 1]) | Normal case
+run: find_peak([1, 2, 3]) | Only uphill
+run: find_peak([1, 5, 2, 4, 9, 6]) | Two peaks
+---
+def find_peak(nums):
+    lo, hi = 0, len(nums) - 1        #: A peak is somewhere in the whole list.
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if nums[mid] < nums[mid + 1]:   #:* {nums[mid]} < {nums[mid + 1]}: it goes uphill to the right, so a peak is on the right. Drop index {mid} and all before it. || {nums[mid]} > {nums[mid + 1]}: it goes downhill, so index {mid} or something on its left is a peak.
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo                        #: Only index {lo} is left, with the value {nums[lo]}. It is a peak.
+
+#### search_matrix
+ptr m: r, c
+tab: lo; hi; mid; r; c; value=m[r][c]
+run: search_matrix([[1, 3, 5], [7, 9, 11], [13, 15, 17]], 11) | Found
+run: search_matrix([[1, 3, 5], [7, 9, 11]], 6) | Not there
+---
+def search_matrix(m, target):
+    R, C = len(m), len(m[0])
+    lo, hi = 0, R * C - 1            #: Read the grid as one long sorted list with the positions 0 to {hi}.
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        r, c = divmod(mid, C)        #:* The middle is position {mid}. {mid} // {C} = row {r}, {mid} % {C} = column {c}. The value is {m[r][c]}.
+        if m[r][c] == target:        #: That is the target. || {""}
+            return True
+        if m[r][c] < target:         #: {m[r][c]} is smaller than {target}. Drop position {mid} and all before it. || {m[r][c]} is larger than {target}. Drop position {mid} and all after it.
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return False                     #: `lo` has passed `hi`. The target is not in the grid.
+
+#### erase_overlap
+hide: intervals
+tab: start; end; last_end; kept
+run: erase_overlap([[1, 2], [2, 3], [3, 4], [1, 3]]) | Remove one
+run: erase_overlap([[1, 10], [2, 3], [4, 5]]) | One long interval
+---
+def erase_overlap(intervals):
+    kept, last_end = 0, float('-inf')                          #: Sorted by end: {sorted(intervals, key=lambda x: x[1])}. Nothing is kept yet.
+    for start, end in sorted(intervals, key=lambda x: x[1]):
+        if start >= last_end:                                  #: [{start}, {end}] starts {"first, so nothing is in its way" if kept == 0 else f"at or after {last_end}"}. Keep it. || [{start}, {end}] starts at {start}, before {last_end}. It overlaps, so leave it out.
+            kept += 1
+            last_end = end                                     #:* {kept} kept. The next one must start at {end} or later.
+    return len(intervals) - kept                               #: {len(intervals)} intervals − {kept} kept = {len(intervals) - kept} to remove.
+
+#### interval_intersection
+hide: a, b
+show: a[i]=str(a[i]) if i < len(a) else 'finished' ;; b[j]=str(b[j]) if j < len(b) else 'finished'
+run: intersect([[0, 2], [5, 10]], [[1, 5], [8, 12]]) | Normal case
+run: intersect([[1, 7]], [[3, 4], [6, 9]]) | One meets two
+---
+def intersect(a, b):
+    i = j = 0                        #: Start with the first interval of each list.
+    out = []
+    while i < len(a) and j < len(b):
+        start = max(a[i][0], b[j][0])
+        end = min(a[i][1], b[j][1])  #: The later start is {start}, the earlier end is {end}.
+        if start <= end:             #: {start} ≤ {end}: they share this part. || {start} > {end}: they share nothing.
+            out.append([start, end]) #: Add [{start}, {end}].
+        if a[i][1] < b[j][1]:        #: {a[i]} ends first, so it cannot meet anything else. Go on in `a`. || {b[j]} ends first or at the same time. Go on in `b`.
+            i += 1
+        else:
+            j += 1
+    return out                       #: One list is finished, so nothing else can be shared.
+
+#### sort_array
+ptr a: i
+ptr b: j
+run: sort_array([5, 2, 3, 1]) | Four numbers
+run: sort_array([2, 1, 2]) | Two equal numbers
+---
+def sort_array(nums):
+    if len(nums) <= 1:               #: A call with {nums}. {"One number" if nums else "An empty list"} is already sorted. Give it back. || A call with {nums}. Too long, so split it.
+        return nums
+    mid = len(nums) // 2             #: The left half is {nums[:mid]}, the right half is {nums[mid:]}. First sort the left half, then the right half, each with a new call.
+    a, b = sort_array(nums[:mid]), sort_array(nums[mid:])
+    out, i, j = [], 0, 0             #: Back in the call with {nums}. Both halves are sorted now: {a} and {b}. Join them.
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:             #: {a[i]} ≤ {b[j]}: take {a[i]} from `a`. || {b[j]} < {a[i]}: take {b[j]} from `b`.
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    return out + a[i:] + b[j:]       #: One half is empty. Add the rest and give back {out + a[i:] + b[j:]}.
+
+#### kth_largest
+run: kth_largest([3, 2, 1, 5, 6, 4], 2) | Second largest
+run: kth_largest([3, 2, 3, 1, 2, 4, 5, 5, 6], 4) | With equal numbers
+---
+import random
+
+def kth_largest(nums, k):
+    while True:
+        pivot = random.choice(nums)                 #: Search number {k} from the top in {nums}. The random pivot is {pivot}.
+        bigger = [x for x in nums if x > pivot]
+        equal = nums.count(pivot)                   #: Larger than {pivot}: {len(bigger)} number(s). Equal to it: {equal}.
+        if k <= len(bigger):
+            nums = bigger                           #: k = {k} is within the {len(bigger)} larger ones. Keep only them.
+        elif k <= len(bigger) + equal:
+            return pivot                            #: k = {k} is after the {len(bigger)} larger one(s), but within the pivot's own {equal}. So the pivot is the answer.
+        else:
+            k -= len(bigger) + equal                #: The answer is smaller than {pivot}. Skip {len(bigger)} + {equal} numbers, so k becomes {k}.
+            nums = [x for x in nums if x < pivot]   #: Keep only the smaller ones: {nums}.
+
+#### top_k_frequent
+hide: nums
+show: count=dict(count)
+run: top_k_frequent([1, 1, 1, 2, 2, 3], 2) | Normal case
+run: top_k_frequent([4, 4, 5, 5, 6], 2) | Equally often
+---
+from collections import Counter
+
+def top_k_frequent(nums, k):
+    count = Counter(nums)                          #: Count every number: {dict(count)}.
+    bucket = [[] for _ in range(len(nums) + 1)]    #: Make one empty bucket for each possible count, 0 to {len(nums)}.
+    for x, c in count.items():
+        bucket[c].append(x)                        #: {x} appears {c} time(s), so it goes into bucket {c}.
+    out = []
+    for c in range(len(nums), 0, -1):              #: Look into bucket {c}: {bucket[c] if bucket[c] else "empty"}.
+        for x in bucket[c]:
+            out.append(x)                          #: Take {x}. The answer holds {len(out)} of {k}.
+            if len(out) == k:
+                return out                         #: We have {k}. Stop.
+
+#### three_closest
+ptr nums: i, l, r
+hide: target
+tab: i; l; r; sum=s; best
+run: three_closest([-1, 2, 1, -4], 1) | Normal case
+run: three_closest([0, 1, 2, 5], 3) | Exactly the target
+---
+def three_closest(nums, target):
+    nums = sorted(nums)                              #: Sort first: {nums}
+    best = nums[0] + nums[1] + nums[2]               #: Start with the first three. Their sum is {best}, and the target is {target}.
+    for i in range(len(nums) - 2):
+        l, r = i + 1, len(nums) - 1                  #: Fix {nums[i]} at index {i}. Search the other two between index {l} and {r}.
+        while l < r:
+            s = nums[i] + nums[l] + nums[r]
+            if abs(s - target) < abs(best - target): #: {nums[i]} + {nums[l]} + {nums[r]} = {s}. That is closer to {target} than {best}. || {nums[i]} + {nums[l]} + {nums[r]} = {s}. That is not closer to {target} than {best}.
+                best = s                             #:* The best sum is now {best}.
+            if s < target:
+                l += 1                               #: {s} is too small. Move `l` to a larger number.
+            elif s > target:
+                r -= 1                               #: {s} is too large. Move `r` to a smaller number.
+            else:
+                return s                             #: {s} is exactly the target. Nothing can be closer.
+    return best                                      #: All first numbers are tried.
+
+#### subarray_product
+ptr nums: left, right
+win nums: left .. right
+hide: k
+tab: left; right; product; new ones=right - left + 1; count
+run: count_products([10, 5, 2, 6], 100) | Normal case
+run: count_products([1, 2, 3], 0) | k is 0
+---
+def count_products(nums, k):
+    if k <= 1:                       #: No product of positive whole numbers is below {k}. || {""}
+        return 0
+    left, product, count = 0, 1, 0   #: An empty window. Its product is 1.
+    for right, x in enumerate(nums):
+        product *= x                 #: {x} enters. The product is {product}.
+        while product >= k:
+            product //= nums[left]   #: {product_} is not below {k}. Remove {nums[left]} from the left. The product is {product}.
+            left += 1
+        count += right - left + 1    #:* The window goes from {left} to {right}. {right - left + 1} subarray(s) end at index {right}, one for each start. The count is {count}.
+    return count                     #: Every right end is done.
+
+#### max_circular
+tab: x; total; cur_max; best; cur_min; worst
+run: max_circular([5, -3, 5]) | Around the end
+run: max_circular([1, -2, 3, -2]) | In the middle
+run: max_circular([-3, -2, -3]) | All negative
+---
+def max_circular(nums):
+    total = 0
+    cur_max = cur_min = 0
+    best, worst = float('-inf'), float('inf')        #: Run Kadane twice at the same time: for the largest and for the smallest sum.
+    for x in nums:
+        total += x                                   #: The next number is {x}. The sum of everything so far is {total}.
+        cur_max = max(x, cur_max + x)
+        best = max(best, cur_max)                    #: The largest sum that ends here is {cur_max}. The best is {best}.
+        cur_min = min(x, cur_min + x)
+        worst = min(worst, cur_min)                  #:* The smallest sum that ends here is {cur_min}. The worst is {worst}.
+    return best if best < 0 else max(best, total - worst)   #: {f"All numbers are negative, so the best is one number: {best}." if best < 0 else f"In the middle: {best}. Around the end: everything without the worst part, {total} − ({worst}) = {total - worst}. Take the larger one."}
+
+#### game_of_life
+ptr m: r, c
+hide: R, C, i, j, row
+run: game_of_life([[0, 1, 0], [0, 1, 0], [0, 1, 0]]) | A line of three
+run: game_of_life([[1, 1], [1, 0]]) | A corner
+---
+def game_of_life(m):
+    R, C = len(m), len(m[0])                       #: Each cell will hold two states at once: +1 for alive now, +2 for alive next.
+    for r in range(R):
+        for c in range(C):
+            alive = 0
+            for i in range(max(0, r - 1), min(R, r + 2)):
+                for j in range(max(0, c - 1), min(C, c + 2)):
+                    if (i, j) != (r, c):
+                        alive += m[i][j] % 2
+            if alive == 3 or (alive == 2 and m[r][c] % 2):   #: Row {r}, column {c} has {alive} living neighbours. It will live. || Row {r}, column {c} has {alive} living neighbour(s). It will be dead.
+                m[r][c] += 2                       #: Add 2. The old state is still there: {m[r][c]} % 2 = {m[r][c] % 2}.
+    for row in m:
+        for c in range(C):
+            row[c] //= 2                           #: {f"Divide every cell by 2. Only the new state stays: {[v // 2 if n > c else v for n, v in enumerate(row)]}" if c == C - 1 else ""}
