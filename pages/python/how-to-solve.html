@@ -1,0 +1,151 @@
+<header class="ph"><div class="eb">First steps</div><h1>How to solve a problem in 35 minutes</h1><p class="lead">Six steps that work for every array problem. They stop you from coding too early, and they show the interviewer how you think.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Why you need a method</h2>
+<p>Most people who fail a coding round know the algorithm. They misread the question, start typing after one minute, or go silent for ten. A fixed order of steps prevents all three.</p>
+<figure class="mi"><ol><li style="--m:3" class="k0"><i></i><b>Understand</b><span>3 min</span></li><li style="--m:3" class="k0"><i></i><b>Example</b><span>3 min</span></li><li style="--m:3" class="k2"><i></i><b>Slow way</b><span>3 min</span></li><li style="--m:6" class="k1"><i></i><b>Fast way</b><span>6 min</span></li><li style="--m:12" class="k1"><i></i><b>Code</b><span>12 min</span></li><li style="--m:8" class="k3"><i></i><b>Test</b><span>8 min</span></li></ol><figcaption>The width of each step shows its share of the 35 minutes. When a test fails, go back to the code.</figcaption></figure>
+<p>You spend 15 minutes before the first line of code. That feels slow, but the code then takes 12 minutes and not 30.</p>
+<h2>Step 1. Understand</h2>
+<p>Ask only questions whose answer changes your solution. For arrays, these five are enough:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Ask</th>
+<th>Because</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is it sorted?</td>
+<td>Sorted means two pointers or binary search</td>
+</tr>
+<tr>
+<td>Can numbers be negative?</td>
+<td>Negative numbers break the sliding window for sums</td>
+</tr>
+<tr>
+<td>Can values repeat?</td>
+<td>You may have to skip duplicates</td>
+</tr>
+<tr>
+<td>How long can it be?</td>
+<td>It tells you which Big O is fast enough</td>
+</tr>
+<tr>
+<td>May I change the input?</td>
+<td>If yes, you can sort or work <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button></td>
+</tr>
+</tbody>
+</table>
+<p>Then say what you return for an empty list. Many bugs hide there.</p>
+<h2>Step 2. Work an example by hand</h2>
+<p>Take 5 to 7 numbers. Solve it on paper and <strong>watch what your hand does</strong>. Often your hand already uses the fast way.</p>
+<pre data-lang="text" data-file="Example: subarrays that add up to 5"><code>nums = [2, 3, 1, 4, 5]     k = 5
+
+[2, 3]   = 5   yes
+[1, 4]   = 5   yes
+[5]      = 5   yes
+answer 3
+
+unusual input: [5, 0]   -&gt;  [5] and [5, 0], so the answer is 2 and not 1</code></pre>
+<h2>Step 3. Say the slow way</h2>
+<p>"The simplest way is to check every pair, which is O(n²)." This one sentence shows that you understood the question, and it gives you something correct to improve.</p>
+<h2>Step 4. Find the fast way</h2>
+<p>Ask yourself: <strong>which work do I repeat?</strong> Then pick the tool that removes it.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>The repeated work</th>
+<th>The tool</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Searching for a value again and again</td>
+<td><a href="#hash-lookup">Hash map</a></td>
+</tr>
+<tr>
+<td>Adding up almost the same numbers</td>
+<td><a href="#sliding-window">Sliding window</a> or <a href="#prefix-sums">prefix sums</a></td>
+</tr>
+<tr>
+<td>Comparing pairs in a sorted list</td>
+<td><a href="#two-pointers">Two pointers</a></td>
+</tr>
+<tr>
+<td>Asking "what was the best so far?"</td>
+<td><a href="#kadane">Running best</a></td>
+</tr>
+<tr>
+<td>Comparing everything with everything</td>
+<td><a href="#sort-first">Sort first</a></td>
+</tr>
+</tbody>
+</table>
+<p>Say the plan in two sentences and check it: "I keep a dict of running totals. Shall I code it?" If the plan is wrong, most interviewers will tell you now, when it costs nothing.</p>
+<h2>Step 5. Write the code</h2>
+<p>Use this order. It avoids an empty screen:</p>
+<ol class="walk">
+<li>Write the function name, the inputs and the <code>return</code> line.</li>
+<li>Set up your variables, each with a clear name.</li>
+<li>Write the loop with only its first line.</li>
+<li>Fill in the body.</li>
+<li>Handle the empty list, if the code does not already.</li>
+</ol>
+<div class="trick" ><h4>Trick: Say the loop rule before you write the loop</h4><p>Finish this sentence: "At the start of each round, ...". For example: "At the start of each round, <code>seen</code> holds every number before index <code>i</code>." It tells you what to initialise and in which order to update. This rule is called an <button type="button" class="tm" data-n="Invariant" data-x="A sentence about your variables that is true at the start of every loop round. If you can say it, your loop is usually correct.">invariant</button>.</p></div>
+<h2>Step 6. Test like a computer</h2>
+<p>Do not say "I think it works". Point at a line, say the values, and continue:</p>
+<pre data-lang="text" data-file="A dry run that you can write in an interview"><code>two_sum([3, 2, 4], 6)
+
+i  x  need  seen before      result
+0  3  3     {}               not found, store 3
+1  2  4     {3: 0}           not found, store 2
+2  4  2     {3: 0, 2: 1}     found, return [1, 2]</code></pre>
+<p>Then test the inputs that break array code most often:</p>
+<ul>
+<li>the empty list and a list with one element</li>
+<li>all values equal</li>
+<li>the answer at the very start or the very end</li>
+<li>negative numbers and zeroes</li>
+</ul>
+<h2>How it sounds</h2>
+<div class="live"><h4>Two Sum, the first ten minutes</h4><div class="tn i"><b>Interviewer</b><p>Given a list of numbers and a target, return the positions of two numbers that add up to the target.</p></div><div class="tn y"><b>You</b><p>So I return positions, not values. Can there be several correct pairs? And is the list sorted?</p></div><div class="tn i"><b>Interviewer</b><p>Exactly one pair, and it's not sorted.</p></div><div class="tn y"><b>You</b><p>For <code>[3, 2, 4]</code> and target 6, the answer is <code>[1, 2]</code>. It is not <code>[0, 0]</code>, because I can't use the 3 twice. The simple way checks all pairs, O(n²).</p></div><div class="tn n"><b>Why this works</b><p>One example has settled the question and found the trap.</p></div><div class="tn i"><b>Interviewer</b><p>Can you do better?</p></div><div class="tn y"><b>You</b><p>For each number I search for its partner, <code>target - x</code>. That search is the repeated work. With a dict from number to index, the search costs O(1), so the total is O(n) time and O(n) space. Shall I write it?</p></div><div class="tn i"><b>Interviewer</b><p>Go ahead.</p></div><div class="tn y"><b>You</b><p>I look up before I store. Otherwise a number could find itself.</p></div><div class="tn n"><b>Why this works</b><p>You named the repeated work, the tool, the cost and the trap before you typed anything.</p></div></div>
+<h2>When you are stuck</h2>
+<p>Silence is the worst choice. Do one of these aloud:</p>
+<ol>
+<li><strong>Make the input smaller.</strong> Solve it for 2 elements, then 3. What changed?</li>
+<li><strong>Pretend that it is sorted.</strong> Would that help? If yes, can you sort it?</li>
+<li><strong>Pretend that you have a dict.</strong> What would you look up?</li>
+<li><strong>Go backwards.</strong> Start from the last element, or from the answer.</li>
+<li><strong>Give the slow solution</strong> and code it. A working O(n²) is better than an unfinished O(n).</li>
+</ol>
+<div class="say"><h4>A sentence for the moment when you are lost</h4><p>"I see that I repeat the search for each element. I'm looking for a way to remember it. Let me try a smaller example." The interviewer now knows where you are and can help.</p></div>
+<h2>Mistakes that cost the offer</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Do this</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coding before the plan is agreed</td>
+<td>Say two sentences and wait for a yes</td>
+</tr>
+<tr>
+<td>Names such as <code>a</code>, <code>b</code>, <code>temp2</code></td>
+<td><code>left</code>, <code>right</code>, <code>total</code>, <code>best</code></td>
+</tr>
+<tr>
+<td>Ignoring a hint</td>
+<td>Stop, repeat the hint aloud, and use it</td>
+</tr>
+<tr>
+<td>Saying "done" without a test</td>
+<td>Dry run one normal and one unusual input</td>
+</tr>
+<tr>
+<td>Forgetting time and space</td>
+<td>Say both before they ask</td>
+</tr>
+</tbody>
+</table>

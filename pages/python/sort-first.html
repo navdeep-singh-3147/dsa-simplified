@@ -1,0 +1,131 @@
+<header class="ph"><div class="eb">Arrays · Patterns</div><h1>Sort first</h1><p class="lead">Sorting costs O(n log n) and often makes the rest of the problem easy, because related items end up next to each other.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You check a pile of 1,000 invoices for duplicates. In random order you compare each invoice with all others. Sorted by number, duplicates lie next to each other, and one pass is enough.</p>
+<p>Sorting gives you three things:</p>
+<ul>
+<li><strong>Equal items</strong> are neighbours.</li>
+<li><strong>Close values</strong> are neighbours.</li>
+<li><strong>Ranges</strong> come in the order of their start, so only the last one matters.</li>
+</ul>
+<h2>When to use it</h2>
+<ul>
+<li>The slow way is O(n²) or worse, and O(n log n) is fast enough.</li>
+<li>The original order does not matter for the answer.</li>
+<li>The question talks about overlaps, meetings, closest values, or groups.</li>
+</ul>
+<div class="trick" ><h4>Trick: If your solution is O(n²), sorting is almost free</h4><p>O(n²) is much larger than O(n log n). So a sort before an O(n²) algorithm such as 3Sum does not change the total.</p></div>
+<h2>Worked example 1: Merge Intervals</h2>
+<p><strong>Task.</strong> Join all intervals that overlap or touch.</p>
+<div class="lad" data-id="merge_intervals"><script type="application/json">{"id": "merge_intervals", "t": "Merge Intervals", "app": [{"n": "Brute force", "t": "O(n³)", "s": "O(n)", "i": "<p>Look for any two that overlap, join them, and start again until nothing changes.<\/p>", "c": "def merge_intervals(intervals):\n    out = [list(x) for x in intervals]\n    changed = True\n    while changed:\n        changed = False\n        for i in range(len(out)):\n            for j in range(i + 1, len(out)):\n                a, b = out[i], out[j]\n                if a[0] <= b[1] and b[0] <= a[1]:\n                    out[i] = [min(a[0], b[0]), max(a[1], b[1])]\n                    out.pop(j)\n                    changed = True\n                    break\n            if changed:\n                break\n    return sorted(out)\n", "k": ["One search over all pairs: up to n² / 2 checks.", "Each successful search joins two intervals, so there can be up to n searches.", "n × n² = O(n³). Space: the copy, O(n)."], "q": "After each join you start from zero. Can you place each interval only once?"}, {"n": "Better: insert one at a time", "t": "O(n²)", "s": "O(n)", "i": "<p>Keep a list of separate intervals. Each new one absorbs everything it touches.<\/p>", "c": "def merge_intervals(intervals):\n    out = []\n    for start, end in intervals:\n        rest = []\n        for s, e in out:\n            if s <= end and start <= e:        # overlap: absorb it\n                start, end = min(s, start), max(e, end)\n            else:\n                rest.append([s, e])\n        out = rest + [[start, end]]\n    return sorted(out)\n", "k": ["n intervals, and each is compared with up to n others: O(n²).", "Space: O(n)."], "q": "You still compare with all others. In which order would one comparison be enough?"}, {"n": "Best: sort by start", "t": "O(n log n)", "s": "O(n)", "i": "<p>After sorting, a new interval can overlap only the last one in the answer.<\/p>", "c": "def merge_intervals(intervals):\n    out = []\n    for start, end in sorted(intervals):\n        if out and start <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], end)   # max: the old one may be longer\n        else:\n            out.append([start, end])\n    return out\n", "k": ["Sorting: O(n log n). One pass with one comparison each: O(n).", "The sort is larger: O(n log n).", "Space: O(n) for the sorted copy and the answer."], "q": ""}], "why": "<p>Time O(n log n) for the sort. Writing <code>out[-1][1] = end<\/code> without <code>max<\/code> fails on <code>[[1, 10], [2, 3]]<\/code>.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p>
+<div class="w tr"><header>Merge Intervals<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Merge Intervals","file":"merge_intervals.py","code":"def merge_intervals(intervals):\n    out = []\n    for start, end in sorted(intervals):\n        if out and start <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], end)\n        else:\n            out.append([start, end])\n    return out","runs":[{"steps":[{"l":2,"n":"Sorted by start: [[1, 3], [2, 6], [8, 10]]","v":[["out",{"a":[]}]]},{"l":4,"n":"The answer is still empty. So it becomes a new interval.","v":[["out",{"a":[]}],["start",{"x":"1"}],["end",{"x":"3"}]]},{"l":7,"n":"Add [1, 3].","v":[["out",{"g":[["1","3"]]}],["start",{"x":"1"}],["end",{"x":"3"}]]},{"l":4,"n":"[2, 6] starts at 2, before or at the last end 3. They overlap.","v":[["out",{"g":[["1","3"]]}],["start",{"x":"2"}],["end",{"x":"6"}]]},{"l":5,"n":"The joined interval ends at the larger end: 6.","v":[["out",{"g":[["1","6"]]}],["start",{"x":"2"}],["end",{"x":"6"}]]},{"l":4,"n":"[8, 10] starts after the last end 6. So it becomes a new interval.","v":[["out",{"g":[["1","6"]]}],["start",{"x":"8"}],["end",{"x":"10"}]]},{"l":7,"n":"Add [8, 10].","v":[["out",{"g":[["1","6"],["8","10"]]}],["start",{"x":"8"}],["end",{"x":"10"}]]},{"l":8,"n":"All intervals are placed.","v":[["out",{"g":[["1","6"],["8","10"]]}],["start",{"x":"8"}],["end",{"x":"10"}]]}],"res":"[[1, 6], [8, 10]]","tab":{"c":["start","end","joined list"],"r":[["1","3","[[1, 3]]"],["2","6","[[1, 6]]"],["8","10","[[1, 6], [8, 10]]"]]},"call":"merge_intervals([[1, 3], [8, 10], [2, 6]])","label":"Normal case"},{"steps":[{"l":2,"n":"Sorted by start: [[1, 10], [2, 3], [4, 12]]","v":[["out",{"a":[]}]]},{"l":4,"n":"The answer is still empty. So it becomes a new interval.","v":[["out",{"a":[]}],["start",{"x":"1"}],["end",{"x":"10"}]]},{"l":7,"n":"Add [1, 10].","v":[["out",{"g":[["1","10"]]}],["start",{"x":"1"}],["end",{"x":"10"}]]},{"l":4,"n":"[2, 3] starts at 2, before or at the last end 10. They overlap.","v":[["out",{"g":[["1","10"]]}],["start",{"x":"2"}],["end",{"x":"3"}]]},{"l":5,"n":"The joined interval ends at the larger end: 10.","v":[["out",{"g":[["1","10"]]}],["start",{"x":"2"}],["end",{"x":"3"}]]},{"l":4,"n":"[4, 12] starts at 4, before or at the last end 10. They overlap.","v":[["out",{"g":[["1","10"]]}],["start",{"x":"4"}],["end",{"x":"12"}]]},{"l":5,"n":"The joined interval ends at the larger end: 12.","v":[["out",{"g":[["1","12"]]}],["start",{"x":"4"}],["end",{"x":"12"}]]},{"l":8,"n":"All intervals are placed.","v":[["out",{"g":[["1","12"]]}],["start",{"x":"4"}],["end",{"x":"12"}]]}],"res":"[[1, 12]]","tab":{"c":["start","end","joined list"],"r":[["1","10","[[1, 10]]"],["2","3","[[1, 10]]"],["4","12","[[1, 12]]"]]},"call":"merge_intervals([[1, 10], [2, 3], [4, 12]])","label":"One inside another"},{"steps":[{"l":2,"n":"Sorted by start: [[1, 4], [4, 5]]","v":[["out",{"a":[]}]]},{"l":4,"n":"The answer is still empty. So it becomes a new interval.","v":[["out",{"a":[]}],["start",{"x":"1"}],["end",{"x":"4"}]]},{"l":7,"n":"Add [1, 4].","v":[["out",{"g":[["1","4"]]}],["start",{"x":"1"}],["end",{"x":"4"}]]},{"l":4,"n":"[4, 5] starts at 4, before or at the last end 4. They overlap.","v":[["out",{"g":[["1","4"]]}],["start",{"x":"4"}],["end",{"x":"5"}]]},{"l":5,"n":"The joined interval ends at the larger end: 5.","v":[["out",{"g":[["1","5"]]}],["start",{"x":"4"}],["end",{"x":"5"}]]},{"l":8,"n":"All intervals are placed.","v":[["out",{"g":[["1","5"]]}],["start",{"x":"4"}],["end",{"x":"5"}]]}],"res":"[[1, 5]]","tab":{"c":["start","end","joined list"],"r":[["1","4","[[1, 4]]"],["4","5","[[1, 5]]"]]},"call":"merge_intervals([[1, 4], [4, 5]])","label":"They only touch"}]}</script></div>
+<p>Each row of the grid is one interval in the answer: start on the left, end on the right.</p>
+<div class="trick" ><h4>Trick: Take the maximum of the two ends</h4><p>A long interval can contain the next one. With <code>[1, 10]</code> and <code>[2, 3]</code>, writing <code>out[-1][1] = end</code> would cut the end from 10 down to 3.</p></div>
+<p><strong>Two intervals overlap</strong> exactly when <code>a.start &lt;= b.end and b.start &lt;= a.end</code>. If touching does not count, use <code>&lt;</code>. Ask which one they want.</p>
+<h2>Worked example 2: How many meeting rooms?</h2>
+<p><strong>Task.</strong> Given meetings with start and end, how many rooms do you need?</p>
+<p>Treat every start as +1 and every end as −1. Sort all these events by time. The highest running total is the answer.</p>
+<div class="io"><pre data-lang="python" data-file="Sort the events"><code>def rooms(meetings):
+    events = []
+    for start, end in meetings:
+        events.append((start, 1))
+        events.append((end, -1))
+    events.sort()                  # at the same time, -1 comes before +1
+    used = most = 0
+    for time, change in events:
+        used += change
+        most = max(most, used)
+    return most
+
+print(rooms([(9, 10), (9.5, 11), (10, 12)]))</code></pre><pre data-lang="out" data-file="Output"><code>2</code></pre></div>
+<div class="trick" ><h4>Trick: Ties in time: let the end come first</h4><p>The tuple <code>(10, -1)</code> sorts before <code>(10, 1)</code>. So a room that becomes free at 10 can be used at 10. If they say that touching meetings conflict, sort starts first.</p></div>
+<p>This is the <a href="#prefix-sums">difference array</a> again, for times that are not small whole numbers.</p>
+<h2>Sort by a special rule</h2>
+<div class="io"><pre data-lang="python" data-file="Three sorts that come up in interviews"><code>people = [["Asha", 31], ["Ravi", 28], ["Meera", 31]]
+print(sorted(people, key=lambda p: (-p[1], p[0])))      # oldest first, then by name
+
+points = [[3, 3], [5, -1], [-2, 4]]
+print(sorted(points, key=lambda p: p[0]**2 + p[1]**2)[:2])   # 2 closest to the origin
+
+from functools import cmp_to_key
+nums = ["3", "30", "34", "5", "9"]
+bigger = cmp_to_key(lambda a, b: -1 if a + b &gt; b + a else 1)
+print("".join(sorted(nums, key=bigger)))                # largest number you can build</code></pre><pre data-lang="out" data-file="Output"><code>[['Asha', 31], ['Meera', 31], ['Ravi', 28]]
+[[3, 3], [-2, 4]]
+9534330</code></pre></div>
+<p>For "closest to the origin" you do not need the square root. If <code>a &lt; b</code>, then the roots have the same order.</p>
+<h2>Need the original positions?</h2>
+<p>Sorting loses them. So sort the indexes, or pairs:</p>
+<div class="io"><pre data-lang="python" data-file="Keep the index"><code>nums = [40, 10, 30]
+pairs = sorted((x, i) for i, x in enumerate(nums))
+print(pairs)</code></pre><pre data-lang="out" data-file="Output"><code>[(10, 1), (30, 2), (40, 0)]</code></pre></div>
+<h2>Sort with counting: O(n)</h2>
+<p>If values come from a small range, such as ages or ratings, count them and write them back. No comparison is needed.</p>
+<div class="io"><pre data-lang="python" data-file="Counting sort for ratings 1 to 5"><code>ratings = [4, 1, 5, 4, 2, 4]
+count = [0] * 6
+for r in ratings:
+    count[r] += 1
+print([r for r in range(6) for _ in range(count[r])])</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2, 4, 4, 4, 5]</code></pre></div>
+<p>The cost is O(n + range). For values up to a billion this is useless.</p>
+<h2>What Python's sort does</h2>
+<p>It is called Timsort. <a href="#sorting">Sorting algorithms</a> explains the ideas behind it. It finds parts that are already in order and merges them. For interviews you need four facts: O(n log n) in the worst case, close to O(n) on data that is nearly sorted, stable, and O(n) extra memory in the worst case.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>a = a.sort()</code></strong> gives <code>None</code>.</li>
+<li><strong>Changing the caller's list.</strong> <code>sort()</code> changes the input. Use <code>sorted</code> or ask.</li>
+<li><strong>Sorting when O(n) is asked for.</strong> Think of a <a href="#hash-lookup">hash map</a> or a <a href="#sliding-window">window</a>.</li>
+</ul>
+<h2>Go deeper</h2>
+<h3>Sort, then be greedy</h3>
+<p>A <strong>greedy</strong> solution takes the best-looking choice at each step and never goes back. It is only correct if you can say why the choice is safe. Sorting often makes it safe.</p>
+<p><strong>Example.</strong> Boats carry at most two people and a maximum weight. Use as few boats as possible. The heaviest person needs a boat in any case. If the lightest fits with them, share it. If not, nobody fits.</p>
+<div class="io"><pre data-lang="python" data-file="Fewest boats"><code>def boats(weights, limit):
+    weights = sorted(weights)
+    l, r, count = 0, len(weights) - 1, 0
+    while l &lt;= r:
+        if weights[l] + weights[r] &lt;= limit:
+            l += 1                   # the lightest shares the boat
+        r -= 1                       # the heaviest always leaves
+        count += 1
+    return count
+
+print(boats([3, 2, 2, 1], 3), boats([3, 5, 3, 4], 5))</code></pre><pre data-lang="out" data-file="Output"><code>3 4</code></pre></div>
+<h3>Sort by two rules in opposite directions</h3>
+<p><strong>Example.</strong> You have envelopes with width and height, and you ask which fit into each other. Sort by width going up, and for equal widths by height going down: <code>key=lambda e: (e[0], -e[1])</code>. Then two envelopes of equal width can never fit into each other by accident.</p>
+<h3>Rank instead of value</h3>
+<p>Sometimes only the order counts, and not how large the numbers are. Replace each number by its rank:</p>
+<div class="io"><pre data-lang="python" data-file="Large values become small indexes"><code>def ranks(nums):
+    place = {x: i for i, x in enumerate(sorted(set(nums)))}
+    return [place[x] for x in nums]
+
+print(ranks([900_000, 5, 5, 72]))</code></pre><pre data-lang="out" data-file="Output"><code>[2, 0, 0, 1]</code></pre></div>
+<p>This is called coordinate compression. Afterwards, tricks that use values as indexes work even for huge numbers.</p>
+<h3>When sorting hurts</h3>
+<table class="stack">
+<thead>
+<tr>
+<th>Situation</th>
+<th>Better</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>You need the original positions</td>
+<td>hash map, or sort pairs with the index</td>
+</tr>
+<tr>
+<td>O(n) is asked for</td>
+<td>hash map, window, or counting</td>
+</tr>
+<tr>
+<td>Only the k largest are needed</td>
+<td>heap or <a href="#sorting">quickselect</a></td>
+</tr>
+<tr>
+<td>The data arrives as a stream</td>
+<td>heap</td>
+</tr>
+</tbody>
+</table>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="merge_intervals">Merge Intervals</a> <a class="solve" href="#problems" data-lab="min_difference">Smallest difference</a> <a class="solve" href="#problems" data-lab="three_sum">3Sum</a> <a class="solve" href="#problems" data-lab="sort_colors">Sort Colors</a></p>

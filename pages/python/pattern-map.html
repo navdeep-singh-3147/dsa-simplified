@@ -1,0 +1,130 @@
+<header class="ph"><div class="eb">Arrays · Basics</div><h1>Which pattern do I use?</h1><p class="lead">Choosing the pattern is the hardest part of an array problem. Read the clues in the question, answer the questions from top to bottom, then train with the drill below.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Ask these questions, from top to bottom</h2>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>Do you look for a pair or a value?</b><span>The elements do not have to be neighbours.</span></div><ul><li><a href="#hash-lookup"><b>Hash map</b><span>Not sorted. Look up target − x</span></a></li><li><a href="#two-pointers"><b>Two pointers</b><span>Sorted, or you may sort</span></a></li><li><a href="#binary-search"><b>Binary search</b><span>Sorted, and O(log n) is asked</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>Is it about a subarray?</b><span>Neighbours without gaps.</span></div><ul><li><a href="#sliding-window"><b>Sliding window</b><span>Longest, shortest or size k</span></a></li><li><a href="#prefix-sums"><b>Prefix sums</b><span>Exact sum, or negative numbers</span></a></li><li><a href="#kadane"><b>Running best</b><span>Largest sum or best profit</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>Do you rearrange the list itself?</b><span>Move, remove or rotate, with O(1) space.</span></div><ul><li><a href="#in-place"><b>In-place tricks</b><span>Read and write, reversals, swaps</span></a></li></ul></section><section class="k3"><div class="ch-q"><b>Are there ranges or a grid?</b><span>Pairs of start and end, or rows and columns.</span></div><ul><li><a href="#intervals"><b>Intervals</b><span>Join, keep or count ranges</span></a></li><li><a href="#sort-first"><b>Sort first</b><span>The order removes work</span></a></li><li><a href="#matrix"><b>Matrix</b><span>Rotate, spiral, neighbours</span></a></li></ul></section></figure>
+<p>One case is not in the chart, because there is no list to look at: if the question asks for the <strong>smallest value that is enough</strong>, <a href="#search-answer">search the answer</a>.</p>
+<h2>Clue words</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Words in the question</th>
+<th>First idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"sorted array", "pair", "triplet"</td>
+<td><a href="#two-pointers">Two pointers</a></td>
+</tr>
+<tr>
+<td>"have you seen", "duplicate", "count of"</td>
+<td><a href="#hash-lookup">Hash map</a></td>
+</tr>
+<tr>
+<td>"longest / shortest <button type="button" class="tm" data-n="Subarray" data-x="A piece of the array with no gaps, such as [2, 3] in [1, 2, 3, 4]. [1, 3] is not a subarray, because it skips 2.">subarray</button> with ...", "at most k"</td>
+<td><a href="#sliding-window">Sliding window</a></td>
+</tr>
+<tr>
+<td>"every k days", "moving average"</td>
+<td><a href="#sliding-window">Sliding window</a> with a fixed size</td>
+</tr>
+<tr>
+<td>"subarrays with sum equal to k", "range sum"</td>
+<td><a href="#prefix-sums">Prefix sums</a></td>
+</tr>
+<tr>
+<td>"maximum sum", "best profit"</td>
+<td><a href="#kadane">Running best</a></td>
+</tr>
+<tr>
+<td>"overlapping", "meetings", "free time"</td>
+<td><a href="#intervals">Intervals</a></td>
+</tr>
+<tr>
+<td>"closest values", "order does not matter"</td>
+<td><a href="#sort-first">Sort first</a></td>
+</tr>
+<tr>
+<td>"sorted" with "O(log n)"</td>
+<td><a href="#binary-search">Binary search</a></td>
+</tr>
+<tr>
+<td>"smallest that is enough", "largest that is allowed"</td>
+<td><a href="#search-answer">Search the answer</a></td>
+</tr>
+<tr>
+<td>"k-th largest", "top k"</td>
+<td><a href="#sorting">Quickselect or a heap</a></td>
+</tr>
+<tr>
+<td>"<button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button>", "O(1) space", "values from 1 to n"</td>
+<td><a href="#in-place">In-place tricks</a></td>
+</tr>
+<tr>
+<td>"rotate", "spiral", "rows and columns"</td>
+<td><a href="#matrix">Matrix</a></td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: "Values from 1 to n" is a strong clue</h4><p>If every value fits an index, the array itself can be your table. You need no dict, and the space is O(1). See <a href="#in-place">First Missing Positive</a>.</p></div>
+<h2>Three pairs that people mix up</h2>
+<h3>Sliding window or prefix sums?</h3>
+<p>Both handle subarray sums. Look at the numbers and the question.</p>
+<pre data-lang="text" data-file="The same kind of question, two answers"><code>sliding window:  positive numbers, "at least" or "longest"
+nums = [2, 3, 1, 2, 4, 3]      shortest subarray with sum &gt;= 7
+
+prefix sums:     negative numbers, "exactly k" or "how many"
+nums = [1, -1, 1, 1]           how many subarrays add up to 1?</code></pre>
+<p>A window works only if growing makes the sum larger and shrinking makes it smaller. One negative number breaks this rule.</p>
+<h3>Hash map or two pointers?</h3>
+<table class="stack">
+<thead>
+<tr>
+<th>The list</th>
+<th>You return</th>
+<th>Use</th>
+<th>Space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Not sorted</td>
+<td>positions</td>
+<td><button type="button" class="tm" data-n="Hash map" data-x="A dict in Python. It finds a key in about the same short time, however many keys it holds.">hash map</button></td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Sorted, or you may sort it</td>
+<td>values</td>
+<td>two pointers</td>
+<td>O(1)</td>
+</tr>
+</tbody>
+</table>
+<p>Sorting first costs O(n log n) and loses the original positions. If you need positions, sort pairs of <code>(value, index)</code>.</p>
+<h3>Running best or sliding window?</h3>
+<p>"Largest sum of any subarray" has no rule that a window could break or keep. You only decide at each step: continue, or start again. That is running best.</p>
+<h2>Train your eye</h2>
+<p>Choose the pattern for each question. Do not solve it. Aim for less than 30 seconds each.</p>
+<div class="w"><header>Drill · Spot the pattern<small>18 questions</small></header><div class="wb" id="pickUI"></div></div>
+<script type="application/json" id="pickData">[
+{"q":"The list is sorted. Find two numbers whose difference to the target sum is the smallest.","a":"Two pointers","w":"Sorted, and you look for a pair. Move the end that brings the sum closer."},
+{"q":"Return the first number that has appeared before.","a":"Hash map","w":"\"Appeared before\" means a set of seen values."},
+{"q":"Daily temperatures: find the highest average of any 7 days in a row.","a":"Sliding window","w":"A fixed size of 7 days. Add the day that enters, subtract the day that leaves."},
+{"q":"How many subarrays have a sum of exactly 0? Numbers can be negative.","a":"Prefix sums","w":"Exact sum, a count, and negative numbers. Two equal running totals have a sum of 0 between them."},
+{"q":"Meetings have a start and an end. Join those that overlap.","a":"Sort first","w":"After sorting by start, you only compare with the last joined meeting."},
+{"q":"Daily gains and losses: which period gave the largest total gain?","a":"Running best","w":"The largest sum of a subarray. At each day: continue or start again."},
+{"q":"Move all negative numbers to the end, keep the order of the others, and use no second list.","a":"In place","w":"One pointer reads, one marks the next free place."},
+{"q":"The list is sorted. Find the first value that is at least 50, in O(log n).","a":"Binary search","w":"Sorted, and a border between too small and large enough."},
+{"q":"Jobs must finish within 8 hours. What is the smallest number of GPUs that is enough?","a":"Binary search","w":"Search the answer. If 5 GPUs are enough, 6 are too, so there is one border."},
+{"q":"You get 10,000 questions such as \"total sales from day i to day j\".","a":"Prefix sums","w":"Do the running totals once, then each answer is one subtraction."},
+{"q":"Find the longest period in which at most 2 requests failed.","a":"Sliding window","w":"\"Longest\" with \"at most k\". Count the failures inside the window."},
+{"q":"Return the positions of two prices that add up to a budget. The list is not sorted.","a":"Hash map","w":"Positions are needed, so do not sort. Look up budget minus price."},
+{"q":"The list holds the numbers 1 to n with one missing. Find it with O(1) space.","a":"In place","w":"Values from 1 to n fit the indexes. The sum formula n(n+1)/2 also works."},
+{"q":"Find the two values that are closest to each other.","a":"Sort first","w":"After sorting, the closest two are neighbours."},
+{"q":"Shortest run of messages whose tokens add up to at least 4,000. All counts are positive.","a":"Sliding window","w":"\"Shortest\" with \"at least\", and positive numbers. Shrink while the sum is large enough."},
+{"q":"Buy once and sell later for the highest profit.","a":"Running best","w":"Remember the lowest price so far. One pass."},
+{"q":"Find all triples of values that add up to 0, without repeating a triple. You may sort.","a":"Two pointers","w":"3Sum: fix one number, then two pointers for the rest."},
+{"q":"For every position, give the product of all other numbers. Division is not allowed.","a":"Prefix sums","w":"The same idea with products: everything on the left times everything on the right."}
+]</script>
+
+<p>When you miss one, ask which <strong>word</strong> in the question you overlooked. After 15 of 18, hide the pattern names in the <a href="#problems">problem set</a> and choose for yourself.</p>

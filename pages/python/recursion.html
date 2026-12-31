@@ -1,0 +1,214 @@
+<header class="ph"><div class="eb">First steps</div><h1>Recursion, step by step</h1><p class="lead">A function that calls itself on a smaller input. You need it for merge sort now, and for trees, graphs, backtracking and dynamic programming later.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You stand in a long queue and want to know your position. You ask the person in front: "What is your position?" They ask the next one. The first person says "1". Then the answers come back, and each adds 1.</p>
+<p>A recursive function has exactly these two parts:</p>
+<ol>
+<li><strong>Base case:</strong> an input so small that you know the answer. The first person in the queue.</li>
+<li><strong>Smaller step:</strong> call yourself with a smaller input, and use the result.</li>
+</ol>
+<div class="io"><pre data-lang="python" data-file="Sum of a list"><code>def total(nums):
+    if not nums:                         # base case
+        return 0
+    return nums[0] + total(nums[1:])     # smaller step
+
+print(total([4, 7, 1]))</code></pre><pre data-lang="out" data-file="Output"><code>12</code></pre></div>
+<h2>What the computer does</h2>
+<p>Each call waits until the call inside it has finished. The waiting calls lie on the <strong>call stack</strong>, like a pile of plates. The last one on top is finished first.</p>
+<div class="io"><pre data-lang="python" data-file="Watch the calls open and close"><code>def total(nums, depth=0):
+    pad = "    " * depth
+    print(f"{pad}total({nums}) starts")
+    if not nums:
+        print(f"{pad}returns 0   &lt;- base case")
+        return 0
+    result = nums[0] + total(nums[1:], depth + 1)
+    print(f"{pad}returns {nums[0]} + ... = {result}")
+    return result
+
+total([4, 7, 1])</code></pre><pre data-lang="out" data-file="Output"><code>total([4, 7, 1]) starts
+    total([7, 1]) starts
+        total([1]) starts
+            total([]) starts
+            returns 0   &lt;- base case
+        returns 1 + ... = 1
+    returns 7 + ... = 8
+returns 4 + ... = 12</code></pre></div>
+<p>Read the output from top to bottom. The calls go down until the base case, then the results come back up.</p>
+<div class="trick" ><h4>Trick: Trust the smaller call</h4><p>Do not follow every call in your head. Assume that <code>total(nums[1:])</code> returns the right sum, and only check: is my step right, and does the input get smaller? This is how you write recursion in an interview.</p></div>
+<h2>Three questions that write the function</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Question</th>
+<th>For <code>total</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What is the smallest input, and its answer?</td>
+<td>The empty list, 0</td>
+</tr>
+<tr>
+<td>How do I make the input smaller?</td>
+<td>Leave out the first number</td>
+</tr>
+<tr>
+<td>How do I build my answer from the smaller one?</td>
+<td>Add the first number</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Another example.</strong> Reverse a list <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> from both ends:</p>
+<div class="io"><pre data-lang="python" data-file="Two pointers as recursion"><code>def reverse(a, l, r):
+    if l &gt;= r:                       # 0 or 1 items: nothing to do
+        return
+    a[l], a[r] = a[r], a[l]
+    reverse(a, l + 1, r - 1)         # the inside
+
+a = [1, 2, 3, 4, 5]
+reverse(a, 0, len(a) - 1)
+print(a)</code></pre><pre data-lang="out" data-file="Output"><code>[5, 4, 3, 2, 1]</code></pre></div>
+<h2>Before or after the call?</h2>
+<p>Code before the recursive call runs on the way <strong>down</strong>. Code after it runs on the way <strong>up</strong>.</p>
+<div class="io"><pre data-lang="python" data-file="Same function, two places"><code>def show(n):
+    if n == 0:
+        return
+    print("down", n)
+    show(n - 1)
+    print("up  ", n)
+
+show(3)</code></pre><pre data-lang="out" data-file="Output"><code>down 3
+down 2
+down 1
+up   1
+up   2
+up   3</code></pre></div>
+<p>This small difference gives you the orders in which a tree can be visited.</p>
+<h2>Two calls: the tree of calls</h2>
+<p>The Fibonacci numbers are 0, 1, 1, 2, 3, 5, 8. Each is the sum of the two before.</p>
+<div class="io"><pre data-lang="python" data-file="Count how often each input is calculated"><code>from collections import Counter
+calls = Counter()
+
+def fib(n):
+    calls[n] += 1
+    if n &lt; 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+print(fib(10), "with", sum(calls.values()), "calls")
+print("fib(2) was calculated", calls[2], "times")</code></pre><pre data-lang="out" data-file="Output"><code>55 with 177 calls
+fib(2) was calculated 34 times</code></pre></div>
+<p>Two calls in each call almost double the work with each step. For n = 40 that is more than 300 million calls. But there are only 41 different inputs.</p>
+<figure class="dg"><svg viewBox="0 0 560 232" role="img" aria-label="The calls of fib(4) as a tree" style="max-width:560px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M307.3 38.5L222.7 77.5"/><path class="pl0" d="M352.4 39.2L427.6 76.8"/><path class="pl0" d="M179.2 101.9L130.8 134.1"/><path class="pl0" d="M218.0 105.4L244.0 130.6"/><path class="pl0" d="M434.4 107.5L417.6 128.5"/><path class="pl0" d="M466.0 107.2L484.0 128.8"/><path class="pl0" d="M94.3 167.5L79.7 185.5"/><path class="pl0" d="M125.7 167.5L140.3 185.5"/><circle class="pb hi" cx="330" cy="28" r="25"/><text class="pt" x="330" y="32.5">fib 4</text><circle class="pb " cx="200" cy="88" r="25"/><text class="pt" x="200" y="92.5">fib 3</text><circle class="pb bad" cx="450" cy="88" r="25"/><text class="pt" x="450" y="92.5">fib 2</text><circle class="pb bad" cx="110" cy="148" r="25"/><text class="pt" x="110" y="152.5">fib 2</text><circle class="pb " cx="262" cy="148" r="25"/><text class="pt" x="262" y="152.5">fib 1</text><circle class="pb " cx="402" cy="148" r="25"/><text class="pt" x="402" y="152.5">fib 1</text><circle class="pb " cx="500" cy="148" r="25"/><text class="pt" x="500" y="152.5">fib 0</text><circle class="pb " cx="64" cy="205" r="25"/><text class="pt" x="64" y="209.5">fib 1</text><circle class="pb " cx="156" cy="205" r="25"/><text class="pt" x="156" y="209.5">fib 0</text></svg><figcaption>The calls of fib(4). The two red ones are the same work, done twice.</figcaption></figure>
+<h3>Remember results</h3>
+<p>Store each result the first time. This is called <strong>memoisation</strong>, and it is the start of dynamic programming.</p>
+<div class="io"><pre data-lang="python" data-file="From millions of calls to 41"><code>from functools import lru_cache
+
+@lru_cache(maxsize=None)             # a dict: input -&gt; result
+def fib(n):
+    if n &lt; 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+print(fib(40), fib.cache_info())</code></pre><pre data-lang="out" data-file="Output"><code>102334155 CacheInfo(hits=38, misses=41, maxsize=None, currsize=41)</code></pre></div>
+<div class="trick" ><h4>Trick: Same input twice? Add a cache</h4><p>Write the plain recursion first. If the same input appears again, put <code>@lru_cache(maxsize=None)</code> above it. Arguments must be hashable, so pass indexes and not lists.</p></div>
+<h2>Try all choices</h2>
+<p>Recursion can also go through every selection. For each number there are two choices: leave it out or take it.</p>
+<div class="io"><pre data-lang="python" data-file="All selections of a list"><code>def subsets(nums):
+    out, chosen = [], []
+
+    def go(i):
+        if i == len(nums):
+            out.append(chosen[:])    # a copy, because chosen changes
+            return
+        go(i + 1)                    # 1. leave nums[i] out
+        chosen.append(nums[i])       # 2. take it
+        go(i + 1)
+        chosen.pop()                 #    undo, before going back
+
+    go(0)
+    return out
+
+print(subsets([1, 2, 3]))</code></pre><pre data-lang="out" data-file="Output"><code>[[], [3], [2], [2, 3], [1], [1, 3], [1, 2], [1, 2, 3]]</code></pre></div>
+<p>"Choose, go on, undo" is the pattern of all backtracking problems. With n numbers there are 2ⁿ selections, so it is only possible for small n.</p>
+<h2>What does it cost?</h2>
+<p><strong>Time = number of calls × work per call.</strong> <strong>Space = the deepest pile of waiting calls</strong>, plus what each call stores.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Function</th>
+<th>Calls</th>
+<th>Work per call</th>
+<th>Time</th>
+<th>Space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sum with an index</td>
+<td>n</td>
+<td>O(1)</td>
+<td>O(n)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Sum with <code>nums[1:]</code></td>
+<td>n</td>
+<td>O(n) copy</td>
+<td>O(n²)</td>
+<td>O(n²)</td>
+</tr>
+<tr>
+<td>Binary search</td>
+<td>log n</td>
+<td>O(1)</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td>Merge sort</td>
+<td>log n levels</td>
+<td>O(n) per level</td>
+<td>O(n log n)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Plain Fibonacci</td>
+<td>up to 2ⁿ</td>
+<td>O(1)</td>
+<td>O(2ⁿ)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Fibonacci with a cache</td>
+<td>n</td>
+<td>O(1)</td>
+<td>O(n)</td>
+<td>O(n)</td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: Slices in recursion are expensive</h4><p><code>total(nums[1:])</code> copies the rest in every call. The copies all wait on the stack, so time and space become O(n²). Pass an index instead: <code>total(nums, i + 1)</code>.</p></div>
+<h2>The depth limit</h2>
+<p>Python stops after about 1,000 open calls with a <code>RecursionError</code>. A list with 10,000 numbers breaks <code>total</code>. You can raise the limit with <code>sys.setrecursionlimit</code>, but it is safer to use a loop with your own stack:</p>
+<div class="io"><pre data-lang="python" data-file="Recursion without recursion"><code>def flatten(items):
+    """[1, [2, [3]]] -&gt; [1, 2, 3], at any depth"""
+    out, stack = [], [items]
+    while stack:
+        x = stack.pop()
+        if isinstance(x, list):
+            stack.extend(reversed(x))    # reversed keeps the order
+        else:
+            out.append(x)
+    return out
+
+print(flatten([1, [2, [3, 4]], 5]))</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2, 3, 4, 5]</code></pre></div>
+<div class="say"><h4>If they ask "recursion or loop?"</h4><p>"Recursion is shorter when the data itself is nested, such as trees or JSON. For a plain list I use a loop, because Python has a depth limit and each call costs memory."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>No base case, or one that is never reached.</strong> <code>if n == 0</code> fails when you go from 1 to −1.</li>
+<li><strong>The result is lost.</strong> You wrote <code>go(i + 1)</code> where you needed <code>return go(i + 1)</code>.</li>
+<li><strong>Storing a list that changes later.</strong> Use <code>chosen[:]</code>.</li>
+<li><strong>A default list as memory:</strong> <code>def f(n, memo={})</code> keeps old results between calls.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="sort_array">Write a sort yourself</a> Then open the <a href="#drills">code drills</a>. Under "Predict", "Fix the bug" and "Count the cost" there are drills on recursion.</p>

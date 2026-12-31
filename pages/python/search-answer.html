@@ -1,0 +1,111 @@
+<header class="ph"><div class="eb">Binary search · Patterns</div><h1>Search the answer</h1><p class="lead">There is no list at all. You search the smallest value that is enough, or the largest one that is allowed. This form separates good candidates, because nobody tells you that it is binary search.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You set the speed of a conveyor belt. Too slow, and the work is not finished. If speed 50 is enough, then 51 is enough too. So you do not have to test every speed:</p>
+<pre data-lang="text" data-file="All possible answers, from small to large"><code>speed      1   2   3   4   5   6   7
+enough?    no  no  no  YES yes yes yes
+                       ^ the first yes is the answer</code></pre>
+<p>That is a sorted row of no and yes. <a href="#binary-search">Template 2</a> finds the border.</p>
+<h2>When to use it</h2>
+<ul>
+<li>The question asks for the <strong>smallest</strong> or <strong>largest</strong> value that fulfils a condition.</li>
+<li>One candidate is easy to check, often with a simple loop.</li>
+<li>The condition changes <strong>only once</strong> when the value grows.</li>
+</ul>
+<ol class="walk">
+<li><strong>Which numbers can be the answer?</strong> Set <code>lo</code> and <code>hi</code>.</li>
+<li><strong>Can you check one candidate?</strong> Write a function that returns yes or no.</li>
+<li><strong>Does it change only once?</strong> Say why: "If x is enough, x + 1 is too."</li>
+<li><strong>First yes or last yes?</strong> The smallest that is enough is the first yes. The largest that is allowed is the last yes.</li>
+</ol>
+<h2>Worked example 1: the slowest speed that is enough</h2>
+<p><strong>Task.</strong> Koko eats bananas from piles, at most <code>speed</code> per hour and from one pile per hour. What is the smallest speed that finishes in <code>h</code> hours?</p>
+<div class="lad" data-id="eating_speed"><script type="application/json">{"id": "eating_speed", "t": "Koko Eating Bananas", "app": [{"n": "Brute force", "t": "O(P·M)", "s": "O(1)", "i": "<p>Try speed 1, then 2, then 3, until one is fast enough.<\/p>", "c": "def min_speed(piles, h):\n    speed = 1\n    while sum((p + speed - 1) // speed for p in piles) > h:\n        speed += 1\n    return speed\n", "k": ["P piles, and M is the largest pile. Up to M speeds, and each check reads P piles: O(P·M).", "With M = 1 billion this never finishes.", "Space: O(1)."], "q": "If speed 10 is too slow, do you still have to test 9?"}, {"n": "Best: binary search on the answer", "t": "O(P log M)", "s": "O(1)", "i": "<p>All slow speeds come first, then all fast ones. So search for the border between them. There is no list here: you search in the range of possible answers.<\/p>", "c": "def min_speed(piles, h):\n    def fast_enough(speed):\n        return sum((p + speed - 1) // speed for p in piles) <= h\n\n    lo, hi = 1, max(piles)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if fast_enough(mid):\n            hi = mid                 # works, try slower\n        else:\n            lo = mid + 1             # too slow\n    return lo\n", "k": ["The range 1 to M is halved each round: log M rounds, about 30 for 1 billion.", "Each round checks P piles: O(P log M). Space: O(1)."], "q": ""}], "why": "<p><code>(p + speed - 1) // speed<\/code> rounds up without decimals. <code>math.ceil(p / speed)<\/code> can be wrong for very large numbers, because <code>/<\/code> rounds. The same code solves \"smallest ship capacity\", \"smallest batch time\" and \"fewest GPUs that finish in time\".<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p>
+<div class="w tr"><header>Search the smallest speed<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Search the smallest speed","file":"min_speed.py","code":"def min_speed(piles, h):\n    lo, hi = 1, max(piles)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        hours = sum((p + mid - 1) // mid for p in piles)\n        if hours <= h:\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo","runs":[{"steps":[{"l":2,"n":"The answer is between 1 and 11.","v":[["h",{"x":"8"}],["lo",{"x":"1"}],["hi",{"x":"11"}]]},{"l":5,"n":"Try speed 6. The piles [3, 6, 7, 11] take 6 hours.","v":[["h",{"x":"8"}],["lo",{"x":"1"}],["hi",{"x":"11"}],["hours",{"x":"6"}],["mid",{"x":"6"}]]},{"l":6,"n":"6 ≤ 8: fast enough. Keep 6 and try slower speeds.","v":[["h",{"x":"8"}],["lo",{"x":"1"}],["hi",{"x":"11"}],["hours",{"x":"6"}],["mid",{"x":"6"}]]},{"l":5,"n":"Try speed 3. The piles [3, 6, 7, 11] take 10 hours.","v":[["h",{"x":"8"}],["lo",{"x":"1"}],["hi",{"x":"6"}],["hours",{"x":"10"}],["mid",{"x":"3"}]]},{"l":6,"n":"10 > 8: too slow. Drop 3 and everything below.","v":[["h",{"x":"8"}],["lo",{"x":"1"}],["hi",{"x":"6"}],["hours",{"x":"10"}],["mid",{"x":"3"}]]},{"l":5,"n":"Try speed 5. The piles [3, 6, 7, 11] take 8 hours.","v":[["h",{"x":"8"}],["lo",{"x":"4"}],["hi",{"x":"6"}],["hours",{"x":"8"}],["mid",{"x":"5"}]]},{"l":6,"n":"8 ≤ 8: fast enough. Keep 5 and try slower speeds.","v":[["h",{"x":"8"}],["lo",{"x":"4"}],["hi",{"x":"6"}],["hours",{"x":"8"}],["mid",{"x":"5"}]]},{"l":5,"n":"Try speed 4. The piles [3, 6, 7, 11] take 8 hours.","v":[["h",{"x":"8"}],["lo",{"x":"4"}],["hi",{"x":"5"}],["hours",{"x":"8"}],["mid",{"x":"4"}]]},{"l":6,"n":"8 ≤ 8: fast enough. Keep 4 and try slower speeds.","v":[["h",{"x":"8"}],["lo",{"x":"4"}],["hi",{"x":"5"}],["hours",{"x":"8"}],["mid",{"x":"4"}]]},{"l":10,"n":"The smallest speed is 4.","v":[["h",{"x":"8"}],["lo",{"x":"4"}],["hi",{"x":"4"}],["hours",{"x":"8"}],["mid",{"x":"4"}]]}],"res":"4","tab":{"c":["lo","hi","mid","hours","fast enough"],"r":[["1","11","6","6","yes"],["1","6","3","10","no"],["4","6","5","8","yes"],["4","5","4","8","yes"]]},"call":"min_speed([3, 6, 7, 11], 8)","label":"Normal case"},{"steps":[{"l":2,"n":"The answer is between 1 and 30.","v":[["h",{"x":"5"}],["lo",{"x":"1"}],["hi",{"x":"30"}]]},{"l":5,"n":"Try speed 15. The piles [30, 11, 23, 4, 20] take 8 hours.","v":[["h",{"x":"5"}],["lo",{"x":"1"}],["hi",{"x":"30"}],["hours",{"x":"8"}],["mid",{"x":"15"}]]},{"l":6,"n":"8 > 5: too slow. Drop 15 and everything below.","v":[["h",{"x":"5"}],["lo",{"x":"1"}],["hi",{"x":"30"}],["hours",{"x":"8"}],["mid",{"x":"15"}]]},{"l":5,"n":"Try speed 23. The piles [30, 11, 23, 4, 20] take 6 hours.","v":[["h",{"x":"5"}],["lo",{"x":"16"}],["hi",{"x":"30"}],["hours",{"x":"6"}],["mid",{"x":"23"}]]},{"l":6,"n":"6 > 5: too slow. Drop 23 and everything below.","v":[["h",{"x":"5"}],["lo",{"x":"16"}],["hi",{"x":"30"}],["hours",{"x":"6"}],["mid",{"x":"23"}]]},{"l":5,"n":"Try speed 27. The piles [30, 11, 23, 4, 20] take 6 hours.","v":[["h",{"x":"5"}],["lo",{"x":"24"}],["hi",{"x":"30"}],["hours",{"x":"6"}],["mid",{"x":"27"}]]},{"l":6,"n":"6 > 5: too slow. Drop 27 and everything below.","v":[["h",{"x":"5"}],["lo",{"x":"24"}],["hi",{"x":"30"}],["hours",{"x":"6"}],["mid",{"x":"27"}]]},{"l":5,"n":"Try speed 29. The piles [30, 11, 23, 4, 20] take 6 hours.","v":[["h",{"x":"5"}],["lo",{"x":"28"}],["hi",{"x":"30"}],["hours",{"x":"6"}],["mid",{"x":"29"}]]},{"l":6,"n":"6 > 5: too slow. Drop 29 and everything below.","v":[["h",{"x":"5"}],["lo",{"x":"28"}],["hi",{"x":"30"}],["hours",{"x":"6"}],["mid",{"x":"29"}]]},{"l":10,"n":"The smallest speed is 30.","v":[["h",{"x":"5"}],["lo",{"x":"30"}],["hi",{"x":"30"}],["hours",{"x":"6"}],["mid",{"x":"29"}]]}],"res":"30","tab":{"c":["lo","hi","mid","hours","fast enough"],"r":[["1","30","15","8","no"],["16","30","23","6","no"],["24","30","27","6","no"],["28","30","29","6","no"]]},"call":"min_speed([30, 11, 23, 4, 20], 5)","label":"One hour per pile"}]}</script></div>
+<div class="trick" ><h4>Trick: "Smallest that is enough" or "largest that is allowed"</h4><p>These words mean: search the answer. Write a function that checks one candidate, then find the border. The check is often a simple O(n) loop.</p></div>
+<h2>Worked example 2: the largest batch that fits</h2>
+<p>How many GPUs do you need to finish all jobs in time? What is the largest batch size that fits into memory? Which score threshold gives at least 95% precision? Each of these has a check that changes from no to yes once.</p>
+<div class="io"><pre data-lang="python" data-file="Largest batch size that fits"><code>def largest_batch(limit_gb, fits):
+    """fits(b) is True up to some size, then False."""
+    lo, hi = 0, 4096                 # 0 always fits
+    while lo &lt; hi:
+        mid = (lo + hi + 1) // 2     # round UP, because lo = mid below
+        if fits(mid):
+            lo = mid                 # fits, try more
+        else:
+            hi = mid - 1
+    return lo
+
+memory = lambda batch: 14 + 0.11 * batch         # model + data per item, in GB
+print(largest_batch(40, lambda b: memory(b) &lt;= 40))</code></pre><pre data-lang="out" data-file="Output"><code>236</code></pre></div>
+<div class="trick" ><h4>Trick: Searching the LAST yes: round up</h4><p>When the code says <code>lo = mid</code>, use <code>mid = (lo + hi + 1) // 2</code>. With normal rounding and two values left, <code>mid</code> equals <code>lo</code>, and the loop never ends.</p></div>
+<h2>Worked example 3: numbers instead of lists</h2>
+<p><strong>Task.</strong> Return the whole-number square root of x. Ask "is mid × mid ≤ x?" and find the last yes.</p>
+<div class="io"><pre data-lang="python" data-file="Whole-number square root"><code>def isqrt(x):
+    lo, hi = 0, x
+    while lo &lt; hi:
+        mid = (lo + hi + 1) // 2
+        if mid * mid &lt;= x:
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+
+print(isqrt(17), isqrt(16), isqrt(0))</code></pre><pre data-lang="out" data-file="Output"><code>4 4 0</code></pre></div>
+<p>For <strong>decimals</strong>, there is no next number. So repeat a fixed number of rounds, such as <code>for _ in range(60)</code>, and set <code>lo = mid</code> or <code>hi = mid</code>.</p>
+<h2>The same code, other stories</h2>
+<p>Only the check changes:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Question</th>
+<th>Range</th>
+<th>Check for one candidate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Smallest ship that carries all packages in d days</td>
+<td>heaviest package to total weight</td>
+<td>Load in order and count the days</td>
+</tr>
+<tr>
+<td>Fewest GPUs that finish in time</td>
+<td>1 to number of jobs</td>
+<td>Assign the jobs and compare the hours</td>
+</tr>
+<tr>
+<td>Smallest largest part when you split a list into k parts</td>
+<td>largest number to total sum</td>
+<td>Fill parts in order and count them</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="Smallest ship for d days"><code>def ship(weights, days):
+    def enough(capacity):
+        used, load = 1, 0
+        for w in weights:
+            if load + w &gt; capacity:      # next day
+                used += 1
+                load = 0
+            load += w
+        return used &lt;= days
+
+    lo, hi = max(weights), sum(weights)
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if enough(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+print(ship([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5))</code></pre><pre data-lang="out" data-file="Output"><code>15</code></pre></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>lo</code> starts too low.</strong> A ship must carry at least the heaviest package. With <code>lo = 1</code> the check may give a wrong yes.</li>
+<li><strong>The check changes more than once.</strong> Then there is no border, and binary search gives a random result.</li>
+<li><strong><code>lo = mid</code> with normal rounding.</strong> Endless loop. Round up for the last yes.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="eating_speed">Koko Eating Bananas</a></p>

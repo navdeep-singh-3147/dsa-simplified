@@ -1,0 +1,2335 @@
+#### two_sum
+ask: Is the list sorted? | No.
+ask: Do you want the positions or the values? | The positions.
+ask: Can there be more than one pair? | Exactly one pair.
+=== Brute force | O(n²) | O(1)
+Try every pair. For each number, check all numbers after it.
+---code
+def two_sum(nums, target):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] + nums[j] == target:
+                return [i, j]
+    return []
+---count
+The first number is compared with n − 1 others, the next with n − 2, and so on.
+(n − 1) + (n − 2) + ... + 1 = n(n − 1) / 2 pairs. Drop the constants: O(n²).
+For n = 100,000 that is about 5 billion pairs. Far too slow.
+Space: only `i` and `j`, so O(1).
+---next
+For each number you search the rest of the list for one exact value. Can you find it faster?
+=== Better: sort first | O(n log n) | O(n)
+Sort the numbers together with their positions. Then walk from both ends: too small moves the left side, too large moves the right side.
+---code
+def two_sum(nums, target):
+    pairs = sorted((x, i) for i, x in enumerate(nums))
+    l, r = 0, len(pairs) - 1
+    while l < r:
+        s = pairs[l][0] + pairs[r][0]
+        if s == target:
+            return sorted([pairs[l][1], pairs[r][1]])
+        if s < target:
+            l += 1
+        else:
+            r -= 1
+    return []
+---count
+Sorting: O(n log n). For n = 100,000 that is about 1.7 million steps.
+The two pointers: each round moves one of them, so at most n rounds, O(n).
+Together O(n log n) + O(n) = O(n log n).
+Space: the list of pairs holds n items, so O(n).
+---next
+Good. But you need extra space anyway. Can you use it to avoid the sort?
+=== Best: hash map | O(n) | O(n)
+Remember each number and its position in a dict. For each new number, look up its partner.
+---code
+@sol
+---count
+One loop over n numbers.
+Inside: one lookup and one store in a dict, O(1) each on average.
+Total: n × O(1) = O(n). For n = 100,000 that is 100,000 rounds and not 5 billion.
+Space: in the worst case every number is stored, so O(n).
+
+#### contains_duplicate
+ask: How long can the list be? | Up to 100,000 numbers.
+ask: May I change the list? | Yes, if it helps.
+=== Brute force | O(n²) | O(1)
+Compare every number with all numbers after it.
+---code
+def contains_duplicate(nums):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] == nums[j]:
+                return True
+    return False
+---count
+The number of pairs is n(n − 1) / 2, so O(n²).
+Space: O(1).
+---next
+You compare numbers that have nothing in common. How can equal numbers find each other?
+=== Better: sort | O(n log n) | O(n)
+After sorting, equal numbers are neighbours. Compare each number only with the next one.
+---code
+def contains_duplicate(nums):
+    s = sorted(nums)
+    for a, b in zip(s, s[1:]):
+        if a == b:
+            return True
+    return False
+---count
+Sorting: O(n log n). One pass over the neighbours: O(n).
+The larger one wins: O(n log n).
+Space: `sorted` makes a new list, so O(n).
+---next
+Can you do it in one pass, without sorting?
+=== Best: set | O(n) | O(n)
+Keep a set of what you have seen. If a number is already in it, you are done.
+---code
+@sol
+---count
+One loop with one lookup and one `add`, O(1) each on average: O(n).
+Space: up to n numbers in the set, so O(n).
+Early stop: `[7, 7, ...]` ends after two steps. Sorting would still read everything.
+
+#### longest_consecutive
+ask: Can there be duplicates? | Yes. They count once.
+ask: What do I return for an empty list? | 0.
+=== Brute force | O(n³) | O(1)
+From each number, count upwards: is x + 1 in the list? Is x + 2?
+---code
+def longest_consecutive(nums):
+    best = 0
+    for x in nums:
+        length = 1
+        while x + length in nums:      # searches the whole list
+            length += 1
+        best = max(best, length)
+    return best
+---count
+Outer loop: n numbers.
+The `while` loop: up to n steps, if the list is one long run.
+Each `in nums` reads up to n items.
+Together n × n × n = O(n³). The third loop is hidden in the word `in`.
+Space: O(1).
+---next
+The check "is it there?" costs a whole pass. Would an order help?
+=== Better: sort | O(n log n) | O(n)
+Sort, then walk once and count how long each run gets.
+---code
+def longest_consecutive(nums):
+    if not nums:
+        return 0
+    s = sorted(set(nums))              # set: no duplicates
+    best = length = 1
+    for a, b in zip(s, s[1:]):
+        length = length + 1 if b == a + 1 else 1
+        best = max(best, length)
+    return best
+---count
+Making the set: O(n). Sorting: O(n log n). One pass: O(n).
+Total: O(n log n).
+Space: O(n) for the sorted copy.
+---next
+I asked for O(n). Which part has to go?
+=== Best: set, count only from a start | O(n) | O(n)
+In a set, "is it there?" costs O(1). Count only from numbers that start a run, which means x − 1 is missing.
+---code
+@sol
+---count
+Building the set: O(n).
+Outer loop: n checks of `x - 1 not in s`, O(1) each.
+Inner loop: it runs only from a start, so each number is counted in one run only. That is n steps in total, not per round.
+n + n + n = 3n, so O(n).
+Space: O(n) for the set.
+
+#### two_sum_sorted
+ask: Is the list sorted from small to large? | Yes.
+ask: May I use extra memory? | Try to avoid it.
+=== Brute force | O(n²) | O(1)
+Try every pair and ignore that the list is sorted.
+---code
+def two_sum_sorted(nums, target):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] + nums[j] == target:
+                return [i, j]
+    return []
+---count
+n(n − 1) / 2 pairs, so O(n²).
+Space: O(1).
+---next
+You did not use that the list is sorted.
+=== Better: binary search | O(n log n) | O(1)
+For each number, find its partner on the right with binary search.
+---code
+from bisect import bisect_left
+
+def two_sum_sorted(nums, target):
+    for i, x in enumerate(nums):
+        need = target - x
+        j = bisect_left(nums, need, i + 1)     # search only right of i
+        if j < len(nums) and nums[j] == need:
+            return [i, j]
+    return []
+---count
+n numbers, and each binary search takes log n steps.
+n × log n = O(n log n). For n = 100,000: 100,000 × 17 = 1.7 million steps.
+Space: O(1).
+---next
+Each search starts again from nothing. Can one search help the next?
+=== Best: two pointers | O(n) | O(1)
+Start at both ends. The sum tells you which end to move.
+---code
+@sol
+---count
+At the start the pointers are n − 1 apart.
+Every round moves exactly one pointer by one step, so there are at most n − 1 rounds: O(n).
+Space: two indexes and one sum, so O(1).
+
+#### three_sum
+ask: May a triple use the same position twice? | No.
+ask: Is [-1, 0, 1] the same as [0, 1, -1]? | Yes, return it once.
+=== Brute force | O(n³) | O(k)
+Try all groups of three. A set of sorted triples removes repeats.
+---code
+def three_sum(nums):
+    n, found = len(nums), set()
+    for i in range(n):
+        for j in range(i + 1, n):
+            for k in range(j + 1, n):
+                if nums[i] + nums[j] + nums[k] == 0:
+                    found.add(tuple(sorted((nums[i], nums[j], nums[k]))))
+    return [list(t) for t in found]
+---count
+Three loops inside each other: about n × n × n / 6 groups, so O(n³).
+For n = 3,000 that is 4.5 billion groups. Too slow.
+Space: O(k) for the k triples you found.
+---next
+When two numbers are fixed, the third is known. Do you need the third loop?
+=== Better: hash set for the third number | O(n²) | O(n)
+Fix one number. For the rest, do Two Sum with a set.
+---code
+def three_sum(nums):
+    found = set()
+    for i, a in enumerate(nums):
+        seen = set()
+        for b in nums[i + 1:]:
+            c = -a - b
+            if c in seen:
+                found.add(tuple(sorted((a, b, c))))
+            seen.add(b)
+    return [list(t) for t in found]
+---count
+Outer loop n, inner loop up to n, and each lookup is O(1): n × n = O(n²).
+Sorting a triple is sorting 3 items, a fixed cost.
+Space: `seen` holds up to n numbers, so O(n), besides the result.
+---next
+Correct. Can you drop the sets, and skip duplicates directly?
+=== Best: sort and two pointers | O(n²) | O(1) extra
+Sort once. Fix one number, then walk from both ends of the rest. Equal neighbours are easy to skip.
+---code
+@sol
+---count
+Sorting: O(n log n).
+For each of n first numbers, the two pointers make at most n steps: n × n = O(n²).
+O(n log n) + O(n²) = O(n²). The Big O is the same as before, but no set is needed, and duplicates never reach the result.
+Space: O(1) besides the result and the memory of the sort.
+
+#### max_area
+ask: Can a wall have the height 0? | Yes.
+ask: Is the thickness of the walls ignored? | Yes.
+=== Brute force | O(n²) | O(1)
+Calculate the area for every pair of walls.
+---code
+def max_area(h):
+    best = 0
+    for i in range(len(h)):
+        for j in range(i + 1, len(h)):
+            best = max(best, min(h[i], h[j]) * (j - i))
+    return best
+---count
+n(n − 1) / 2 pairs, so O(n²).
+For n = 100,000 that is 5 billion areas.
+Space: O(1).
+---next
+Many of these pairs cannot win. Which ones can you rule out without calculating them?
+=== Best: two pointers | O(n) | O(1)
+Start with the widest pair. Drop the shorter wall each time: all its other partners are closer, and the height cannot grow above it. There is no useful step between the two solutions here. You either check all pairs or you find this argument.
+---code
+@sol
+---count
+Each round drops one wall. After n − 1 rounds the pointers meet: O(n).
+Each round does a fixed amount of work.
+Space: O(1).
+
+#### move_zeroes
+ask: Must the other numbers keep their order? | Yes.
+ask: Is a second list allowed? | First yes, later no.
+=== Brute force | O(n²) | O(1)
+Whenever you find a zero, delete it and add one at the end.
+---code
+def move_zeroes(nums):
+    i = 0
+    for _ in range(len(nums)):
+        if nums[i] == 0:
+            nums.pop(i)            # everything behind it moves
+            nums.append(0)
+        else:
+            i += 1
+---count
+n rounds.
+`pop(i)` moves all items behind `i`, up to n of them.
+n × n = O(n²) in the worst case, when many zeroes are at the front.
+Space: O(1).
+---next
+The same items move again and again. Can each move only once?
+=== Better: second list | O(n) | O(n)
+Collect the non-zero numbers, then fill up with zeroes.
+---code
+def move_zeroes(nums):
+    keep = [x for x in nums if x != 0]
+    nums[:] = keep + [0] * (len(nums) - len(keep))
+---count
+One pass to collect, one pass to write back: 2n steps, so O(n).
+Space: the new list holds up to n numbers, so O(n).
+---next
+Now without the second list.
+=== Best: read and write pointers | O(n) | O(1)
+`read` looks for non-zero numbers, `write` marks where the next one goes.
+---code
+@sol
+---count
+`read` visits each index once: n rounds.
+Each round does at most one swap, O(1).
+Total O(n), and only two indexes: O(1) space.
+
+#### remove_duplicates
+ask: Is the list sorted? | Yes.
+ask: Does it matter what stays behind the unique values? | No.
+=== Brute force | O(n²) | O(1)
+Delete a number when it equals the one before it.
+---code
+def remove_duplicates(nums):
+    i = 1
+    while i < len(nums):
+        if nums[i] == nums[i - 1]:
+            nums.pop(i)
+        else:
+            i += 1
+    return len(nums)
+---count
+Up to n deletions, and each one moves up to n items: O(n²).
+Space: O(1).
+---next
+Deleting is expensive. Do you have to delete at all?
+=== Better: second list | O(n) | O(n)
+Build a list of the unique values, then copy it to the front.
+---code
+def remove_duplicates(nums):
+    unique = []
+    for x in nums:
+        if not unique or x != unique[-1]:
+            unique.append(x)
+    nums[:len(unique)] = unique
+    return len(unique)
+---count
+One pass, and one pass to copy: O(n).
+Space: up to n unique values, so O(n).
+---next
+The front of the list itself is free after you have read it. Use it.
+=== Best: write pointer | O(n) | O(1)
+Write each new value directly to the front of the same list.
+---code
+@sol
+---count
+One pass with one comparison and at most one write: O(n).
+Space: one index, so O(1).
+
+#### merge_sorted
+ask: Is there enough free space at the end of a? | Yes, exactly n places.
+ask: Can one of the lists be empty? | Yes.
+=== Brute force | O((m + n) log(m + n)) | O(m + n)
+Put `b` into the free places and sort everything.
+---code
+def merge(a, m, b, n):
+    a[m:] = b
+    a.sort()
+---count
+Copying: O(n). Sorting m + n numbers: O((m + n) log(m + n)).
+Space: Python's sort can use up to O(m + n) memory.
+Honest note: on two sorted parts, Python's sort is close to O(m + n). In an interview, count it as a normal sort.
+---next
+Both lists are already sorted. Your sort ignores that.
+=== Better: copy and merge from the front | O(m + n) | O(m)
+Copy the first part of `a`. Then always take the smaller of the two first numbers.
+---code
+def merge(a, m, b, n):
+    first = a[:m]                  # copy, or we overwrite it
+    i = j = 0
+    for k in range(m + n):
+        if j == n or (i < m and first[i] <= b[j]):
+            a[k] = first[i]
+            i += 1
+        else:
+            a[k] = b[j]
+            j += 1
+---count
+The loop fills m + n places with O(1) work each: O(m + n).
+Space: the copy holds m numbers, so O(m).
+---next
+Why do you need the copy? Where is the free space?
+=== Best: fill from the back | O(m + n) | O(1)
+The free places are at the end. Write the largest number there first, and nothing useful is overwritten.
+---code
+@sol
+---count
+Each round places one number, at most m + n rounds: O(m + n).
+Space: three indexes, so O(1).
+
+#### sort_colors
+ask: Are there only the values 0, 1 and 2? | Yes.
+ask: May I use the built-in sort? | You may name it. Then do it without.
+=== Brute force: sort | O(n log n) | O(n)
+Use the built-in sort.
+---code
+def sort_colors(nums):
+    nums.sort()
+---count
+Comparison sort: O(n log n).
+Space: up to O(n) inside Python's sort.
+---next
+There are only three different values. A general sort does not use that.
+=== Better: count | O(n) | O(1)
+Count how many 0s, 1s and 2s there are, then write them back.
+---code
+def sort_colors(nums):
+    count = [0, 0, 0]
+    for x in nums:
+        count[x] += 1
+    i = 0
+    for value in range(3):
+        for _ in range(count[value]):
+            nums[i] = value
+            i += 1
+---count
+First pass: n steps. Second pass: it writes n numbers in total, 0s, 1s and 2s together.
+2n steps, so O(n).
+Space: three counters, always three, so O(1).
+---next
+Very good. Can you do it in one pass?
+=== Best: three zones in one pass | O(n) | O(1)
+Keep 0s on the left and 2s on the right. `i` looks at the unknown part between them.
+---code
+@sol
+---count
+Each round either moves `i` right or `high` left. The unknown part gets one smaller, so there are at most n rounds: O(n).
+Space: three indexes, so O(1).
+The Big O is the same as counting. The gain is one pass, which also works when items carry more data than a number.
+
+#### trap
+ask: Is each bar 1 wide? | Yes.
+ask: Can water stand at the outer edges? | No, it runs off.
+=== Brute force | O(n²) | O(n)
+For each position, look for the tallest bar on the left and on the right. The lower of the two is the water level.
+---code
+def trap(h):
+    water = 0
+    for i in range(len(h)):
+        level = min(max(h[:i + 1]), max(h[i:]))
+        water += level - h[i]
+    return water
+---count
+For each of n positions you read the whole list once, left and right together: n × n = O(n²).
+Space: the slices are copies, so O(n). With index loops it would be O(1).
+---next
+You search for the same maximum again and again. Can you prepare it?
+=== Better: two helper lists | O(n) | O(n)
+Calculate the tallest bar so far, once from the left and once from the right.
+---code
+def trap(h):
+    n = len(h)
+    left, right = h[:], h[:]
+    for i in range(1, n):
+        left[i] = max(left[i - 1], h[i])
+    for i in range(n - 2, -1, -1):
+        right[i] = max(right[i + 1], h[i])
+    return sum(min(left[i], right[i]) - h[i] for i in range(n))
+---count
+Three passes of n steps: 3n, so O(n).
+Space: two lists with n numbers each, so O(n).
+---next
+At each position you use only the smaller maximum. Do you need both lists?
+=== Best: two pointers | O(n) | O(1)
+Move the side with the smaller maximum. For that side the water level is already decided, whatever comes on the other side.
+---code
+@sol
+---count
+Each round moves one pointer, at most n rounds: O(n).
+Space: two pointers, two maximums and one sum, so O(1).
+
+#### max_average
+ask: Is k always between 1 and n? | Yes.
+ask: Can numbers be negative? | Yes.
+=== Brute force | O(n·k) | O(k)
+Add up every window from the start.
+---code
+def max_average(nums, k):
+    best = float('-inf')
+    for i in range(len(nums) - k + 1):
+        best = max(best, sum(nums[i:i + k]))
+    return best / k
+---count
+There are n − k + 1 windows, and each sum reads k numbers.
+(n − k + 1) × k, so O(n·k). It is largest when k is about n / 2, and then it is O(n²).
+Space: the slice copies k numbers, so O(k).
+---next
+Two neighbouring windows share k − 1 numbers. Why add them again?
+=== Better: prefix sums | O(n) | O(n)
+Calculate running totals once. Each window is one subtraction.
+---code
+def max_average(nums, k):
+    pre = [0]
+    for x in nums:
+        pre.append(pre[-1] + x)
+    best = max(pre[i + k] - pre[i] for i in range(len(nums) - k + 1))
+    return best / k
+---count
+Building `pre`: n steps. Checking all windows: up to n subtractions. Together O(n).
+Space: `pre` holds n + 1 numbers, so O(n).
+---next
+You only ever look at one window. Do you need all totals?
+=== Best: sliding window | O(n) | O(1)
+Add the number that enters, subtract the one that leaves.
+---code
+@sol
+---count
+First window: k steps. Then n − k steps with two operations each: O(n).
+Space: two numbers. (`nums[:k]` is a short copy. Loop over indexes if they ask for strict O(1).)
+
+#### min_subarray_len
+ask: Are all numbers positive? | Yes.
+ask: What do I return if no subarray is large enough? | 0.
+=== Brute force | O(n²) | O(1)
+Start at each index and add numbers until the sum is large enough.
+---code
+def min_subarray_len(target, nums):
+    best = float('inf')
+    for i in range(len(nums)):
+        total = 0
+        for j in range(i, len(nums)):
+            total += nums[j]
+            if total >= target:
+                best = min(best, j - i + 1)
+                break                      # longer ones do not help
+    return 0 if best == float('inf') else best
+---count
+n starts, and up to n steps for each: O(n²).
+The `break` helps in practice, but not in the worst case.
+Space: O(1).
+---next
+The numbers are positive, so running totals only grow. Which search works on sorted data?
+=== Better: prefix sums and binary search | O(n log n) | O(n)
+The running totals are sorted. For each start, find with binary search where the sum becomes large enough.
+---code
+from bisect import bisect_left
+from itertools import accumulate
+
+def min_subarray_len(target, nums):
+    pre = [0] + list(accumulate(nums))
+    best = float('inf')
+    for i in range(len(nums)):
+        j = bisect_left(pre, pre[i] + target)
+        if j < len(pre):
+            best = min(best, j - i)
+    return 0 if best == float('inf') else best
+---count
+Running totals: O(n).
+n starts with one binary search each: n × log n.
+Total: O(n log n). Space: O(n) for the totals.
+---next
+When the start moves right, the end never moves left. Can you use that?
+=== Best: sliding window | O(n) | O(1)
+Grow to the right until the sum is large enough, then shrink from the left.
+---code
+@sol
+---count
+`right` moves n times.
+`left` also moves at most n times in the whole run, although it is in an inner loop.
+n + n = 2n, so O(n).
+Space: three numbers, so O(1).
+
+#### longest_ones
+ask: Do I have to use all k flips? | No, at most k.
+ask: Can k be 0? | Yes.
+=== Brute force | O(n²) | O(1)
+Start at each index and go right until there is one zero too many.
+---code
+def longest_ones(nums, k):
+    best = 0
+    for i in range(len(nums)):
+        zeros = 0
+        for j in range(i, len(nums)):
+            zeros += nums[j] == 0
+            if zeros > k:
+                break
+            best = max(best, j - i + 1)
+    return best
+---count
+n starts with up to n steps each: O(n²).
+Space: O(1).
+---next
+What limits a window? Only the zeroes. Do you have to look at the ones?
+=== Better: positions of the zeroes | O(n) | O(n)
+Write down where the zeroes are. A longest window reaches from one zero to the zero that is k + 1 places later in this list.
+---code
+def longest_ones(nums, k):
+    zero = [-1] + [i for i, x in enumerate(nums) if x == 0] + [len(nums)]
+    if len(zero) - 2 <= k:                 # enough flips for all zeroes
+        return len(nums)
+    return max(zero[i + k + 1] - zero[i] - 1 for i in range(len(zero) - k - 1))
+---count
+One pass to find the zeroes, one pass over their positions: O(n).
+Space: in the worst case all numbers are zeroes, so O(n).
+---next
+Now with constant space, and so that it also works on a stream.
+=== Best: sliding window | O(n) | O(1)
+Keep a window with at most k zeroes. When there are too many, move the left end.
+---code
+@sol
+---count
+`right` moves n times and `left` at most n times in total: 2n, so O(n).
+Space: the number of zeroes, one index and the best length, so O(1).
+
+#### subarray_sum
+ask: Can numbers be negative? | Yes.
+ask: Do you want the count or the subarrays? | Only the count.
+=== Brute force | O(n³) | O(n)
+Take every start and every end, and add up the numbers between them.
+---code
+def subarray_sum(nums, k):
+    count = 0
+    for i in range(len(nums)):
+        for j in range(i, len(nums)):
+            if sum(nums[i:j + 1]) == k:
+                count += 1
+    return count
+---count
+About n² / 2 pairs of start and end.
+Each `sum` reads up to n numbers. It is a hidden loop.
+n² × n = O(n³). For n = 1,000 this already takes hundreds of millions of steps.
+Space: the slice copies up to n numbers, so O(n).
+---next
+For the end j + 1 you add everything again. What changes when the end moves by one?
+=== Better: keep a running sum | O(n²) | O(1)
+For each start, move the end and add only the new number.
+---code
+def subarray_sum(nums, k):
+    count = 0
+    for i in range(len(nums)):
+        total = 0
+        for j in range(i, len(nums)):
+            total += nums[j]
+            if total == k:
+                count += 1
+    return count
+---count
+Two loops: n(n + 1) / 2 steps, so O(n²).
+For n = 20,000 that is 200 million steps, still too slow in Python.
+Space: O(1).
+---next
+A subarray sum is one running total minus an earlier one. So what do you have to search for?
+=== Best: running totals in a dict | O(n) | O(n)
+You need an earlier total of `total - k`. Count in a dict how often each total has appeared.
+---code
+@sol
+---count
+One loop of n rounds, each with one lookup and one store: O(n).
+Space: up to n + 1 different totals, so O(n).
+You pay with memory and save a factor of n in time. Say this trade aloud.
+
+#### product_except_self
+ask: May I divide? | No.
+ask: Can there be zeroes? | Yes, also several.
+=== Brute force | O(n²) | O(1)
+For each position, multiply all other numbers.
+---code
+def product_except_self(nums):
+    out = []
+    for i in range(len(nums)):
+        product = 1
+        for j, x in enumerate(nums):
+            if j != i:
+                product *= x
+        out.append(product)
+    return out
+---count
+n positions with n multiplications each: O(n²).
+Space: O(1) besides the answer.
+---next
+Position 5 and position 6 share almost all factors. What can you store?
+=== Better: two helper lists | O(n) | O(n)
+Everything except `i` is the product on the left times the product on the right. Calculate both lists once.
+---code
+def product_except_self(nums):
+    n = len(nums)
+    left, right = [1] * n, [1] * n
+    for i in range(1, n):
+        left[i] = left[i - 1] * nums[i - 1]
+    for i in range(n - 2, -1, -1):
+        right[i] = right[i + 1] * nums[i + 1]
+    return [left[i] * right[i] for i in range(n)]
+---count
+Three passes of n steps: O(n).
+Space: two helper lists, so O(n).
+---next
+Can you do it with only the output list?
+=== Best: one list and one number | O(n) | O(1) extra
+Write the left products directly into the answer. On the way back, keep the right product in one variable.
+---code
+@sol
+---count
+Two passes of n steps: 2n, so O(n).
+Extra space: `left` and `right` are single numbers, so O(1). The answer itself does not count.
+
+#### range_sum
+ask: Does the list change between questions? | No.
+ask: How many questions will come? | Many thousands.
+=== Brute force | O(n) per question | O(1)
+Add up the range each time.
+---code
+class RangeSum:
+    def __init__(self, nums):
+        self.nums = nums
+
+    def query(self, i, j):
+        total = 0
+        for x in range(i, j + 1):
+            total += self.nums[x]
+        return total
+---count
+One question reads up to n numbers: O(n).
+With q questions: O(q·n). 10,000 questions on 100,000 numbers are 1 billion steps.
+Space: O(1) extra.
+---next
+The same sums are calculated again and again. Can you prepare the answers?
+=== Better: store every answer | O(1) per question | O(n²)
+Calculate the sum of every range once and keep it in a dict.
+---code
+class RangeSum:
+    def __init__(self, nums):
+        self.answer = {}
+        for i in range(len(nums)):
+            total = 0
+            for j in range(i, len(nums)):
+                total += nums[j]
+                self.answer[i, j] = total
+
+    def query(self, i, j):
+        return self.answer[i, j]
+---count
+Preparing: n(n + 1) / 2 ranges, so O(n²) time once.
+A question is one lookup: O(1).
+Space: O(n²). For n = 100,000 these are 5 billion entries, which does not fit in memory.
+---next
+Fast, but the memory explodes. Can fewer stored numbers give all answers?
+=== Best: prefix sums | O(1) per question | O(n)
+Store only the running totals. Every range is the difference of two of them.
+---code
+@sol
+---count
+Preparing: one pass, O(n).
+A question: one subtraction, O(1).
+Total for q questions: O(n + q). Space: n + 1 numbers, so O(n).
+
+#### car_pooling
+ask: Is the seat free again at the end stop? | Yes, people leave first.
+ask: How large can the stops get? | Up to 1,000.
+=== Brute force | O(T·S) | O(S)
+Keep a list with one place per stop. For each trip, add its people to every stop it covers.
+---code
+def car_pooling(trips, capacity):
+    inside = [0] * 1001
+    for people, start, end in trips:
+        for stop in range(start, end):
+            inside[stop] += people
+    return max(inside) <= capacity
+---count
+T trips, and each one covers up to S stops: T × S, so O(T·S).
+Space: one number per stop, so O(S).
+---next
+For a long trip you write the same number many times. Which stops really matter?
+=== Better: sort the events | O(T log T) | O(T)
+Only starts and ends change the count. Sort them by stop and keep a running total.
+---code
+def car_pooling(trips, capacity):
+    events = []
+    for people, start, end in trips:
+        events.append((start, people))
+        events.append((end, -people))
+    inside = 0
+    for _, change in sorted(events):       # at the same stop, leaving comes first
+        inside += change
+        if inside > capacity:
+            return False
+    return True
+---count
+2T events. Sorting them: O(T log T). One pass: O(T).
+Total: O(T log T). Space: O(T).
+This version does not care how large the stop numbers are.
+---next
+The stops go only up to 1,000. Do you have to sort?
+=== Best: difference array | O(T + S) | O(S)
+Write each change directly at its stop. The list of stops is already in order.
+---code
+@sol
+---count
+Writing: 2 steps per trip, O(T). Adding up: one pass over S stops, O(S).
+Total: O(T + S). Space: O(S).
+If stops could go up to a billion, the sorted events would be better. Say this.
+
+#### max_subarray
+ask: Can the subarray be empty? | No, at least one number.
+ask: Can all numbers be negative? | Yes.
+=== Brute force | O(n³) | O(n)
+Add up every subarray from the start.
+---code
+def max_subarray(nums):
+    best = nums[0]
+    for i in range(len(nums)):
+        for j in range(i, len(nums)):
+            best = max(best, sum(nums[i:j + 1]))
+    return best
+---count
+About n² / 2 subarrays, and each `sum` reads up to n numbers: O(n³).
+Space: the slice, O(n).
+---next
+You add the same numbers again and again.
+=== Better: keep a running sum | O(n²) | O(1)
+For each start, grow the subarray by one number at a time.
+---code
+def max_subarray(nums):
+    best = nums[0]
+    for i in range(len(nums)):
+        total = 0
+        for j in range(i, len(nums)):
+            total += nums[j]
+            best = max(best, total)
+    return best
+---count
+Two loops: n(n + 1) / 2 steps, so O(n²).
+Space: O(1).
+---next
+Suppose you know the best subarray that ends yesterday. Do you need all other starts?
+=== Best: Kadane | O(n) | O(1)
+The best subarray that ends here either continues the best one that ended before, or it starts here.
+---code
+@sol
+---count
+One pass with two comparisons per number: O(n).
+Space: two numbers. The slice `nums[1:]` is a copy, so loop over indexes if they want strict O(1).
+
+#### max_profit
+ask: Do I have to trade? | No, a profit of 0 is allowed.
+ask: Can I buy and sell on the same day? | That gives 0, so it does not matter.
+=== Brute force | O(n²) | O(1)
+Try every day to buy with every later day to sell.
+---code
+def max_profit(prices):
+    best = 0
+    for buy in range(len(prices)):
+        for sell in range(buy + 1, len(prices)):
+            best = max(best, prices[sell] - prices[buy])
+    return best
+---count
+n(n − 1) / 2 pairs of days, so O(n²).
+Space: O(1).
+---next
+For a fixed day to buy, only one later day is interesting. Which one?
+=== Better: highest price from the right | O(n) | O(n)
+Prepare for each day the highest price from that day on. Then check each day to buy once.
+---code
+def max_profit(prices):
+    n = len(prices)
+    high = prices[:]                         # highest price from day i on
+    for i in range(n - 2, -1, -1):
+        high[i] = max(high[i], high[i + 1])
+    return max((high[i] - prices[i] for i in range(n)), default=0)
+---count
+One pass from the right, one from the left: 2n steps, so O(n).
+Space: the list `high`, O(n).
+---next
+Turn it around: when you sell today, what do you need to know?
+=== Best: lowest price so far | O(n) | O(1)
+Walk forwards and remember only the lowest price until now.
+---code
+@sol
+---count
+One pass with one `max` and one `min` per day: O(n).
+Space: two numbers, so O(1).
+
+#### max_product
+ask: Can there be negative numbers and zeroes? | Yes.
+ask: At least one number? | Yes.
+=== Brute force | O(n³) | O(1)
+Multiply out every subarray from the start.
+---code
+def max_product(nums):
+    best = nums[0]
+    for i in range(len(nums)):
+        for j in range(i, len(nums)):
+            product = 1
+            for x in range(i, j + 1):
+                product *= nums[x]
+            best = max(best, product)
+    return best
+---count
+Three loops inside each other: O(n³).
+Space: O(1).
+---next
+The inner product grows by only one factor each time.
+=== Better: keep a running product | O(n²) | O(1)
+For each start, multiply in one more number at a time.
+---code
+def max_product(nums):
+    best = nums[0]
+    for i in range(len(nums)):
+        product = 1
+        for j in range(i, len(nums)):
+            product *= nums[j]
+            best = max(best, product)
+    return best
+---count
+Two loops: O(n²). Space: O(1).
+---next
+Kadane keeps the best one that ends here. Why is that not enough for products?
+=== Best: keep the largest and the smallest | O(n) | O(1)
+A negative number turns the smallest product into the largest. So keep both.
+---code
+@sol
+---count
+One pass, with three products to compare per number: O(n).
+Space: three numbers, plus the slice copy.
+
+#### merge_intervals
+ask: Are the intervals sorted? | No.
+ask: Do [1, 4] and [4, 5] overlap? | Yes, touching counts.
+=== Brute force | O(n³) | O(n)
+Look for any two that overlap, join them, and start again until nothing changes.
+---code
+def merge_intervals(intervals):
+    out = [list(x) for x in intervals]
+    changed = True
+    while changed:
+        changed = False
+        for i in range(len(out)):
+            for j in range(i + 1, len(out)):
+                a, b = out[i], out[j]
+                if a[0] <= b[1] and b[0] <= a[1]:
+                    out[i] = [min(a[0], b[0]), max(a[1], b[1])]
+                    out.pop(j)
+                    changed = True
+                    break
+            if changed:
+                break
+    return sorted(out)
+---count
+One search over all pairs: up to n² / 2 checks.
+Each successful search joins two intervals, so there can be up to n searches.
+n × n² = O(n³). Space: the copy, O(n).
+---next
+After each join you start from zero. Can you place each interval only once?
+=== Better: insert one at a time | O(n²) | O(n)
+Keep a list of separate intervals. Each new one absorbs everything it touches.
+---code
+def merge_intervals(intervals):
+    out = []
+    for start, end in intervals:
+        rest = []
+        for s, e in out:
+            if s <= end and start <= e:        # overlap: absorb it
+                start, end = min(s, start), max(e, end)
+            else:
+                rest.append([s, e])
+        out = rest + [[start, end]]
+    return sorted(out)
+---count
+n intervals, and each is compared with up to n others: O(n²).
+Space: O(n).
+---next
+You still compare with all others. In which order would one comparison be enough?
+=== Best: sort by start | O(n log n) | O(n)
+After sorting, a new interval can overlap only the last one in the answer.
+---code
+@sol
+---count
+Sorting: O(n log n). One pass with one comparison each: O(n).
+The sort is larger: O(n log n).
+Space: O(n) for the sorted copy and the answer.
+
+#### min_difference
+ask: Are there at least two numbers? | Yes.
+ask: Can two be equal? | Yes, then the answer is 0.
+=== Brute force | O(n²) | O(1)
+Compare every pair.
+---code
+def min_difference(nums):
+    best = float('inf')
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            best = min(best, abs(nums[i] - nums[j]))
+    return best
+---count
+n(n − 1) / 2 pairs, so O(n²). Space: O(1).
+---next
+In sorted order, can the closest pair ever be far apart?
+=== Best: sort | O(n log n) | O(n)
+After sorting, the closest two are neighbours. No step between the two solutions is worth coding here.
+---code
+@sol
+---count
+Sorting: O(n log n). n − 1 neighbour pairs: O(n).
+Total: O(n log n). Space: O(n) for the sorted copy.
+
+#### rotate
+ask: Can k be larger than the list? | Yes.
+ask: Must I change the list itself? | Yes.
+=== Brute force | O(n·k) | O(1)
+Move everything by one place, k times.
+---code
+def rotate(nums, k):
+    for _ in range(k):
+        nums.insert(0, nums.pop())      # insert moves all items
+---count
+One step moves all n items, because `insert(0, ...)` is O(n).
+k steps: O(n·k). With k near n this is O(n²).
+Space: O(1).
+---next
+You move each item k times. Its final place is known from the start.
+=== Better: second list | O(n) | O(n)
+Item `i` belongs at `(i + k) % n`. Write it there in a new list.
+---code
+def rotate(nums, k):
+    n = len(nums)
+    out = [0] * n
+    for i, x in enumerate(nums):
+        out[(i + k) % n] = x
+    nums[:] = out
+---count
+One pass to place, one to copy back: O(n).
+Space: a second list, O(n).
+---next
+Now with O(1) extra space.
+=== Best: three reversals | O(n) | O(1)
+Reverse everything, then reverse the first k and the rest separately.
+---code
+@sol
+---count
+The first reversal makes n / 2 swaps. The other two make n / 2 swaps together.
+About n swaps, so O(n).
+Space: two pointers, so O(1).
+
+#### majority
+ask: Does a majority always exist? | Yes.
+ask: Is it more than half, or at least half? | More than half.
+=== Brute force | O(n²) | O(1)
+Count each value in the whole list.
+---code
+def majority(nums):
+    for x in nums:
+        if nums.count(x) > len(nums) // 2:
+            return x
+---count
+`count` reads the whole list: n steps. It may run for many of the n numbers.
+n × n = O(n²). Space: O(1).
+---next
+You count the same value many times.
+=== Better: count once in a dict | O(n) | O(n)
+Count all values in one pass, then take the most common.
+---code
+from collections import Counter
+
+def majority(nums):
+    return Counter(nums).most_common(1)[0][0]
+---count
+Counting: n steps. Finding the largest count: up to n steps. Together O(n).
+Space: up to n different values, so O(n).
+---next
+Can you do it without the dict?
+=== Best: cancel votes | O(n) | O(1)
+Let different values cancel each other. The majority is left.
+---code
+@sol
+---count
+One pass with one comparison per number: O(n).
+Space: one candidate and one counter, so O(1).
+
+#### first_missing_positive
+ask: Can there be negative numbers and duplicates? | Yes, both.
+ask: May I change the list? | Yes.
+=== Brute force | O(n²) | O(1)
+Ask for 1, then 2, then 3, until one is missing.
+---code
+def first_missing_positive(nums):
+    x = 1
+    while x in nums:          # reads the whole list
+        x += 1
+    return x
+---count
+The answer is at most n + 1, so there are up to n + 1 rounds.
+Each `in` reads up to n numbers: O(n²).
+Space: O(1).
+---next
+The search in the list is slow. What makes it fast?
+=== Better: set | O(n) | O(n)
+Put the numbers in a set first. Then each question costs O(1).
+---code
+def first_missing_positive(nums):
+    s = set(nums)
+    x = 1
+    while x in s:
+        x += 1
+    return x
+---count
+Building the set: O(n). Up to n + 1 lookups: O(n).
+Total: O(n). Space: O(n).
+---next
+Now without the set. What else can you use as a table?
+=== Best: the list is the table | O(n) | O(1)
+Put each value `v` at index `v - 1`. The first wrong place shows the answer.
+---code
+@sol
+---count
+Each swap puts one number in its final place, so there are at most n swaps in total, although there is a `while` in a `for`.
+Second loop: n checks. Together O(n).
+Space: O(1), because the list itself is used.
+
+#### next_permutation
+ask: What if it is already the largest? | Start again with the smallest.
+ask: Can numbers repeat? | Yes.
+=== Brute force | O(n! · n) | O(n! · n)
+Create all arrangements in order and take the one after the given list.
+---code
+from itertools import permutations
+
+def next_permutation(nums):
+    every = sorted(set(permutations(nums)))
+    i = every.index(tuple(nums))
+    nums[:] = every[(i + 1) % len(every)]
+---count
+There are n! arrangements with n numbers each. For n = 10 these are 3.6 million, for n = 13 more than 6 billion.
+Sorting them costs even more. O(n! · n) is already enough to rule it out.
+Space: all arrangements are stored.
+---next
+The next one looks almost the same as the given one. Which part changes?
+=== Best: change only the end | O(n) | O(n)
+Find the first number from the right that can grow. Swap it with the next larger one behind it, then reverse the rest. There is no common solution between these two.
+---code
+@sol
+---count
+Three walks from the right, each at most n steps: O(n).
+Space: `reversed` on a slice copies up to n numbers. With two pointers it would be O(1).
+
+#### rotate_image
+ask: Is the grid always square? | Yes.
+ask: Is a new grid allowed? | First yes, then in place.
+=== First version: new grid | O(n²) | O(n²)
+Row `r`, column `c` moves to row `c`, column `n - 1 - r`. Write into a new grid.
+---code
+def rotate_image(m):
+    n = len(m)
+    out = [[0] * n for _ in range(n)]
+    for r in range(n):
+        for c in range(n):
+            out[c][n - 1 - r] = m[r][c]
+    m[:] = out
+---count
+n × n cells, one step each: O(n²). Here n is the side of the grid, so this is as fast as possible, because every cell must move.
+Space: a second grid, O(n²).
+---next
+The time cannot get better. Can the space?
+=== Best: transpose and reverse | O(n²) | O(1)
+Swap rows and columns, then reverse each row. Both work in place.
+---code
+@sol
+---count
+Transpose: n(n − 1) / 2 swaps. Reversing n rows: n × n / 2 swaps.
+Together about n² swaps, so O(n²).
+Space: O(1).
+
+#### spiral
+ask: Can the grid be a rectangle? | Yes.
+ask: Is there at least one cell? | Yes.
+=== First version: take the top row, turn the rest | O(R·C·min(R, C)) | O(R·C)
+Remove the first row, turn the rest anticlockwise, and repeat.
+---code
+def spiral(m):
+    m = [list(row) for row in m]
+    out = []
+    while m:
+        out += m.pop(0)
+        m = [list(col) for col in zip(*m)][::-1]
+    return out
+---count
+Each turn copies what is left, up to R × C cells.
+About 2 × min(R, C) turns are needed.
+Together O(R·C·min(R, C)). Space: the copies, O(R·C).
+---next
+Elegant, but you copy the grid again and again. Can you walk through it instead?
+=== Better: walk and mark visited cells | O(R·C) | O(R·C)
+Walk straight on. Turn right when the next cell is outside or already visited.
+---code
+def spiral(m):
+    R, C = len(m), len(m[0])
+    seen = set()
+    r = c = d = 0
+    steps = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+    out = []
+    for _ in range(R * C):
+        out.append(m[r][c])
+        seen.add((r, c))
+        nr, nc = r + steps[d][0], c + steps[d][1]
+        if not (0 <= nr < R and 0 <= nc < C) or (nr, nc) in seen:
+            d = (d + 1) % 4                    # turn right
+            nr, nc = r + steps[d][0], c + steps[d][1]
+        r, c = nr, nc
+    return out
+---count
+R × C steps with O(1) work each: O(R·C).
+Space: the visited cells, O(R·C).
+---next
+Can you know where to turn without marking cells?
+=== Best: four walls | O(R·C) | O(1) extra
+Read along one wall, then move that wall inwards.
+---code
+@sol
+---count
+Every cell is added to the answer exactly once: O(R·C).
+Extra space: four numbers, so O(1) besides the answer.
+
+#### set_zeroes
+ask: In place? | Yes.
+ask: Do new zeroes count as zeroes? | No, only the original ones.
+=== Brute force | O(R·C·(R + C)) | O(R·C)
+Copy the grid. For each zero in the copy, clear its row and column in the original.
+---code
+def set_zeroes(m):
+    old = [row[:] for row in m]
+    for r in range(len(m)):
+        for c in range(len(m[0])):
+            if old[r][c] == 0:
+                for i in range(len(m)):
+                    m[i][c] = 0
+                for j in range(len(m[0])):
+                    m[r][j] = 0
+---count
+R × C cells to check. Each zero clears R + C cells.
+If all cells are zero: O(R·C·(R + C)).
+Space: the copy, O(R·C).
+---next
+Do you have to know every zero, or only which rows and columns have one?
+=== Better: sets of rows and columns | O(R·C) | O(R + C)
+First collect the rows and columns with a zero. Then write once.
+---code
+def set_zeroes(m):
+    rows = {r for r, row in enumerate(m) for x in row if x == 0}
+    cols = {c for row in m for c, x in enumerate(row) if x == 0}
+    for r in range(len(m)):
+        for c in range(len(m[0])):
+            if r in rows or c in cols:
+                m[r][c] = 0
+---count
+Two passes to collect, one to write: 3 × R × C, so O(R·C).
+Space: at most R + C numbers in the sets.
+This is clean, and for most interviewers it is enough.
+---next
+Can you get rid of the sets?
+=== Best: marks in the first row and column | O(R·C) | O(1)
+Store the marks in the first row and first column. Remember separately whether these two had a zero themselves.
+---code
+def set_zeroes(m):
+    R, C = len(m), len(m[0])
+    first_row = any(x == 0 for x in m[0])
+    first_col = any(row[0] == 0 for row in m)
+    for r in range(1, R):
+        for c in range(1, C):
+            if m[r][c] == 0:
+                m[r][0] = m[0][c] = 0          # marks
+    for r in range(1, R):
+        for c in range(1, C):
+            if m[r][0] == 0 or m[0][c] == 0:
+                m[r][c] = 0
+    if first_row:
+        m[0] = [0] * C
+    if first_col:
+        for row in m:
+            row[0] = 0
+---count
+Two passes over the grid, and one each over the first row and column: O(R·C).
+Space: two yes-or-no values, so O(1). (`[0] * C` is one short row. A loop avoids it.)
+
+#### chunk_tokens
+ask: May the last chunk be shorter? | Yes.
+ask: What if the overlap is as large as the chunk? | Raise an error.
+=== First version: token by token | O(total tokens written) | O(size) extra
+Fill a chunk one token at a time. When it is full, start the next one with the repeated tokens.
+---code
+def chunk_tokens(tokens, size, overlap):
+    if size <= 0 or not 0 <= overlap < size:
+        raise ValueError("need 0 <= overlap < size")
+    out, current = [], []
+    for i, t in enumerate(tokens):
+        current.append(t)
+        if len(current) == size:
+            out.append(current)
+            if i == len(tokens) - 1:           # nothing left
+                return out
+            current = current[size - overlap:]
+    if current:
+        out.append(current)
+    return out
+---count
+Each token is written once, plus the repeated ones: O(tokens written).
+Extra space: the current chunk, O(size).
+It is correct and works on a stream. But there are three places where a mistake can hide.
+---next
+It works. Can you make it shorter, so that a colleague can check it at a glance?
+=== Best: slices | O(total tokens written) | O(1) extra
+The start of each chunk moves by `size - overlap`. A slice does the rest.
+---code
+@sol
+---count
+With n tokens there are about n / (size − overlap) chunks of `size` tokens.
+Tokens written: n × size / (size − overlap). With an overlap of half the size, that is 2n.
+The Big O is the same as before. The gain is less code and fewer special cases.
+
+#### pad_batch
+ask: Pad on the right? | Yes.
+ask: May I change the input lists? | No.
+=== First version: one token at a time | O(B·L) | O(B·L)
+Copy each list and append padding until it is long enough.
+---code
+def pad_batch(batch, pad):
+    longest = 0
+    for x in batch:
+        if len(x) > longest:
+            longest = len(x)
+    ids, mask = [], []
+    for x in batch:
+        row, m = list(x), [1] * len(x)
+        while len(row) < longest:
+            row.append(pad)
+            m.append(0)
+        ids.append(row)
+        mask.append(m)
+    return ids, mask
+---count
+B lists, each filled to the longest length L: B × L steps, so O(B·L).
+Space: the two results, O(B·L).
+---next
+Correct. How would you write it in a code review?
+=== Best: build each row in one step | O(B·L) | O(B·L)
+Calculate how much is missing, and add it at once.
+---code
+@sol
+---count
+The result has B × L places, so no solution can be faster than O(B·L).
+The gain is clarity. `max(..., default=0)` also handles the empty batch.
+
+#### recall_at_k
+ask: What if nothing is relevant? | Recall is 0.
+ask: Can ranked hold fewer than k results? | Yes. Still divide by k.
+=== Brute force | O(k·r) | O(1)
+For each of the first k results, search the list of relevant documents.
+---code
+def precision_recall(ranked, relevant, k):
+    hits = 0
+    for d in ranked[:k]:
+        if d in relevant:                # searches a list
+            hits += 1
+    precision = hits / k if k else 0.0
+    recall = hits / len(relevant) if relevant else 0.0
+    return round(precision, 4), round(recall, 4)
+---count
+k results, and each search reads up to r relevant documents: O(k·r).
+Extra space: O(1), apart from the slice.
+---next
+You evaluate 10,000 queries. Which line would you change?
+=== Best: set | O(k + r) | O(r)
+Turn the relevant documents into a set once.
+---code
+@sol
+---count
+Building the set: r steps. Then k lookups with O(1) each: O(k + r).
+Space: the set, O(r).
+
+#### fuse_results
+ask: What decides when points are equal? | The document that appeared first.
+ask: Can a document be in only one list? | Yes.
+=== Brute force | O(D·N) | O(D)
+Collect all documents. For each one, search its rank in every list.
+---code
+def fuse(result_lists, k):
+    docs = []
+    for lst in result_lists:
+        for d in lst:
+            if d not in docs:
+                docs.append(d)
+
+    def points(d):
+        return sum(1 / (60 + lst.index(d) + 1) for lst in result_lists if d in lst)
+
+    return sorted(docs, key=points, reverse=True)[:k]
+---count
+N is the number of all results together, D the number of different documents.
+`d not in docs` and `lst.index(d)` are both searches in a list: D × N steps, so O(D·N).
+Space: O(D).
+---next
+You already pass every rank once. Why search for it later?
+=== Better: add points in a dict | O(N + D log D) | O(D)
+Go through the lists once and add the points for each rank.
+---code
+@sol
+---count
+One pass over all results: O(N). Sorting D documents: O(D log D).
+Space: O(D) for the points.
+---next
+You need 10 of 5,000 documents. Do you have to sort them all?
+=== Best: keep only the top k | O(N + D log k) | O(D)
+`heapq.nlargest` keeps only the k best while it reads. It gives the same order for ties as a full sort.
+---code
+import heapq
+
+def fuse(result_lists, k):
+    points = {}
+    for lst in result_lists:
+        for rank, doc in enumerate(lst, 1):
+            points[doc] = points.get(doc, 0) + 1 / (60 + rank)
+    return heapq.nlargest(k, points, key=points.get)
+---count
+Adding the points: O(N).
+Each of D documents is compared with a heap of k items: O(D log k).
+For small results the version before is just as good. Mention this one when k is much smaller than D.
+
+#### top_k_docs
+ask: Can a document vector be all zeroes? | Yes. Its score is 0.
+ask: Can k be larger than N? | Yes. Return all.
+=== Brute force: Python loops | O(N·D + N log N) | O(N)
+Calculate each score with plain loops, then sort.
+---code
+import numpy as np
+
+def top_k_docs(query, docs, k):
+    def length(v):
+        return sum(x * x for x in v) ** 0.5
+
+    scores = []
+    for doc in docs:
+        dot = sum(q * d for q, d in zip(query, doc))
+        scores.append(dot / max(length(doc) * length(query), 1e-12))
+    order = sorted(range(len(docs)), key=lambda i: scores[i], reverse=True)
+    return order[:k]
+---count
+N documents with D numbers each: N × D multiplications. Sorting: N log N.
+Together O(N·D + N log N). For 1 million documents with 768 numbers, that is 768 million slow Python steps.
+Space: N scores.
+---next
+The formula is right. Now without Python loops.
+=== Better: one matrix product | O(N·D + N log N) | O(N)
+`docs @ query` gives all dot products at once.
+---code
+@sol
+---count
+The number of multiplications is the same: O(N·D). But they run in compiled code, often a hundred times faster.
+`argsort`: O(N log N).
+Space: N lengths and N scores, so O(N).
+---next
+With 10 million documents, you sort 10 million scores to keep 10.
+=== Best: do not sort everything | O(N·D + k log k) | O(N)
+`argpartition` puts the k best in front, in any order. Then sort only those k.
+---code
+import numpy as np
+
+def top_k_docs(query, docs, k):
+    lengths = np.linalg.norm(docs, axis=1) * np.linalg.norm(query)
+    scores = docs @ query / np.maximum(lengths, 1e-12)
+    if k < len(scores):
+        best = np.argpartition(-scores, k)[:k]     # the k best, not in order
+    else:
+        best = np.arange(len(scores))
+    return best[np.argsort(-scores[best])].tolist()
+---count
+Scores: O(N·D). `argpartition`: O(N) on average. Sorting k items: O(k log k).
+The sort over N is gone. With N = 10 million and k = 10, you sort 10 numbers.
+The matrix product is now the slowest part. That is why large systems use an index that skips most documents.
+
+#### softmax
+ask: Is each row one example? | Yes.
+ask: How large can the scores be? | 1,000 or more.
+=== First version: Python loops | O(R·C) | O(R·C)
+Go row by row. Subtract the largest score first, so that `exp` stays small.
+---code
+import math
+import numpy as np
+
+def softmax(x):
+    out = []
+    for row in x:
+        top = max(row)
+        e = [math.exp(v - top) for v in row]
+        total = sum(e)
+        out.append([v / total for v in e])
+    return np.array(out)
+---count
+Each of the R × C values is read a fixed number of times: O(R·C).
+Space: the result, O(R·C).
+---next
+Good that you subtract the maximum. Now without loops.
+=== Best: whole array at once | O(R·C) | O(R·C)
+The same three steps, each as one array operation.
+---code
+@sol
+---count
+The same number of operations, O(R·C), but in compiled code.
+Space: O(R·C) for `e` and the result.
+
+#### pairwise_distances
+ask: Which shape do you want? | (N, M).
+ask: How large are N, M and D? | Start small. Then assume 100,000 points.
+=== Brute force: two loops | O(N·M·D) | O(N·M)
+Calculate each pair on its own.
+---code
+import numpy as np
+
+def pairwise(a, b):
+    out = np.zeros((len(a), len(b)))
+    for i in range(len(a)):
+        for j in range(len(b)):
+            out[i, j] = np.sqrt(((a[i] - b[j]) ** 2).sum())
+    return out
+---count
+N × M pairs with D numbers each: O(N·M·D).
+The N × M rounds of the Python loop are the slow part.
+Space: the result, O(N·M).
+---next
+Now without Python loops.
+=== Better: broadcasting | O(N·M·D) | O(N·M·D)
+Give `a` an extra axis, so that NumPy subtracts every row from every row.
+---code
+@sol
+---count
+The same O(N·M·D) operations, in compiled code.
+Space: `diff` holds N × M × D numbers. For 10,000 × 1,000 × 768 with 8 bytes each, that is about 61 GB.
+---next
+Fast, but it runs out of memory. Can you avoid the large array?
+=== Best: use the formula | O(N·M·D) | O(N·M)
+|a − b|² = |a|² + |b|² − 2ab. The product `a @ b.T` gives all pairs with N × M numbers.
+---code
+import numpy as np
+
+def pairwise(a, b):
+    a2 = (a ** 2).sum(axis=1)[:, None]        # (N, 1)
+    b2 = (b ** 2).sum(axis=1)                 # (M,)
+    d2 = a2 + b2 - 2 * a @ b.T                # (N, M)
+    return np.sqrt(np.maximum(d2, 0))         # rounding can give -1e-16
+---count
+The matrix product: O(N·M·D), and it is the best optimised operation there is.
+Space: only (N, M) arrays, so O(N·M). In the example above that is 80 MB and not 61 GB.
+
+#### binary_search
+ask: Is the list sorted? | Yes, without duplicates.
+ask: What do I return if it is missing? | -1.
+=== Brute force | O(n) | O(1)
+Look at every number until you find it.
+---code
+def binary_search(nums, target):
+    for i, x in enumerate(nums):
+        if x == target:
+            return i
+    return -1
+---count
+Up to n comparisons: O(n). Space: O(1).
+---next
+The list is sorted. What does one comparison in the middle tell you?
+=== Best: halve the range | O(log n) | O(1)
+Compare with the middle number and drop the half that cannot hold the target.
+---code
+@sol
+---count
+After each round at most half of the range is left: n, n/2, n/4, ..., 1.
+That takes log₂ n rounds. For 1 million numbers about 20, for 1 billion about 30.
+Space: three numbers, so O(1).
+
+#### first_last
+ask: Can there be duplicates? | Yes.
+ask: What if the target is missing? | Return [-1, -1].
+=== Brute force | O(n) | O(1)
+Walk through the list and remember the first and the last hit.
+---code
+def search_range(nums, target):
+    first = last = -1
+    for i, x in enumerate(nums):
+        if x == target:
+            if first == -1:
+                first = i
+            last = i
+    return [first, last]
+---count
+n steps, so O(n). Space: O(1).
+---next
+It is sorted, so use binary search.
+=== Better: find one, then walk | O(log n + d) | O(1)
+Find any hit with binary search. Then walk left and right to the borders.
+---code
+def search_range(nums, target):
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target:
+            a = b = mid
+            while a > 0 and nums[a - 1] == target:
+                a -= 1
+            while b < len(nums) - 1 and nums[b + 1] == target:
+                b += 1
+            return [a, b]
+        if nums[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return [-1, -1]
+---count
+Binary search: log n. Walking: d steps for d duplicates.
+If all numbers are equal, d = n, and it is O(n) again.
+Space: O(1).
+---next
+What if a million numbers are all equal to the target?
+=== Best: search for the border | O(log n) | O(1)
+Ask "is this number at least the target?". The answers are no, no, yes, yes. Binary search finds the first yes.
+---code
+@sol
+---count
+Two binary searches with log n rounds each: 2 log n, so O(log n), also when all numbers are equal.
+Space: O(1).
+
+#### search_rotated
+ask: Are there duplicates? | No.
+ask: Can it be rotated by 0? | Yes, then it is simply sorted.
+=== Brute force | O(n) | O(1)
+Ignore the order and check every number.
+---code
+def search_rotated(nums, target):
+    for i, x in enumerate(nums):
+        if x == target:
+            return i
+    return -1
+---count
+n steps, so O(n). Space: O(1).
+---next
+It is almost sorted. Can you first find out where it was cut?
+=== Better: two searches | O(log n) | O(1)
+Find the smallest number with one binary search. Then do a normal binary search on the correct side.
+---code
+def search_rotated(nums, target):
+    lo, hi = 0, len(nums) - 1
+    while lo < hi:                           # position of the minimum
+        mid = (lo + hi) // 2
+        if nums[mid] > nums[hi]:
+            lo = mid + 1
+        else:
+            hi = mid
+    cut = lo
+    if target <= nums[-1]:
+        lo, hi = cut, len(nums) - 1
+    else:
+        lo, hi = 0, cut - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+---count
+Two searches with log n rounds each: O(log n). Space: O(1).
+This is already optimal in Big O, and easy to explain.
+---next
+Can you do it in one search?
+=== Best: one search | O(log n) | O(1)
+At least one half is always sorted. Check whether the target lies in that half.
+---code
+@sol
+---count
+Each round halves the range with a few comparisons: O(log n). Space: O(1).
+The Big O is the same as before, with one loop instead of two.
+
+#### find_min_rotated
+ask: Are there duplicates? | No.
+ask: Can the list be unrotated? | Yes.
+=== Brute force | O(n) | O(1)
+Take the minimum of the whole list.
+---code
+def find_min(nums):
+    return min(nums)
+---count
+`min` reads n numbers: O(n). Space: O(1).
+---next
+You did not use that both parts are sorted.
+=== Best: compare with the right end | O(log n) | O(1)
+If the middle is larger than the last number, the drop is on the right. If not, it is at the middle or on the left.
+---code
+@sol
+---count
+The range is halved each round: O(log n). Space: O(1).
+
+#### eating_speed
+ask: Can I eat from two piles in one hour? | No.
+ask: How large can a pile be? | Up to 1 billion.
+=== Brute force | O(P·M) | O(1)
+Try speed 1, then 2, then 3, until one is fast enough.
+---code
+def min_speed(piles, h):
+    speed = 1
+    while sum((p + speed - 1) // speed for p in piles) > h:
+        speed += 1
+    return speed
+---count
+P piles, and M is the largest pile. Up to M speeds, and each check reads P piles: O(P·M).
+With M = 1 billion this never finishes.
+Space: O(1).
+---next
+If speed 10 is too slow, do you still have to test 9?
+=== Best: binary search on the answer | O(P log M) | O(1)
+All slow speeds come first, then all fast ones. So search for the border between them. There is no list here: you search in the range of possible answers.
+---code
+@sol
+---count
+The range 1 to M is halved each round: log M rounds, about 30 for 1 billion.
+Each round checks P piles: O(P log M). Space: O(1).
+
+#### find_peak
+ask: Can neighbours be equal? | No.
+ask: What if there are several peaks? | Any one is fine.
+=== Brute force | O(n) | O(1)
+Walk until the next number is smaller.
+---code
+def find_peak(nums):
+    for i in range(len(nums) - 1):
+        if nums[i] > nums[i + 1]:
+            return i
+    return len(nums) - 1
+---count
+Up to n steps: O(n). Space: O(1).
+---next
+Can you drop half of the list, although it is not sorted?
+=== Best: walk uphill in halves | O(log n) | O(1)
+If the right neighbour of the middle is larger, a peak must be on the right: the numbers rise there, and outside the list counts as minus infinity.
+---code
+@sol
+---count
+Halved each round: O(log n). Space: O(1).
+
+#### search_matrix
+ask: Does each row start larger than the last one ended? | Yes.
+ask: Can the grid be empty? | No.
+=== Brute force | O(R·C) | O(1)
+Look at every cell.
+---code
+def search_matrix(m, target):
+    return any(x == target for row in m for x in row)
+---count
+R × C cells: O(R·C). Space: O(1).
+---next
+The rows are sorted, and they also follow each other.
+=== Better: find the row, then search it | O(R + log C) | O(1)
+Walk down to the first row whose last number is large enough. Then use binary search in this row.
+---code
+from bisect import bisect_left
+
+def search_matrix(m, target):
+    for row in m:
+        if row[-1] >= target:
+            return row[bisect_left(row, target)] == target
+    return False
+---count
+Up to R rows, then one search in C numbers: O(R + log C). Space: O(1).
+---next
+Can you treat the whole grid as one list?
+=== Best: one binary search | O(log(R·C)) | O(1)
+Position `k` in the long list is row `k // C`, column `k % C`.
+---code
+@sol
+---count
+One binary search over R × C positions: O(log(R·C)). For a grid of 1,000 × 1,000 that is 20 steps.
+Space: O(1).
+
+#### insert_interval
+ask: Are the old intervals sorted and separate? | Yes.
+ask: Does touching count as overlap? | Yes.
+=== Brute force | O(n log n) | O(n)
+Add the new one to the list and solve it as Merge Intervals.
+---code
+def insert(intervals, new):
+    out = []
+    for start, end in sorted(intervals + [new]):
+        if out and start <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], end)
+        else:
+            out.append([start, end])
+    return out
+---count
+Sorting: O(n log n). One pass: O(n). Total: O(n log n).
+Space: O(n).
+---next
+The list was already sorted. You sort it again for one new item.
+=== Best: three parts in one pass | O(n) | O(n)
+Copy what ends before the new one, join what overlaps, and copy the rest.
+---code
+@sol
+---count
+`i` moves from 0 to n once, over all three parts: O(n).
+Space: O(n) for the answer.
+You could find the first overlap with binary search, but copying the rest is O(n) anyway.
+
+#### meeting_rooms
+ask: Is a room free at the exact end time? | Yes.
+ask: Are the meetings sorted? | No.
+=== Brute force | O(n²) | O(1)
+The peak always happens when some meeting starts. So for each start, count how many meetings are running.
+---code
+def min_rooms(meetings):
+    most = 0
+    for start, _ in meetings:
+        running = sum(1 for s, e in meetings if s <= start < e)
+        most = max(most, running)
+    return most
+---count
+n starts, and each one is compared with n meetings: O(n²).
+Space: O(1).
+---next
+You count from zero for each start. Can you update the number instead?
+=== Better: sort starts and ends | O(n log n) | O(n)
+Walk through all starts in order. For each start, first give back the rooms whose meetings are over.
+---code
+def min_rooms(meetings):
+    starts = sorted(s for s, _ in meetings)
+    ends = sorted(e for _, e in meetings)
+    used = most = j = 0
+    for s in starts:
+        while ends[j] <= s:
+            used -= 1
+            j += 1
+        used += 1
+        most = max(most, used)
+    return most
+---count
+Two sorts: O(n log n). The walk moves two pointers at most n steps each: O(n).
+Total O(n log n). Space: O(n).
+---next
+Now I also want to know which room each meeting gets.
+=== Best: heap of end times | O(n log n) | O(n)
+The smallest end time in the heap is the room that is free first. Reuse it if you can.
+---code
+@sol
+---count
+Sorting: O(n log n). n heap operations with log n steps each: O(n log n).
+Space: up to n rooms in the heap, O(n).
+The Big O is the same as before. The gain is that you know the rooms.
+
+#### erase_overlap
+ask: Is touching allowed? | Yes.
+ask: Do I return the number or the intervals? | The number.
+=== Brute force | O(2ⁿ·n log n) | O(n)
+Try every selection of intervals and keep the largest one without overlaps.
+---code
+from itertools import combinations
+
+def erase_overlap(intervals):
+    n = len(intervals)
+    for keep in range(n, 0, -1):
+        for group in combinations(sorted(intervals), keep):
+            if all(a[1] <= b[0] for a, b in zip(group, group[1:])):
+                return n - keep
+    return 0
+---count
+There are 2ⁿ selections. For n = 30 that is over 1 billion.
+Checking one costs up to n steps. Space: O(n).
+---next
+Sort them by start. Does the best answer for one interval help the next?
+=== Better: dynamic programming | O(n²) | O(n)
+For each interval, find the largest group that ends with it.
+---code
+def erase_overlap(intervals):
+    s = sorted(intervals)
+    best = [1] * len(s)
+    for i in range(len(s)):
+        for j in range(i):
+            if s[j][1] <= s[i][0]:
+                best[i] = max(best[i], best[j] + 1)
+    return len(s) - max(best, default=0)
+---count
+For each of n intervals, look at all before it: n(n − 1) / 2 steps, so O(n²).
+Space: one number per interval, O(n).
+---next
+Which interval is always a safe first choice?
+=== Best: greedy, sorted by end | O(n log n) | O(n)
+Always keep the interval that ends first. It blocks the least time for the others.
+---code
+@sol
+---count
+Sorting: O(n log n). One pass: O(n).
+Space: O(n) for the sorted copy.
+Why it is safe: take any best answer and replace its first interval by the one that ends first. Nothing new overlaps, so the answer stays just as good.
+
+#### interval_intersection
+ask: Are both lists sorted? | Yes.
+ask: Does a single shared point count? | Yes.
+=== Brute force | O(n·m) | O(1)
+Compare every interval of the first list with every one of the second.
+---code
+def intersect(a, b):
+    out = []
+    for s1, e1 in a:
+        for s2, e2 in b:
+            start, end = max(s1, s2), min(e1, e2)
+            if start <= end:
+                out.append([start, end])
+    return out
+---count
+n × m comparisons: O(n·m). Space: O(1) besides the answer.
+---next
+Both lists are sorted. When is an interval finished for good?
+=== Best: two pointers | O(n + m) | O(1)
+Compare the current two. The one that ends first cannot meet anything later, so move on in that list.
+---code
+@sol
+---count
+Each round moves one pointer. Together they move at most n + m times: O(n + m).
+Space: O(1) besides the answer.
+
+#### sort_array
+ask: Can numbers repeat or be negative? | Yes, both.
+ask: Is extra memory allowed? | Yes.
+=== Brute force: insertion sort | O(n²) | O(1)
+Take one number after the other and move it left until it is in the right place.
+---code
+def sort_array(nums):
+    for i in range(1, len(nums)):
+        x, j = nums[i], i - 1
+        while j >= 0 and nums[j] > x:
+            nums[j + 1] = nums[j]
+            j -= 1
+        nums[j + 1] = x
+    return nums
+---count
+In the worst case number i moves i places: 1 + 2 + ... + (n − 1) = n(n − 1) / 2, so O(n²).
+If the list is already sorted, it is only O(n).
+Space: O(1).
+---next
+Each number moves one step at a time. Can larger blocks move at once?
+=== Better: quicksort | O(n log n) average | O(n)
+Choose a pivot. Smaller numbers go left, larger ones right. Sort both sides the same way.
+---code
+import random
+
+def sort_array(nums):
+    if len(nums) <= 1:
+        return nums
+    p = random.choice(nums)
+    return (sort_array([x for x in nums if x < p])
+            + [x for x in nums if x == p]
+            + sort_array([x for x in nums if x > p]))
+---count
+Each level reads all n numbers.
+With good pivots there are about log n levels: O(n log n).
+With bad pivots, one side is empty each time and there are n levels: O(n²). The random choice makes this very unlikely.
+Space: this short version builds new lists, O(n). The in-place version needs only the call stack.
+---next
+Can you promise O(n log n) for every input?
+=== Best: merge sort | O(n log n) always | O(n)
+Always split exactly in the middle, sort both halves, and join them.
+---code
+@sol
+---count
+The list is halved until single numbers are left: log n levels.
+Each level joins n numbers in total: n × log n = O(n log n), for every input.
+Space: O(n) for the joined lists.
+"Best" means the safest promise here. In place, quicksort is often faster in practice.
+
+#### kth_largest
+ask: Do duplicates count? | Yes, each one.
+ask: Is k always valid? | Yes.
+=== Brute force: sort | O(n log n) | O(n)
+Sort from large to small and take position k − 1.
+---code
+def kth_largest(nums, k):
+    return sorted(nums, reverse=True)[k - 1]
+---count
+Sorting: O(n log n). Space: O(n) for the copy.
+---next
+You sort everything, but you need only one number.
+=== Better: heap of size k | O(n log k) | O(k)
+Keep the k largest numbers in a small heap. The smallest of them is the answer.
+---code
+import heapq
+
+def kth_largest(nums, k):
+    heap = []
+    for x in nums:
+        heapq.heappush(heap, x)
+        if len(heap) > k:
+            heapq.heappop(heap)      # drop the smallest
+    return heap[0]
+---count
+n numbers, each with one or two heap steps of log k: O(n log k).
+Space: k numbers, O(k). It also works on a stream.
+---next
+Can you get to O(n) on average?
+=== Best: quickselect | O(n) average | O(n)
+Split around a random pivot. The answer lies in one part, so forget the others.
+---code
+@sol
+---count
+The first round reads n numbers, the next about n/2, then n/4 on average.
+n + n/2 + n/4 + ... is less than 2n, so O(n) on average.
+Worst case O(n²), if every pivot is bad. That is very unlikely with a random pivot.
+Space: this version builds lists, O(n). The in-place version needs O(1).
+
+#### top_k_frequent
+ask: Does the order of the answer matter? | No.
+ask: Can there be ties at the border? | No, the answer is unique.
+=== Brute force | O(n²) | O(n)
+Count every value with `count`, then sort by that number.
+---code
+def top_k_frequent(nums, k):
+    values = list(set(nums))
+    values.sort(key=nums.count, reverse=True)
+    return values[:k]
+---count
+`nums.count` reads the whole list, and it runs for up to n different values: O(n²).
+Space: O(n).
+---next
+You read the list once per value. Is once enough?
+=== Better: Counter and heap | O(n log k) | O(n)
+Count all values in one pass. Then keep only the k largest counts in a heap.
+---code
+import heapq
+from collections import Counter
+
+def top_k_frequent(nums, k):
+    count = Counter(nums)
+    return heapq.nlargest(k, count, key=count.get)
+---count
+Counting: O(n). Up to n different values go through a heap of size k: O(n log k).
+Space: O(n) for the counts.
+---next
+A count is between 1 and n. Do you need comparisons at all?
+=== Best: buckets | O(n) | O(n)
+Put each value into the bucket with the number of its count. Then read the buckets from the highest one down.
+---code
+@sol
+---count
+Counting: n steps. Filling buckets: up to n values. Reading them: n + 1 buckets.
+3n steps, so O(n). Space: O(n).
+
+#### three_closest
+ask: Are there always at least three numbers? | Yes.
+ask: Is the best sum unique? | Yes.
+=== Brute force | O(n³) | O(1)
+Try every triple and keep the closest sum.
+---code
+def three_closest(nums, target):
+    n = len(nums)
+    best = nums[0] + nums[1] + nums[2]
+    for i in range(n):
+        for j in range(i + 1, n):
+            for k in range(j + 1, n):
+                s = nums[i] + nums[j] + nums[k]
+                if abs(s - target) < abs(best - target):
+                    best = s
+    return best
+---count
+About n³ / 6 triples: O(n³). Space: O(1).
+---next
+For two fixed numbers, you know which third number would be ideal.
+=== Better: binary search for the third | O(n² log n) | O(n)
+Sort. For each pair, look up the ideal third number and check its two neighbours.
+---code
+from bisect import bisect_left
+
+def three_closest(nums, target):
+    s = sorted(nums)
+    n = len(s)
+    best = s[0] + s[1] + s[2]
+    for i in range(n):
+        for j in range(i + 1, n - 1):
+            p = bisect_left(s, target - s[i] - s[j], j + 1)
+            for k in (p - 1, p):
+                if j < k < n:
+                    total = s[i] + s[j] + s[k]
+                    if abs(total - target) < abs(best - target):
+                        best = total
+    return best
+---count
+About n² / 2 pairs with a search of log n each: O(n² log n).
+Space: O(n) for the sorted copy.
+---next
+You used the same idea in 3Sum to lose the log n.
+=== Best: sort and two pointers | O(n²) | O(n)
+Fix one number. Two pointers move towards the target from both sides.
+---code
+@sol
+---count
+n first numbers, and up to n pointer steps for each: O(n²).
+Space: O(n) for the sorted copy.
+
+#### window_max
+ask: Is k at most the length of the list? | Yes.
+ask: Can numbers be negative? | Yes.
+=== Brute force | O(n·k) | O(k)
+Take the maximum of every window.
+---code
+def window_max(nums, k):
+    return [max(nums[i:i + k]) for i in range(len(nums) - k + 1)]
+---count
+n − k + 1 windows, and each `max` reads k numbers: O(n·k).
+Space: the slice, O(k).
+---next
+A sum can be updated when one number leaves. What do you need for a maximum?
+=== Better: heap | O(n log n) | O(n)
+Keep (value, position) pairs in a heap. Remove the top only when its position has left the window.
+---code
+import heapq
+
+def window_max(nums, k):
+    heap, out = [], []
+    for i, x in enumerate(nums):
+        heapq.heappush(heap, (-x, i))        # minus: largest first
+        while heap[0][1] <= i - k:
+            heapq.heappop(heap)              # too old
+        if i >= k - 1:
+            out.append(-heap[0][0])
+    return out
+---count
+Each number enters the heap once and leaves at most once: 2n operations of log n: O(n log n).
+Space: old numbers can stay in the heap, so O(n).
+---next
+Many numbers in the heap can never be the maximum again. Which ones?
+=== Best: monotonic queue | O(n) | O(k)
+When a larger number arrives, all smaller ones before it are useless. Remove them. The front is always the maximum.
+---code
+@sol
+---count
+Each position is added once and removed at most once: 2n steps, so O(n), although there is a `while` in a `for`.
+Space: at most k positions, O(k).
+
+#### subarray_product
+ask: Are all numbers positive whole numbers? | Yes.
+ask: Strictly smaller than k? | Yes.
+=== Brute force | O(n²) | O(1)
+From each start, multiply until the product is too large.
+---code
+def count_products(nums, k):
+    count = 0
+    for i in range(len(nums)):
+        product = 1
+        for j in range(i, len(nums)):
+            product *= nums[j]
+            if product >= k:
+                break
+            count += 1
+    return count
+---count
+n starts with up to n steps each: O(n²). Space: O(1).
+---next
+If the window from 2 to 6 is good, what do you know about 3 to 6?
+=== Best: sliding window | O(n) | O(1)
+Keep the longest good window that ends at `right`. Every shorter one that ends there is good too, so add its length.
+---code
+@sol
+---count
+`right` moves n times, `left` at most n times in total: O(n).
+Space: three numbers, O(1).
+
+#### equal_zero_one
+ask: Are there only 0s and 1s? | Yes.
+ask: What if there is no such subarray? | Return 0.
+=== Brute force | O(n²) | O(1)
+From each start, count zeroes and ones and remember the longest balanced end.
+---code
+def longest_equal(nums):
+    best = 0
+    for i in range(len(nums)):
+        balance = 0
+        for j in range(i, len(nums)):
+            balance += 1 if nums[j] == 1 else -1
+            if balance == 0:
+                best = max(best, j - i + 1)
+    return best
+---count
+n(n + 1) / 2 steps, so O(n²). Space: O(1).
+---next
+"Balanced" means a sum of 0. How do you find such sums with running totals?
+=== Best: first position of each total | O(n) | O(n)
+If the running total is the same at two places, the part between them has the sum 0.
+---code
+@sol
+---count
+One pass with one lookup each: O(n).
+Space: up to n + 1 different totals, O(n).
+
+#### max_circular
+ask: Can the subarray be empty? | No.
+ask: May an element be used twice? | No.
+=== Brute force | O(n²) | O(1)
+From each start, walk once around the circle.
+---code
+def max_circular(nums):
+    n, best = len(nums), nums[0]
+    for i in range(n):
+        total = 0
+        for step in range(n):
+            total += nums[(i + step) % n]
+            best = max(best, total)
+    return best
+---count
+n starts with n steps each: O(n²). Space: O(1).
+---next
+If the best part crosses the end, what does the part that is left out look like?
+=== Better: best start plus best end | O(n) | O(n)
+A crossing subarray is a piece from the start plus a piece at the end. Prepare the best piece from the start for each position.
+---code
+def max_circular(nums):
+    n = len(nums)
+    cur = best = nums[0]                      # normal Kadane
+    for x in nums[1:]:
+        cur = max(x, cur + x)
+        best = max(best, cur)
+    left, total = [], 0                       # best sum of nums[0..i]
+    for x in nums:
+        total += x
+        left.append(max(total, left[-1]) if left else total)
+    tail = 0
+    for i in range(n - 1, 0, -1):
+        tail += nums[i]
+        best = max(best, tail + left[i - 1])
+    return best
+---count
+Three passes: O(n). Space: the list `left`, O(n).
+---next
+Now without the list.
+=== Best: total minus the smallest part | O(n) | O(1)
+A crossing subarray is everything except one part in the middle. So subtract the part with the smallest sum.
+---code
+@sol
+---count
+One pass with Kadane twice, for the largest and the smallest sum: O(n).
+Space: a few numbers, O(1).
+
+#### jump_game
+ask: May I jump less than the maximum? | Yes.
+ask: Do I need the path? | No.
+=== Brute force | O(2ⁿ) | O(n)
+Try every jump from every position with recursion.
+---code
+def can_jump(nums):
+    def go(i):
+        if i >= len(nums) - 1:
+            return True
+        return any(go(i + step) for step in range(1, nums[i] + 1))
+    return go(0)
+---count
+Each index can lead to all later ones, so the same index is tried again and again. The number of paths can double with each index: O(2ⁿ).
+Space: the call stack, O(n).
+---next
+You ask "can I get from index 7 to the end?" many times.
+=== Better: remember results | O(n²) | O(n)
+Go from the back. Mark each index from which a good index can be reached.
+---code
+def can_jump(nums):
+    n = len(nums)
+    good = [False] * n
+    good[-1] = True
+    for i in range(n - 2, -1, -1):
+        good[i] = any(good[i + 1:i + nums[i] + 1])
+    return good[0]
+---count
+For each index, look at up to n next ones: O(n²).
+Space: O(n).
+---next
+Do you need to know every good index?
+=== Best: furthest reach | O(n) | O(1)
+Walk forwards and remember only how far you can get.
+---code
+@sol
+---count
+One pass with one `max`: O(n). Space: one number, O(1).
+
+#### find_duplicate
+ask: May I change the list? | No.
+ask: Can the value repeat more than twice? | Yes.
+=== Brute force | O(n²) | O(1)
+Compare every pair.
+---code
+def find_duplicate(nums):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] == nums[j]:
+                return nums[i]
+---count
+n(n + 1) / 2 pairs, so O(n²). Space: O(1).
+---next
+The values are only 1 to n. Can you search in the values and not in the list?
+=== Better: binary search on the value | O(n log n) | O(1)
+Count how many numbers are at most `mid`. If there are more than `mid`, the duplicate is among them.
+---code
+def find_duplicate(nums):
+    lo, hi = 1, len(nums) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if sum(x <= mid for x in nums) > mid:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+---count
+log n rounds, and each counts through n numbers: O(n log n).
+Space: O(1), and the list is not changed.
+---next
+Very nice. There is also an O(n) way. Think of each number as an arrow to an index.
+=== Best: slow and fast pointer | O(n) | O(1)
+Follow the arrows from index 0. Two arrows lead to the duplicate, so it is the entrance of a circle.
+---code
+@sol
+---count
+The slow pointer walks at most n steps until they meet, and at most n more to the entrance: O(n).
+Space: two pointers, O(1).
+
+#### game_of_life
+ask: Do all cells change at the same moment? | Yes.
+ask: Do diagonal cells count as neighbours? | Yes, all 8.
+=== First version: copy the grid | O(R·C) | O(R·C)
+Read from a copy and write into the original.
+---code
+def game_of_life(m):
+    R, C = len(m), len(m[0])
+    old = [row[:] for row in m]
+    for r in range(R):
+        for c in range(C):
+            alive = sum(old[i][j]
+                        for i in range(max(0, r - 1), min(R, r + 2))
+                        for j in range(max(0, c - 1), min(C, c + 2))
+                        if (i, j) != (r, c))
+            m[r][c] = int(alive == 3 or (alive == 2 and old[r][c] == 1))
+---count
+Each cell looks at 8 neighbours, a fixed number: 8 × R × C, so O(R·C).
+Space: the copy, O(R·C).
+---next
+Without the copy. How can one cell remember its old and its new state?
+=== Best: two states in one number | O(R·C) | O(1)
+The old state stays in the last bit, the new one goes into the second bit.
+---code
+@sol
+---count
+Two passes over the grid, 8 neighbours per cell: O(R·C).
+Space: O(1).

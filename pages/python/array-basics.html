@@ -1,0 +1,174 @@
+<header class="ph"><div class="eb">Arrays · Basics</div><h1>How Python lists work</h1><p class="lead">A Python list is an array of addresses that grows by itself. This one fact explains which operations are fast, which are slow, and why copies surprise people.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>What an array is</h2>
+<p>An <strong>array</strong> keeps its items next to each other in memory, like seats in a row. Seat numbers start at 0. To reach seat 500, the computer does not walk past 499 seats. It calculates the place:</p>
+<pre data-lang="text" data-file="Where is nums[500]?"><code>address of nums[500] = address of nums[0] + 500 × size of one place</code></pre>
+<p>One multiplication and one addition give the place, so reading <code>nums[i]</code> takes the same time for every <code>i</code>. That is O(1).</p>
+<p>Python has no separate array type in daily use. The <strong>list</strong> plays that role, and in interviews "array" means a list. The one difference: a Python list stores the <strong>addresses</strong> of its items and not the items themselves. That is why one list can hold numbers and text together, and why <a href="#numpy">NumPy arrays</a> are much faster for maths.</p>
+<h2>What each operation costs</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Operation</th>
+<th>Example</th>
+<th>Cost</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read or write</td>
+<td><code>a[i]</code>, <code>a[i] = 5</code></td>
+<td>O(1)</td>
+<td>The place is calculated</td>
+</tr>
+<tr>
+<td>Length</td>
+<td><code>len(a)</code></td>
+<td>O(1)</td>
+<td>Python stores the length</td>
+</tr>
+<tr>
+<td>Add at the end</td>
+<td><code>a.append(x)</code></td>
+<td>O(1) on average</td>
+<td>There is usually free space</td>
+</tr>
+<tr>
+<td>Remove at the end</td>
+<td><code>a.pop()</code></td>
+<td>O(1)</td>
+<td>Nothing has to move</td>
+</tr>
+<tr>
+<td>Add or remove at the front</td>
+<td><code>a.insert(0, x)</code>, <code>a.pop(0)</code></td>
+<td>O(n)</td>
+<td>Every other item moves by one</td>
+</tr>
+<tr>
+<td>Search</td>
+<td><code>x in a</code>, <code>a.index(x)</code></td>
+<td>O(n)</td>
+<td>It checks one item after the other</td>
+</tr>
+<tr>
+<td>Remove a value</td>
+<td><code>a.remove(x)</code></td>
+<td>O(n)</td>
+<td>It searches, then moves the rest</td>
+</tr>
+<tr>
+<td>Slice</td>
+<td><code>a[i:j]</code></td>
+<td>O(j − i)</td>
+<td>It copies that part</td>
+</tr>
+<tr>
+<td>Sort</td>
+<td><code>a.sort()</code></td>
+<td>O(n log n)</td>
+<td>It compares and joins sorted parts</td>
+</tr>
+<tr>
+<td>Minimum, maximum, sum</td>
+<td><code>min(a)</code>, <code>sum(a)</code></td>
+<td>O(n)</td>
+<td>It reads everything</td>
+</tr>
+</tbody>
+</table>
+<p>Do not learn this table by heart. Ask one question: <strong>how many items must be touched or moved?</strong></p>
+<p>You can measure it. This program does each operation on a list of 100,000 numbers and on one ten times longer:</p>
+<div class="io"><pre data-lang="python" data-file="Measure it yourself"><code>import timeit
+
+def ms(stmt, n, times):
+    setup = f"from collections import deque; a = list(range({n})); a.append(0); d = deque(a)"
+    return min(timeit.repeat(stmt, setup, number=times, repeat=5)) / times * 1000
+
+print(f"{'operation':22}{'n = 100,000':&gt;14}{'n = 1,000,000':&gt;16}")
+for name, stmt, times in [("read a[-1]", "a[-1]", 20_000),
+                          ("append and pop", "a.append(1); a.pop()", 20_000),
+                          ("insert at front", "a.insert(0, 1); a.pop(0)", 20),
+                          ("search: -1 in a", "-1 in a", 20),
+                          ("deque: both ends", "d.appendleft(1); d.popleft()", 20_000)]:
+    print(f"{name:22}{ms(stmt, 100_000, times):&gt;11.5f} ms{ms(stmt, 1_000_000, times):&gt;13.5f} ms")</code></pre><pre data-lang="out" data-file="Output"><code>operation                n = 100,000   n = 1,000,000
+read a[-1]                0.00001 ms      0.00001 ms
+append and pop            0.00002 ms      0.00002 ms
+insert at front           0.02498 ms      0.52689 ms
+search: -1 in a           0.41895 ms      7.80451 ms
+deque: both ends          0.00002 ms      0.00002 ms</code></pre></div>
+<p>The first two rows and the last stay the same when the list gets ten times longer. The front insert and the search get about ten times slower or more. That is the difference between O(1) and O(n).</p>
+<h2>How append stays fast</h2>
+<p>A list reserves more places than it needs. While there is room, <code>append</code> only fills the next place. When the room is used up, Python asks for a larger block and moves the addresses there if needed.</p>
+<div class="io"><pre data-lang="python" data-file="Watch the reserved space grow"><code>import sys
+a, last = [], None
+for i in range(40):
+    size = sys.getsizeof(a)
+    if size != last:
+        print(f"length {len(a):2}: room for {(size - sys.getsizeof([])) // 8} items")
+        last = size
+    a.append(i)</code></pre><pre data-lang="out" data-file="Output"><code>length  0: room for 0 items
+length  1: room for 4 items
+length  5: room for 8 items
+length  9: room for 16 items
+length 17: room for 24 items
+length 25: room for 32 items
+length 33: room for 40 items</code></pre></div>
+<p>The growing steps get larger, so they happen less and less often. One append may be slow, but the average stays O(1). This is called <strong><button type="button" class="tm" data-n="Amortised" data-x="The average cost per operation over many operations. One may be slow, but it is rare enough that the average stays small.">amortised</button></strong> O(1).</p>
+<div class="say"><h4>If they ask "Is append O(1)?"</h4><p>"Amortised O(1). Now and then the list needs a larger block, and that single append is O(n). But the block grows in proportion to the list, so n appends cost O(n) together."</p></div>
+<h2>Remove from the front: use a deque</h2>
+<p>A queue takes items from the front. With <code>list.pop(0)</code> each removal moves everything else, so emptying the list costs O(n²).</p>
+<div class="io"><pre data-lang="python" data-file="Queue with a deque"><code>from collections import deque
+q = deque([1, 2, 3])      # adds and removes at both ends in O(1)
+q.append(4)
+print(q.popleft(), list(q))</code></pre><pre data-lang="out" data-file="Output"><code>1 [2, 3, 4]</code></pre></div>
+<h2>Two names, one list</h2>
+<p><code>b = a</code> does not copy. It puts a second name on the same list.</p>
+<div class="io"><pre data-lang="python" data-file="The most common surprise"><code>a = [1, 2, 3]
+b = a            # same list
+c = a[:]         # a real copy, also a.copy() or list(a)
+b.append(99)
+print("a:", a)
+print("c:", c)</code></pre><pre data-lang="out" data-file="Output"><code>a: [1, 2, 3, 99]
+c: [1, 2, 3]</code></pre></div>
+<p>The same thing happens when you pass a list to a function. The function gets the same list, not a copy. This is what makes "change it <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button>" possible:</p>
+<div class="io"><pre data-lang="python" data-file="Change the list, or only the name?"><code>def works(nums):
+    nums[:] = [x * 2 for x in nums]    # new content in the SAME list
+
+def fails(nums):
+    nums = [x * 2 for x in nums]       # a new list with a local name
+
+a = [1, 2]
+works(a)
+print("works:", a)
+
+b = [1, 2]
+fails(b)
+print("fails:", b)</code></pre><pre data-lang="out" data-file="Output"><code>works: [2, 4]
+fails: [1, 2]</code></pre></div>
+<div class="trick" ><h4>Trick: nums[:] = ... changes the caller's list</h4><p>When the question says "in place", <code>nums = ...</code> fails silently, because it only moves your local name. Write <code>nums[:] = ...</code>, or change single items.</p></div>
+<h2>The 2D list trap</h2>
+<div class="io"><pre data-lang="python" data-file="Never build a grid like this"><code>bad = [[0] * 3] * 2          # the same row, twice
+bad[0][0] = 7
+print("bad: ", bad)
+
+good = [[0] * 3 for _ in range(2)]
+good[0][0] = 7
+print("good:", good)</code></pre><pre data-lang="out" data-file="Output"><code>bad:  [[7, 0, 0], [7, 0, 0]]
+good: [[7, 0, 0], [0, 0, 0]]</code></pre></div>
+<p><code>[[0] * 3] * 2</code> puts the address of <strong>one</strong> row in the list two times. The loop version builds a new row each time. <code>[0] * 3</code> itself is safe, because numbers cannot be changed.</p>
+<p>A shallow copy has the same problem. <code>grid[:]</code> copies the outer list but shares the rows. Use <code>[row[:] for row in grid]</code>, or <code>copy.deepcopy(grid)</code>.</p>
+<h2>Do not remove items while you loop</h2>
+<div class="io"><pre data-lang="python" data-file="The loop skips items"><code>a = [2, 4, 6, 7]
+for x in a:
+    if x % 2 == 0:
+        a.remove(x)
+print("wrong:", a)
+
+a = [2, 4, 6, 7]
+a[:] = [x for x in a if x % 2]
+print("right:", a)</code></pre><pre data-lang="out" data-file="Output"><code>wrong: [4, 7]
+right: [7]</code></pre></div>
+<p>After 2 is removed, 4 moves to index 0, but the loop continues with index 1. So 4 is never checked. Build a new list, or use the <a href="#two-pointers">read and write pointers</a>.</p>
+<h2>Check yourself</h2>
+<p>Open the <a href="#drills">code drills</a> and do the kinds "Predict" and "Count the cost". They use the ideas from this page.</p>

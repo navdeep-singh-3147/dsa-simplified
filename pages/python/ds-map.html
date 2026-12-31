@@ -1,0 +1,245 @@
+<header class="ph"><div class="eb">First steps</div><h1>All data structures at a glance</h1><p class="lead">Ten structures cover almost every coding interview. See what each one looks like, what it is fast at, and which words in a question point to it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Why the choice matters</h2>
+<p>A data structure decides which question is cheap. "Is x there?" costs a full pass in a list and one step in a set. Most fast solutions are a simple loop plus the right structure. So ask: <strong>what do I do again and again inside my loop?</strong> Then choose the structure that makes it cheap.</p>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>Find something</b><span>You ask "where is it?" or "is it there?"</span></div><ul><li><button type="button" data-h="List"><b>List</b><span>You know the position</span></button></li><li><button type="button" data-h="Dict and set"><b>Dict, set</b><span>You know the value or a key</span></button></li><li><button type="button" data-h="Trie"><b>Trie</b><span>You know how the word begins</span></button></li></ul></section><section class="k1"><div class="ch-q"><b>Take items out in order</b><span>You ask "which one is next?"</span></div><ul><li><button type="button" data-h="Stack"><b>Stack</b><span>The newest first</span></button></li><li><button type="button" data-h="Queue"><b>Queue</b><span>The oldest first</span></button></li><li><button type="button" data-h="Heap"><b>Heap</b><span>The smallest first</span></button></li></ul></section><section class="k2"><div class="ch-q"><b>Follow connections</b><span>You ask "what belongs to it?"</span></div><ul><li><button type="button" data-h="Linked list"><b>Linked list</b><span>Each item has one next</span></button></li><li><button type="button" data-h="Tree"><b>Tree</b><span>Each item has children</span></button></li><li><button type="button" data-h="Graph"><b>Graph</b><span>Anything can be linked</span></button></li><li><button type="button" data-h="Union-find"><b>Union-find</b><span>Only: same group or not?</span></button></li></ul></section></figure>
+<h2>The costs</h2>
+<p>Green is fast and red is slow for a long input.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Structure</th>
+<th>Find by position</th>
+<th>Find a value</th>
+<th>Add</th>
+<th>Remove</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>List</strong></td>
+<td>O(1)</td>
+<td>O(n)</td>
+<td>O(1) at the end, O(n) elsewhere</td>
+<td>O(1) at the end, O(n) elsewhere</td>
+</tr>
+<tr>
+<td><strong>Dict, set</strong></td>
+<td>none</td>
+<td>O(1) average</td>
+<td>O(1) average</td>
+<td>O(1) average</td>
+</tr>
+<tr>
+<td><strong>Stack</strong></td>
+<td>only the top</td>
+<td>O(n)</td>
+<td>O(1)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><strong>Queue (deque)</strong></td>
+<td>only the ends</td>
+<td>O(n)</td>
+<td>O(1) at both ends</td>
+<td>O(1) at both ends</td>
+</tr>
+<tr>
+<td><strong>Heap</strong></td>
+<td>only the smallest</td>
+<td>O(n)</td>
+<td>O(log n)</td>
+<td>O(log n) for the smallest</td>
+</tr>
+<tr>
+<td><strong>Linked list</strong></td>
+<td>O(n)</td>
+<td>O(n)</td>
+<td>O(1) at a known place</td>
+<td>O(1) at a known place</td>
+</tr>
+<tr>
+<td><strong>Balanced search tree</strong></td>
+<td>O(n)</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><strong>Trie</strong></td>
+<td>none</td>
+<td>O(length of the word)</td>
+<td>O(length)</td>
+<td>O(length)</td>
+</tr>
+</tbody>
+</table>
+<h2>List</h2>
+<p>Items next to each other, with numbers 0, 1, 2. The page <a href="#array-basics">How Python lists work</a> explains it in full.</p>
+<figure class="ds"><div class="ds-p"><svg viewBox="0 0 250 84" role="img" aria-label="Five boxes in a row, numbered 0 to 4" style="max-width:250px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><rect class="pb " x="20" y="24" width="42" height="34" rx="4"/><text class="pt" x="41.0" y="45.5">7</text><text class="ps" x="41" y="76" text-anchor="middle">0</text><rect class="pb " x="62" y="24" width="42" height="34" rx="4"/><text class="pt" x="83.0" y="45.5">3</text><text class="ps" x="83" y="76" text-anchor="middle">1</text><rect class="pb hi" x="104" y="24" width="42" height="34" rx="4"/><text class="pt" x="125.0" y="45.5">9</text><text class="ps" x="125" y="76" text-anchor="middle">2</text><rect class="pb " x="146" y="24" width="42" height="34" rx="4"/><text class="pt" x="167.0" y="45.5">4</text><text class="ps" x="167" y="76" text-anchor="middle">3</text><rect class="pb " x="188" y="24" width="42" height="34" rx="4"/><text class="pt" x="209.0" y="45.5">1</text><text class="ps" x="209" y="76" text-anchor="middle">4</text><text class="ps" x="125" y="15" text-anchor="middle">a[2] in one step</text></svg></div><dl><dt>Fast</dt><dd>read by position, add at the end</dd><dt>Slow</dt><dd>insert at the front, search for a value</dd><dt>Clues in the question</dt><dd class="cl0"><span>positions</span><span>neighbours</span><span>subarrays</span><span>sorted data</span></dd></dl></figure>
+<h2>Dict and set</h2>
+<p>A <strong>hash table</strong> turns a key into a position. You ask for the key and land directly at the right place. <a href="#hash-lookup">Hash map lookup</a> shows how it works inside.</p>
+<figure class="ds"><div class="ds-p"><svg viewBox="0 0 250 112" role="img" aria-label="A key goes through a hash to one place of a table" style="max-width:250px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><rect class="pb " x="6" y="38" width="58" height="32" rx="4"/><text class="pt" x="35.0" y="58.5">"pen"</text><path class="pl0" d="M68 54L106 54" marker-end="url(#arr)"/><text class="ps" x="87" y="46" text-anchor="middle">hash</text><rect class="pb " x="112" y="6" width="44" height="26" rx="4"/><text class="pt" x="134.0" y="23.5"></text><text class="ps" x="166" y="23" text-anchor="start"></text><rect class="pb hi" x="112" y="32" width="44" height="26" rx="4"/><text class="pt" x="134.0" y="49.5">4</text><text class="ps" x="166" y="49" text-anchor="start">pen</text><rect class="pb " x="112" y="58" width="44" height="26" rx="4"/><text class="pt" x="134.0" y="75.5"></text><text class="ps" x="166" y="75" text-anchor="start"></text><rect class="pb " x="112" y="84" width="44" height="26" rx="4"/><text class="pt" x="134.0" y="101.5">1</text><text class="ps" x="166" y="101" text-anchor="start">book</text></svg></div><dl><dt>Fast</dt><dd>find, add and remove by key</dd><dt>Slow</dt><dd>anything that needs an order</dd><dt>Clues in the question</dt><dd class="cl0"><span>seen before</span><span>count</span><span>group</span><span>pair with a sum</span></dd></dl></figure>
+<div class="io"><pre data-lang="python" data-file="Dict and set"><code>stock = {"pen": 4, "book": 1}
+stock["pen"] += 1
+print(stock["pen"], stock.get("lamp", 0), "book" in stock)
+
+seen = {3, 5}
+seen.add(3)               # already there, nothing changes
+print(seen, seen &amp; {5, 8}, seen | {5, 8})</code></pre><pre data-lang="out" data-file="Output"><code>5 0 True
+{3, 5} {5} {8, 3, 5}</code></pre></div>
+<h2>Stack</h2>
+<p>A pile of plates: the last one you put down is the first one you take. Undo buttons and function calls work like this.</p>
+<figure class="ds"><div class="ds-p"><svg viewBox="0 0 250 118" role="img" aria-label="Three plates on top of each other. Only the top one is used" style="max-width:250px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><rect class="pb " x="50" y="84" width="58" height="28" rx="4"/><text class="pt" x="79.0" y="102.5">(</text><rect class="pb " x="50" y="56" width="58" height="28" rx="4"/><text class="pt" x="79.0" y="74.5">[</text><rect class="pb hi" x="50" y="28" width="58" height="28" rx="4"/><text class="pt" x="79.0" y="46.5">{</text><path class="pl0" d="M150 42L113 42" marker-end="url(#arr)"/><text class="ps" x="156" y="38" text-anchor="start">add here,</text><text class="ps" x="156" y="53" text-anchor="start">take here</text></svg></div><dl><dt>Fast</dt><dd>add and take on top</dd><dt>Slow</dt><dd>reach anything below</dd><dt>Clues in the question</dt><dd class="cl0"><span>newest open thing</span><span>nested</span><span>undo</span><span>next larger element</span></dd></dl></figure>
+<div class="io"><pre data-lang="python" data-file="Are the brackets closed correctly?"><code>def valid(s):
+    pairs, stack = {")": "(", "]": "[", "}": "{"}, []
+    for c in s:
+        if c in "([{":
+            stack.append(c)                         # wait for its partner
+        elif not stack or stack.pop() != pairs[c]:  # must match the newest
+            return False
+    return not stack                                # nothing may stay open
+
+print(valid("{[()]}"), valid("(]"), valid("(("))</code></pre><pre data-lang="out" data-file="Output"><code>True False False</code></pre></div>
+<h2>Queue</h2>
+<p>A line at a counter: first come, first served. Use <code>deque</code>, because <code>list.pop(0)</code> moves all other items.</p>
+<figure class="ds"><div class="ds-p"><svg viewBox="0 0 250 84" role="img" aria-label="A row of three. New items enter on the right and leave on the left" style="max-width:250px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><rect class="pb hi" x="56" y="26" width="46" height="32" rx="4"/><text class="pt" x="79.0" y="46.5">A</text><rect class="pb " x="102" y="26" width="46" height="32" rx="4"/><text class="pt" x="125.0" y="46.5">B</text><rect class="pb " x="148" y="26" width="46" height="32" rx="4"/><text class="pt" x="171.0" y="46.5">C</text><path class="pl0" d="M52 42L14 42" marker-end="url(#arr)"/><path class="pl0" d="M236 42L199 42" marker-end="url(#arr)"/><text class="ps" x="30" y="30" text-anchor="middle">out</text><text class="ps" x="220" y="30" text-anchor="middle">in</text><text class="ps" x="125" y="76" text-anchor="middle">A came first, so A leaves first</text></svg></div><dl><dt>Fast</dt><dd>add at one end, take from the other</dd><dt>Slow</dt><dd>reach the middle</dd><dt>Clues in the question</dt><dd class="cl0"><span>order of arrival</span><span>level by level</span><span>shortest path</span><span>last n items</span></dd></dl></figure>
+<div class="io"><pre data-lang="python" data-file="Tasks in order of arrival"><code>from collections import deque
+tasks = deque(["embed", "index"])
+tasks.append("test")
+while tasks:
+    print(tasks.popleft(), end=" ")</code></pre><pre data-lang="out" data-file="Output"><code>embed index test</code></pre></div>
+<h2>Heap</h2>
+<p>A list that always keeps the smallest item at the front. Not everything is sorted, and that makes it cheap.</p>
+<figure class="ds"><div class="ds-p"><svg viewBox="0 0 250 124" role="img" aria-label="A tree in which every parent is smaller than its children" style="max-width:250px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M112.1 31.1L88.9 50.9"/><path class="pl0" d="M137.9 31.1L161.1 50.9"/><path class="pl0" d="M66.6 76.1L57.4 89.9"/><path class="pl0" d="M85.4 76.1L94.6 89.9"/><path class="pl0" d="M165.1 76.5L156.9 89.5"/><circle class="pb hi" cx="125" cy="20" r="17"/><text class="pt" x="125" y="24.5">1</text><circle class="pb " cx="76" cy="62" r="17"/><text class="pt" x="76" y="66.5">3</text><circle class="pb " cx="174" cy="62" r="17"/><text class="pt" x="174" y="66.5">2</text><circle class="pb " cx="48" cy="104" r="17"/><text class="pt" x="48" y="108.5">7</text><circle class="pb " cx="104" cy="104" r="17"/><text class="pt" x="104" y="108.5">4</text><circle class="pb " cx="148" cy="104" r="17"/><text class="pt" x="148" y="108.5">5</text><text class="ps" x="156" y="18" text-anchor="start">smallest on top</text></svg></div><dl><dt>Fast</dt><dd>get the smallest, add an item</dd><dt>Slow</dt><dd>search for a value</dd><dt>Clues in the question</dt><dd class="cl0"><span>top k</span><span>k-th largest</span><span>next cheapest</span><span>merge sorted lists</span></dd></dl></figure>
+<div class="io"><pre data-lang="python" data-file="The 2 best scores from a stream"><code>import heapq
+best = []
+for score in [0.71, 0.93, 0.40, 0.88, 0.95]:
+    heapq.heappush(best, score)
+    if len(best) &gt; 2:
+        heapq.heappop(best)          # drop the smallest
+print(sorted(best, reverse=True))</code></pre><pre data-lang="out" data-file="Output"><code>[0.95, 0.93]</code></pre></div>
+<div class="trick" ><h4>Trick: Largest first: store the minus</h4><p><code>heapq</code> always gives the smallest. Push <code>-x</code> and turn the sign back when you take it out. For pairs, push <code>(priority, item)</code>. If priorities can be equal and items cannot be compared, add a counter: <code>(priority, n, item)</code>.</p></div>
+<h2>Linked list</h2>
+<p>Each node knows only the next one. Adding in the middle is cheap, but reaching the middle means walking there.</p>
+<figure class="ds"><div class="ds-p"><svg viewBox="0 0 250 72" role="img" aria-label="Three nodes. Each one points to the next" style="max-width:250px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><rect class="pb hi" x="8" y="20" width="38" height="32" rx="4"/><text class="pt" x="27.0" y="40.5">1</text><path class="pl0" d="M48 36L67 36" marker-end="url(#arr)"/><rect class="pb " x="70" y="20" width="38" height="32" rx="4"/><text class="pt" x="89.0" y="40.5">2</text><path class="pl0" d="M110 36L129 36" marker-end="url(#arr)"/><rect class="pb " x="132" y="20" width="38" height="32" rx="4"/><text class="pt" x="151.0" y="40.5">3</text><path class="pl0" d="M172 36L191 36" marker-end="url(#arr)"/><text class="ps" x="212" y="41" text-anchor="middle">None</text><text class="ps" x="27" y="66" text-anchor="middle">head</text></svg></div><dl><dt>Fast</dt><dd>add or remove at a known node</dd><dt>Slow</dt><dd>reach position i, you must walk</dd><dt>Clues in the question</dt><dd class="cl0"><span>nodes with next</span><span>find the middle</span><span>circle</span><span>LRU cache</span></dd></dl></figure>
+<div class="io"><pre data-lang="python" data-file="Reverse a linked list"><code>class Node:
+    def __init__(self, val, next=None):
+        self.val, self.next = val, next
+
+def reverse(head):
+    prev = None
+    while head:
+        head.next, prev, head = prev, head, head.next   # turn one arrow
+    return prev
+
+node = reverse(Node(1, Node(2, Node(3))))
+while node:
+    print(node.val, end=" ")
+    node = node.next</code></pre><pre data-lang="out" data-file="Output"><code>3 2 1</code></pre></div>
+<h2>Tree</h2>
+<p>A node has children, and there is exactly one way from the root to each node. A <strong>binary tree</strong> has at most two children. In a <strong>binary search tree</strong>, everything on the left is smaller and everything on the right is larger.</p>
+<figure class="ds"><div class="ds-p"><svg viewBox="0 0 250 124" role="img" aria-label="A binary search tree with 8 at the root" style="max-width:250px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M111.7 30.6L85.3 51.4"/><path class="pl0" d="M138.3 30.6L164.7 51.4"/><path class="pl0" d="M62.6 76.1L53.4 89.9"/><path class="pl0" d="M81.4 76.1L90.6 89.9"/><path class="pl0" d="M187.4 76.1L196.6 89.9"/><circle class="pb hi" cx="125" cy="20" r="17"/><text class="pt" x="125" y="24.5">8</text><circle class="pb " cx="72" cy="62" r="17"/><text class="pt" x="72" y="66.5">3</text><circle class="pb " cx="178" cy="62" r="17"/><text class="pt" x="178" y="66.5">10</text><circle class="pb " cx="44" cy="104" r="17"/><text class="pt" x="44" y="108.5">1</text><circle class="pb " cx="100" cy="104" r="17"/><text class="pt" x="100" y="108.5">6</text><circle class="pb " cx="206" cy="104" r="17"/><text class="pt" x="206" y="108.5">14</text><text class="ps" x="40" y="40" text-anchor="middle">smaller</text><text class="ps" x="212" y="40" text-anchor="middle">larger</text></svg></div><dl><dt>Fast</dt><dd>find, add and remove, if it is balanced</dd><dt>Slow</dt><dd>everything, if it became one long line</dd><dt>Clues in the question</dt><dd class="cl0"><span>parent and child</span><span>levels</span><span>folders</span><span>decisions</span></dd></dl></figure>
+<div class="io"><pre data-lang="python" data-file="Height of a tree"><code>class Tree:
+    def __init__(self, val, left=None, right=None):
+        self.val, self.left, self.right = val, left, right
+
+def height(node):
+    if not node:                     # base case: no node
+        return 0
+    return 1 + max(height(node.left), height(node.right))
+
+root = Tree(8, Tree(3, Tree(1)), Tree(10))
+print(height(root))</code></pre><pre data-lang="out" data-file="Output"><code>3</code></pre></div>
+<p>Almost every tree problem is <a href="#recursion">recursion</a>: solve the left side, solve the right side, combine.</p>
+<h2>Trie</h2>
+<p>A tree of letters. Words with the same start share the same path. That makes "all words that begin with ..." cheap.</p>
+<figure class="ds"><div class="ds-p"><svg viewBox="0 0 250 134" role="img" aria-label="Letters as a tree. top and token share t and o" style="max-width:250px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M47.0 24.0L61.0 24.0"/><path class="pl0" d="M87.0 24.0L101.0 24.0"/><path class="pl0" d="M123.2 33.2L136.8 46.8"/><path class="pl0" d="M126.7 21.1L145.3 16.9"/><path class="pl0" d="M158.3 60.3L173.7 65.7"/><path class="pl0" d="M198.3 74.3L213.7 79.7"/><circle class="pb " cx="34" cy="24" r="13"/><text class="pt" x="34" y="28.5"></text><circle class="pb " cx="74" cy="24" r="13"/><text class="pt" x="74" y="28.5">t</text><circle class="pb " cx="114" cy="24" r="13"/><text class="pt" x="114" y="28.5">o</text><circle class="pb " cx="146" cy="56" r="13"/><text class="pt" x="146" y="60.5">k</text><circle class="pb hi" cx="158" cy="14" r="13"/><text class="pt" x="158" y="18.5">p</text><circle class="pb " cx="186" cy="70" r="13"/><text class="pt" x="186" y="74.5">e</text><circle class="pb hi" cx="226" cy="84" r="13"/><text class="pt" x="226" y="88.5">n</text><text class="ps" x="180" y="18" text-anchor="start">top</text><text class="ps" x="226" y="114" text-anchor="middle">token</text></svg></div><dl><dt>Fast</dt><dd>all words with the same start</dd><dt>Slow</dt><dd>memory: one node per letter</dd><dt>Clues in the question</dt><dd class="cl0"><span>prefix</span><span>autocomplete</span><span>word list</span><span>tokenizer</span></dd></dl></figure>
+<div class="io"><pre data-lang="python" data-file="Autocomplete with nested dicts"><code>def build(words):
+    root = {}
+    for w in words:
+        node = root
+        for c in w:
+            node = node.setdefault(c, {})
+        node["$"] = True             # a word ends here
+    return root
+
+def starts_with(root, prefix):
+    for c in prefix:
+        if c not in root:
+            return False
+        root = root[c]
+    return True
+
+t = build(["token", "tokenizer", "top"])
+print(starts_with(t, "tok"), starts_with(t, "tx"))</code></pre><pre data-lang="out" data-file="Output"><code>True False</code></pre></div>
+<h2>Graph</h2>
+<p>Things and the links between them: roads, friends, tasks that depend on each other. A tree is a graph without circles. In Python it is a dict from each node to its neighbours.</p>
+<figure class="ds"><div class="ds-p"><svg viewBox="0 0 250 116" role="img" aria-label="Five cities with one-way links between them" style="max-width:250px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M55.5 30.1L93.6 20.6" marker-end="url(#arr)"/><path class="pl0" d="M51.9 44.7L85.9 75.3" marker-end="url(#arr)"/><path class="pl0" d="M127.7 18.9L191.3 30.6" marker-end="url(#arr)"/><path class="pl0" d="M116.0 88.8L159.0 91.0" marker-end="url(#arr)"/><path class="pl0" d="M185.7 78.0L200.8 50.6" marker-end="url(#arr)"/><circle class="pb hi" cx="40" cy="34" r="16"/><text class="pt" x="40" y="38.5">D</text><circle class="pb hi" cx="112" cy="16" r="16"/><text class="pt" x="112" y="20.5">M</text><circle class="pb " cx="100" cy="88" r="16"/><text class="pt" x="100" y="92.5">U</text><circle class="pb " cx="178" cy="92" r="16"/><text class="pt" x="178" y="96.5">P</text><circle class="pb hi" cx="210" cy="34" r="16"/><text class="pt" x="210" y="38.5">L</text></svg></div><dl><dt>Fast</dt><dd>visit all neighbours of a node</dd><dt>Slow</dt><dd>questions about the whole graph</dd><dt>Clues in the question</dt><dd class="cl0"><span>connected</span><span>reachable</span><span>depends on</span><span>shortest path</span><span>islands</span></dd></dl></figure>
+<div class="io"><pre data-lang="python" data-file="Shortest path, level by level (BFS)"><code>from collections import deque
+
+def steps(graph, start, goal):
+    queue, seen = deque([(start, 0)]), {start}
+    while queue:
+        node, dist = queue.popleft()
+        if node == goal:
+            return dist
+        for nxt in graph.get(node, []):
+            if nxt not in seen:
+                seen.add(nxt)        # mark when you add it, not later
+                queue.append((nxt, dist + 1))
+    return -1
+
+flights = {"Delhi": ["Mumbai", "Dubai"], "Mumbai": ["London"],
+           "Dubai": ["Paris"], "Paris": ["London"]}
+print(steps(flights, "Delhi", "London"))</code></pre><pre data-lang="out" data-file="Output"><code>2</code></pre></div>
+<h2>Union-find</h2>
+<p>It answers one question very fast: are these two in the same group? Each item points to a parent, and the top parent names the group.</p>
+<figure class="ds"><div class="ds-p"><svg viewBox="0 0 250 104" role="img" aria-label="Two groups. a and b point to c" style="max-width:250px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M50.3 57.2L61.7 36.8"/><path class="pl0" d="M89.7 57.2L78.3 36.8"/><circle class="pb hi" cx="70" cy="22" r="17"/><text class="pt" x="70" y="26.5">c</text><circle class="pb " cx="42" cy="72" r="17"/><text class="pt" x="42" y="76.5">a</text><circle class="pb " cx="98" cy="72" r="17"/><text class="pt" x="98" y="76.5">b</text><circle class="pb " cx="192" cy="46" r="17"/><text class="pt" x="192" y="50.5">d</text><text class="ps" x="70" y="103" text-anchor="middle">one group</text><text class="ps" x="192" y="84" text-anchor="middle">another group</text></svg></div><dl><dt>Fast</dt><dd>join two groups, ask "same group?"</dd><dt>Slow</dt><dd>split a group again</dd><dt>Clues in the question</dt><dd class="cl0"><span>groups that grow</span><span>connected parts</span><span>duplicate accounts</span></dd></dl></figure>
+<div class="io"><pre data-lang="python" data-file="Join groups"><code>parent = {x: x for x in "abcd"}
+
+def find(x):
+    while parent[x] != x:
+        parent[x] = parent[parent[x]]    # shorten the way
+        x = parent[x]
+    return x
+
+def join(x, y):
+    parent[find(x)] = find(y)
+
+join("a", "b")
+join("b", "c")
+print(find("a") == find("c"), find("a") == find("d"))</code></pre><pre data-lang="out" data-file="Output"><code>True False</code></pre></div>
+<h2>Two structures together</h2>
+<p>Many good answers combine two, so that each covers the weakness of the other:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Problem</th>
+<th>Combination</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LRU cache</td>
+<td>dict + linked list</td>
+<td>find in O(1), move to the front in O(1)</td>
+</tr>
+<tr>
+<td>Insert, delete, random item in O(1)</td>
+<td>dict + list</td>
+<td>the dict knows the position, the list gives a random one</td>
+</tr>
+<tr>
+<td>Top k frequent</td>
+<td>Counter + heap</td>
+<td>count first, then keep the k best</td>
+</tr>
+<tr>
+<td>Sliding window maximum</td>
+<td>list + deque</td>
+<td>the deque keeps only useful candidates</td>
+</tr>
+</tbody>
+</table>
+<p>This page is your map. Arrays are covered in full on this site, and the other structures follow as topics of their own.</p>

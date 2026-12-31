@@ -1,0 +1,761 @@
+## predict | Two names, one list
+a = [1, 2, 3]
+b = a
+b.append(4)
+print(len(a))
+---why
+`b = a` gives the same list a second name. So `a` also sees the new item. For a copy, write `b = a[:]`.
+
+## predict | A new list or the same one?
+a = [1, 2]
+b = a
+b = b + [3]
+print(a)
+---why
+`b + [3]` builds a new list, and `b` now points to it. `a` is unchanged. With `b += [3]` the answer would be `[1, 2, 3]`, because `+=` extends the existing list.
+
+## predict | A grid that goes wrong
+grid = [[0] * 2] * 3
+grid[0][1] = 5
+print(grid)
+---why
+`* 3` puts the same row in the list three times. A change in one row shows in all. Use `[[0] * 2 for _ in range(3)]`.
+
+## predict | Slices past the end
+a = [10, 20, 30]
+print(a[1:100], a[5:])
+---why
+A slice never raises an index error. It takes what exists. `a[5]` without the colon would raise an error.
+
+## predict | The last k items, with k = 0
+a = [1, 2, 3]
+k = 0
+print(a[-k:])
+---why
+`-0` is `0`, so this is `a[0:]`, the whole list. Use `a[len(a) - k:]` when `k` can be 0.
+
+## predict | Remove while looping
+a = [2, 4, 5]
+for x in a:
+    if x % 2 == 0:
+        a.remove(x)
+print(a)
+---why
+After 2 is removed, 4 moves to index 0. The loop goes on with index 1, so 4 is never checked.
+
+## predict | What sort returns
+a = [3, 1, 2]
+b = a.sort()
+print(a, b)
+---why
+`sort()` changes the list and returns `None`. `sorted(a)` returns a new list.
+
+## predict | Division with a minus sign
+print(-7 // 2, -7 % 3)
+---why
+`//` rounds down, so −3.5 becomes −4. The remainder takes the sign of the right number: −7 = −3 × 3 + 2.
+
+## predict | Swap with an index from the list
+a = [1, 0, 2]
+i = 0
+a[i], a[a[i]] = a[a[i]], a[i]
+print(a)
+---why
+The right side is worked out first: `(a[1], a[0])` = `(0, 1)`. Then `a[0] = 0`. Now `a[a[0]]` means `a[0]`, not `a[1]`, so 1 goes there. The list is back where it started. Save the index first.
+
+## predict | A default list
+def add(x, items=[]):
+    items.append(x)
+    return items
+
+add(1)
+print(add(2))
+---why
+The default list is created once, when Python reads the `def`. Both calls use the same one. Use `items=None` and create the list inside.
+
+## bug | Two Sum finds a number twice
+def two_sum(nums, target):
+    seen = {}
+    for i, x in enumerate(nums):
+        seen[x] = i
+        if target - x in seen:
+            return [seen[target - x], i]
+    return []
+---tests
+two_sum([2, 7, 11, 15], 9) -> [0, 1]
+two_sum([3, 2, 4], 6) -> [1, 2]
+two_sum([3, 3], 6) -> [0, 1]
+---fix
+def two_sum(nums, target):
+    seen = {}
+    for i, x in enumerate(nums):
+        if target - x in seen:
+            return [seen[target - x], i]
+        seen[x] = i
+    return []
+---why
+The number is stored before the lookup, so 3 finds itself. Look up first, store second.
+
+## bug | Index 0 disappears
+def first_index(nums, x):
+    """Return the first position of x, or -1."""
+    place = {}
+    for i, v in enumerate(nums):
+        if v not in place:
+            place[v] = i
+    if place.get(x):
+        return place[x]
+    return -1
+---tests
+first_index([5, 7, 5], 7) -> 1
+first_index([5, 7, 5], 5) -> 0
+first_index([5], 9) -> -1
+---fix
+def first_index(nums, x):
+    """Return the first position of x, or -1."""
+    place = {}
+    for i, v in enumerate(nums):
+        if v not in place:
+            place[v] = i
+    if x in place:
+        return place[x]
+    return -1
+---why
+Position 0 counts as false in an `if`. Ask `if x in place`, not `if place.get(x)`.
+
+## bug | Largest sum of negative numbers
+def max_subarray(nums):
+    cur = best = 0
+    for x in nums:
+        cur = max(x, cur + x)
+        best = max(best, cur)
+    return best
+---tests
+max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]) -> 6
+max_subarray([-3, -1, -2]) -> -1
+max_subarray([5]) -> 5
+---fix
+def max_subarray(nums):
+    cur = best = nums[0]
+    for x in nums[1:]:
+        cur = max(x, cur + x)
+        best = max(best, cur)
+    return best
+---why
+With `best = 0`, the answer can never be negative. Start with the first number.
+
+## bug | The window is too long
+def longest_ones(nums, k):
+    left = zeros = best = 0
+    for right, x in enumerate(nums):
+        if x == 0:
+            zeros += 1
+        if zeros > k:
+            left += 1
+            zeros -= 1
+        best = max(best, right - left + 1)
+    return best
+---tests
+longest_ones([1, 1, 0, 0, 1, 1, 1, 0, 1], 1) -> 5
+longest_ones([1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0], 2) -> 6
+longest_ones([0, 0, 0], 0) -> 0
+---fix
+def longest_ones(nums, k):
+    left = zeros = best = 0
+    for right, x in enumerate(nums):
+        if x == 0:
+            zeros += 1
+        while zeros > k:
+            if nums[left] == 0:
+                zeros -= 1
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+---why
+Two mistakes. The count goes down even when a 1 leaves the window, and one step to the right may not be enough. Check what leaves, and use `while`.
+
+## bug | Subarrays from the start are missing
+def subarray_sum(nums, k):
+    seen = {}
+    total = count = 0
+    for x in nums:
+        total += x
+        count += seen.get(total - k, 0)
+        seen[total] = seen.get(total, 0) + 1
+    return count
+---tests
+subarray_sum([1, 1, 1], 2) -> 2
+subarray_sum([3], 3) -> 1
+subarray_sum([1, 2, 3, -3, 3], 3) -> 5
+---fix
+def subarray_sum(nums, k):
+    seen = {0: 1}
+    total = count = 0
+    for x in nums:
+        total += x
+        count += seen.get(total - k, 0)
+        seen[total] = seen.get(total, 0) + 1
+    return count
+---why
+`{0: 1}` stands for "nothing taken yet". Without it, a subarray that starts at index 0 finds no earlier total.
+
+## bug | An interval gets shorter
+def merge(intervals):
+    out = []
+    for start, end in sorted(intervals):
+        if out and start <= out[-1][1]:
+            out[-1][1] = end
+        else:
+            out.append([start, end])
+    return out
+---tests
+merge([[1, 3], [2, 6]]) -> [[1, 6]]
+merge([[1, 10], [2, 3]]) -> [[1, 10]]
+merge([]) -> []
+---fix
+def merge(intervals):
+    out = []
+    for start, end in sorted(intervals):
+        if out and start <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], end)
+        else:
+            out.append([start, end])
+    return out
+---why
+A long interval can contain the next one. Keep the larger end with `max`.
+
+## bug | The function changes nothing
+def move_zeroes(nums):
+    """Change nums in place."""
+    keep = [x for x in nums if x != 0]
+    nums = keep + [0] * (len(nums) - len(keep))
+---tests
+inplace(move_zeroes, [0, 1, 0, 3]) -> [1, 3, 0, 0]
+inplace(move_zeroes, [0]) -> [0]
+---fix
+def move_zeroes(nums):
+    """Change nums in place."""
+    keep = [x for x in nums if x != 0]
+    nums[:] = keep + [0] * (len(nums) - len(keep))
+---why
+`nums = ...` only moves the local name to a new list. The caller keeps the old one. `nums[:] = ...` replaces the content.
+
+## bug | The transpose does nothing
+def transpose(m):
+    """Swap rows and columns of a square grid, in place."""
+    n = len(m)
+    for r in range(n):
+        for c in range(n):
+            m[r][c], m[c][r] = m[c][r], m[r][c]
+---tests
+inplace(transpose, [[1, 2], [3, 4]]) -> [[1, 3], [2, 4]]
+inplace(transpose, [[1, 2, 3], [4, 5, 6], [7, 8, 9]]) -> [[1, 4, 7], [2, 5, 8], [3, 6, 9]]
+---fix
+def transpose(m):
+    """Swap rows and columns of a square grid, in place."""
+    n = len(m)
+    for r in range(n):
+        for c in range(r + 1, n):
+            m[r][c], m[c][r] = m[c][r], m[r][c]
+---why
+Every pair is swapped twice, once from each side. Visit only the cells above the diagonal.
+
+## bug | The last group is lost
+def pack(sizes, limit):
+    """Fill groups in order. Each group has a sum of at most limit."""
+    out, current = [], []
+    for n in sizes:
+        if current and sum(current) + n > limit:
+            out.append(current)
+            current = []
+        current.append(n)
+    return out
+---tests
+pack([4, 5, 3], 10) -> [[4, 5], [3]]
+pack([1], 10) -> [[1]]
+pack([], 10) -> []
+---fix
+def pack(sizes, limit):
+    """Fill groups in order. Each group has a sum of at most limit."""
+    out, current = [], []
+    for n in sizes:
+        if current and sum(current) + n > limit:
+            out.append(current)
+            current = []
+        current.append(n)
+    if current:
+        out.append(current)
+    return out
+---why
+A group is saved only when the next item does not fit. The last group has no next item, so save it after the loop. A running total would also be better than `sum(current)` each time.
+
+## bug | Overlap of two boxes that do not touch
+def overlap(a, b):
+    """Shared area of two boxes (x1, y1, x2, y2)."""
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    return max(0, w * h)
+---tests
+overlap((0, 0, 4, 4), (2, 2, 6, 6)) -> 4
+overlap((0, 0, 1, 1), (5, 5, 6, 6)) -> 0
+overlap((0, 0, 2, 2), (2, 0, 4, 2)) -> 0
+---fix
+def overlap(a, b):
+    """Shared area of two boxes (x1, y1, x2, y2)."""
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    return max(0, w) * max(0, h)
+---why
+If the boxes are apart in both directions, `w` and `h` are both negative, and their product is positive. Limit each one to 0 first.
+
+## fill | Partner in the dict
+def two_sum(nums, target):
+    seen = {}
+    for i, x in enumerate(nums):
+        need = ____
+        if need in seen:
+            return [seen[need], i]
+        seen[x] = i
+    return []
+---tests
+two_sum([2, 7, 11, 15], 9) -> [0, 1]
+two_sum([-1, -2, -3], -5) -> [1, 2]
+---answer
+target - x
+---why
+`x + need = target`, so `need = target - x`.
+
+## fill | Where a run starts
+def run_starts(nums):
+    """Which numbers start a run such as 5, 6, 7?"""
+    s = set(nums)
+    return sorted(x for x in s if ____)
+---tests
+run_starts([100, 4, 200, 1, 3, 2]) -> [1, 100, 200]
+run_starts([]) -> []
+run_starts([5, 6, 7]) -> [5]
+---answer
+x - 1 not in s
+---why
+Only a number without a left neighbour starts a run. Counting only from there keeps Longest Consecutive Sequence at O(n).
+
+## fill | Move the right pointer
+def container(h):
+    l, r, best = 0, len(h) - 1, 0
+    while l < r:
+        best = max(best, min(h[l], h[r]) * (r - l))
+        if ____:
+            l += 1
+        else:
+            r -= 1
+    return best
+---tests
+container([1, 8, 6, 2, 5, 4, 8, 3, 7]) -> 49
+container([4, 3, 2, 1, 4]) -> 16
+container([1, 2, 1]) -> 2
+---answer
+h[l] < h[r]
+---why
+Move the pointer at the shorter wall. All its other partners are closer, and the height cannot grow above it.
+
+## fill | Skip equal numbers in 3Sum
+def first_numbers(nums):
+    """Which numbers may be the first of a triple, without repeats?"""
+    nums.sort()
+    out = []
+    for i in range(len(nums)):
+        if ____:
+            continue
+        out.append(nums[i])
+    return out
+---tests
+first_numbers([2, 1, 1, 2, 3]) -> [1, 2, 3]
+first_numbers([0, 0, 0]) -> [0]
+first_numbers([1, 0]) -> [0, 1]
+---answer
+i > 0 and nums[i] == nums[i - 1]
+---why
+Compare with the number before. `i > 0` is needed, because `nums[-1]` is the last number in Python and gives no error.
+
+## fill | Slide the window
+def best_window(nums, k):
+    window = best = sum(nums[:k])
+    for i in range(k, len(nums)):
+        window += ____
+        best = max(best, window)
+    return best
+---tests
+best_window([1, 12, -5, -6, 50, 3], 4) -> 51
+best_window([5, 1, 1], 1) -> 5
+best_window([1, 2, 3], 3) -> 6
+---answer
+nums[i] - nums[i - k]
+---why
+`nums[i]` enters. The number that leaves is `k` places before it.
+
+## fill | Sum of a range
+def range_sums(nums, questions):
+    pre = [0]
+    for x in nums:
+        pre.append(pre[-1] + x)
+    return [____ for i, j in questions]     # i to j, both included
+---tests
+range_sums([5, 3, 8, 6], [(1, 3), (0, 0), (0, 3)]) -> [17, 5, 22]
+range_sums([1], [(0, 0)]) -> [1]
+---answer
+pre[j + 1] - pre[i]
+---why
+`pre[j + 1]` holds everything up to and including `j`. `pre[i]` holds everything before `i`.
+
+## fill | Continue or start again
+def best_sum(nums):
+    cur = best = nums[0]
+    for x in nums[1:]:
+        cur = ____
+        best = max(best, cur)
+    return best
+---tests
+best_sum([-2, 1, -3, 4, -1, 2, 1, -5, 4]) -> 6
+best_sum([-3, -1, -2]) -> -1
+---answer
+max(x, cur + x)
+---why
+Either this number starts a new subarray, or it continues the best one that ended before it.
+
+## fill | Reverse a part of the list
+def reverse_part(nums, l, r):
+    while l < r:
+        ____
+        l += 1
+        r -= 1
+---tests
+inplace(reverse_part, [1, 2, 3, 4], 0, 3) -> [4, 3, 2, 1]
+inplace(reverse_part, [1, 2, 3, 4, 5], 1, 3) -> [1, 4, 3, 2, 5]
+---answer
+nums[l], nums[r] = nums[r], nums[l]
+---why
+Python swaps two places in one line, without a temporary variable.
+
+## fill | Is the neighbour inside the grid?
+def count_neighbours(m, r, c):
+    n = 0
+    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+        nr, nc = r + dr, c + dc
+        if ____:
+            n += m[nr][nc]
+    return n
+---tests
+count_neighbours([[1, 2], [3, 4]], 0, 0) -> 5
+count_neighbours([[1, 2, 3], [4, 5, 6], [7, 8, 9]], 1, 1) -> 20
+count_neighbours([[7]], 0, 0) -> 0
+---answer
+0 <= nr < len(m) and 0 <= nc < len(m[0])
+---why
+Check both sides. Python accepts `m[-1]` as the last row, so a missing `0 <=` gives a wrong answer and no error.
+
+## fill | Chunks with overlap
+def starts(n, size, overlap):
+    """Start positions of the chunks."""
+    return list(range(0, n, ____))
+---tests
+starts(10, 4, 1) -> [0, 3, 6, 9]
+starts(6, 2, 0) -> [0, 2, 4]
+---answer
+size - overlap
+---why
+Each chunk repeats `overlap` tokens, so the start moves by the rest. If both are equal, the step is 0 and `range` raises an error.
+
+## cost | A search inside a loop
+def common(a, b):
+    out = []
+    for x in a:          # n items
+        if x in b:       # b is a list with n items
+            out.append(x)
+    return out
+---options
+O(n) ; O(n log n) ; O(n²) ; O(2ⁿ)
+---answer
+O(n²)
+---why
+`x in b` reads the list, up to n items. This happens n times: n × n. With `b = set(b)` before the loop it becomes O(n).
+
+## cost | A while inside a for
+def shortest(nums, target):
+    left = total = 0
+    best = len(nums) + 1
+    for right, x in enumerate(nums):
+        total += x
+        while total >= target:
+            best = min(best, right - left + 1)
+            total -= nums[left]
+            left += 1
+    return best
+---options
+O(log n) ; O(n) ; O(n log n) ; O(n²)
+---answer
+O(n)
+---why
+Count the inner loop over the whole run. `left` only moves forward, at most n times in total. So the work is n + n = 2n.
+
+## cost | Take from the front
+def drain(queue):
+    out = []
+    while queue:
+        out.append(queue.pop(0))
+    return out
+---options
+O(1) ; O(n) ; O(n log n) ; O(n²)
+---answer
+O(n²)
+---why
+`pop(0)` moves all other items: n − 1, then n − 2, and so on. The sum is n(n − 1) / 2. A `deque` with `popleft()` makes it O(n).
+
+## cost | Half of it each time
+def steps(n):
+    count = 0
+    while n > 1:
+        n //= 2
+        count += 1
+    return count
+---options
+O(1) ; O(log n) ; O(n) ; O(n log n)
+---answer
+O(log n)
+---why
+How often can you halve 1,000,000 until 1 is left? About 20 times. That number is log₂ n. Binary search works like this.
+
+## cost | Sort, then one pass
+def closest(nums):
+    s = sorted(nums)
+    best = float('inf')
+    for a, b in zip(s, s[1:]):
+        best = min(best, b - a)
+    return best
+---options
+O(n) ; O(n log n) ; O(n²) ; O(n² log n)
+---answer
+O(n log n)
+---why
+Sorting is O(n log n), the pass is O(n). Steps after each other are added, and the larger one stays.
+
+## cost | Half of the pairs
+def pairs(nums):
+    count = 0
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            count += nums[i] == nums[j]
+    return count
+---options
+O(n) ; O(n log n) ; O(n²) ; O(n³)
+---answer
+O(n²)
+---why
+The inner loop gets shorter, but the total is n(n − 1) / 2. That is half of n², and constants are dropped.
+
+## cost | A hidden sum
+def averages(nums):
+    out = []
+    for i in range(1, len(nums) + 1):
+        out.append(sum(nums[:i]) / i)
+    return out
+---options
+O(n) ; O(n log n) ; O(n²) ; O(n³)
+---answer
+O(n²)
+---why
+`nums[:i]` copies i numbers and `sum` reads them: 1 + 2 + ... + n. Keep a running total and it becomes O(n).
+
+## cost | Two different lists
+def missing(a, b):
+    known = set(b)                       # m items
+    return [x for x in a if x not in known]   # n items
+---options
+O(n + m) ; O(n × m) ; O(n log m) ; O(n²)
+---answer
+O(n + m)
+---why
+Building the set reads b once, m steps. Then each of n items needs one O(1) lookup. Use two letters, because the lists can have different lengths.
+
+## cost | Extra space of a slice
+def total(nums):
+    # How much EXTRA SPACE does this use?
+    s = 0
+    for x in nums[1:]:
+        s += x
+    return s
+---options
+O(1) ; O(log n) ; O(n) ; O(n²)
+---answer
+O(n)
+---why
+`nums[1:]` is a copy with n − 1 items. A loop over `range(1, len(nums))` needs only O(1).
+
+## cost | Pairs of rows in NumPy
+import numpy as np
+
+def distances(a, b):
+    # a is (N, D), b is (M, D). How much EXTRA SPACE does diff use?
+    diff = a[:, None, :] - b
+    return np.sqrt((diff ** 2).sum(axis=-1))
+---options
+O(D) ; O(N + M) ; O(N × M) ; O(N × M × D)
+---answer
+O(N × M × D)
+---why
+`diff` has the shape (N, M, D). For 10,000 × 1,000 × 768 numbers that is about 61 GB. The formula a² + b² − 2ab needs only N × M.
+
+## predict | bisect on duplicates
+from bisect import bisect_left, bisect_right
+a = [10, 20, 20, 30]
+print(bisect_left(a, 20), bisect_right(a, 20), bisect_left(a, 25))
+---why
+`bisect_left` gives the first place where 20 fits, `bisect_right` the place after the last 20. For a missing value both give the place where it would go.
+
+## predict | A stable sort
+people = [("Ravi", 30), ("Asha", 25), ("Meera", 30)]
+print([n for n, age in sorted(people, key=lambda p: p[1])])
+---why
+Ravi and Meera are equal for the sort, so they keep their original order. That is what stable means.
+
+## predict | Recursion before and after the call
+def f(n):
+    if n == 0:
+        return
+    print(n, end=" ")
+    f(n - 1)
+    print(n, end=" ")
+
+f(3)
+---why
+The first `print` runs on the way down: 3 2 1. The second runs when the calls return, in the opposite order: 1 2 3.
+
+## bug | Binary search that never ends
+def search(nums, target):
+    lo, hi, rounds = 0, len(nums) - 1, 0
+    while lo <= hi:
+        rounds += 1
+        assert rounds < 100, "the loop does not end"
+        mid = (lo + hi) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[mid] < target:
+            lo = mid
+        else:
+            hi = mid
+    return -1
+---tests
+search([1, 3, 5, 8], 5) -> 2
+search([1, 3, 5, 8], 8) -> 3
+search([1, 3, 5, 8], 4) -> -1
+---fix
+def search(nums, target):
+    lo, hi, rounds = 0, len(nums) - 1, 0
+    while lo <= hi:
+        rounds += 1
+        assert rounds < 100, "the loop does not end"
+        mid = (lo + hi) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+---why
+With two numbers left, `mid` equals `lo`, so `lo = mid` changes nothing. You have already checked `mid`, so leave it out: `mid + 1` and `mid - 1`.
+
+## bug | Keep the most intervals
+def keep_most(intervals):
+    kept, last_end = 0, float('-inf')
+    for start, end in sorted(intervals):
+        if start >= last_end:
+            kept += 1
+            last_end = end
+    return kept
+---tests
+keep_most([[1, 2], [2, 3]]) -> 2
+keep_most([[1, 100], [2, 3], [4, 5]]) -> 2
+keep_most([]) -> 0
+---fix
+def keep_most(intervals):
+    kept, last_end = 0, float('-inf')
+    for start, end in sorted(intervals, key=lambda x: x[1]):
+        if start >= last_end:
+            kept += 1
+            last_end = end
+    return kept
+---why
+Sorted by start, the long interval comes first and blocks the others. Sort by the end.
+
+## bug | A recursion without a floor
+def total(nums):
+    return nums[0] + total(nums[1:])
+---tests
+total([1, 2, 3]) -> 6
+total([]) -> 0
+---fix
+def total(nums):
+    if not nums:
+        return 0
+    return nums[0] + total(nums[1:])
+---why
+Every recursion needs a base case, an input that is answered without another call. Here it is the empty list.
+
+## fill | First position that is large enough
+def first_at_least(nums, x):
+    lo, hi = 0, len(nums)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if nums[mid] >= x:
+            ____
+        else:
+            lo = mid + 1
+    return lo
+---tests
+first_at_least([1, 3, 3, 5], 3) -> 1
+first_at_least([1, 3, 3, 5], 6) -> 4
+first_at_least([], 1) -> 0
+---answer
+hi = mid
+---why
+`mid` is large enough, so it may be the answer. Keep it in the range. `hi = mid - 1` could throw the answer away.
+
+## fill | Do two intervals overlap?
+def overlap(a, b):
+    """Touching counts as overlap."""
+    return ____
+---tests
+overlap([1, 3], [2, 6]) -> True
+overlap([1, 4], [4, 5]) -> True
+overlap([1, 2], [3, 4]) -> False
+overlap([3, 4], [1, 2]) -> False
+overlap([1, 10], [2, 3]) -> True
+---answer
+a[0] <= b[1] and b[0] <= a[1]
+---why
+Each one must start before the other ends. This single line covers all cases, also one inside the other.
+
+## cost | Recursion with two calls
+def f(n):
+    if n <= 1:
+        return 1
+    return f(n - 1) + f(n - 1)
+---options
+O(n) ; O(n log n) ; O(n²) ; O(2ⁿ)
+---answer
+O(2ⁿ)
+---why
+Each call makes two new ones: 1, 2, 4, 8, and so on, for n levels. With `2 * f(n - 1)` it would be O(n).
+
+## cost | Split in half, then join
+def sort(nums):
+    if len(nums) <= 1:
+        return nums
+    mid = len(nums) // 2
+    return merge(sort(nums[:mid]), sort(nums[mid:]))   # merge is O(n)
+---options
+O(n) ; O(n log n) ; O(n²) ; O(2ⁿ)
+---answer
+O(n log n)
+---why
+Halving gives log n levels, and each level joins n numbers in total. n × log n.

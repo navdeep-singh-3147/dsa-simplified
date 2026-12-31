@@ -1,0 +1,167 @@
+<header class="ph"><div class="eb">AI and ML coding</div><h1>NumPy arrays</h1><p class="lead">ML coding rounds ask you to compute something over whole arrays without Python loops. Think in shapes, and the code becomes short.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Why not a normal list?</h2>
+<p>A Python list stores addresses of separate objects. A NumPy array stores the raw numbers next to each other, all of one type, and runs its loops in compiled code.</p>
+<div class="io"><pre data-lang="python" data-file="The same dot product, measured"><code>import numpy as np, timeit
+n = 1_000_000
+a, b = np.random.rand(n), np.random.rand(n)
+la, lb = a.tolist(), b.tolist()
+slow = min(timeit.repeat(lambda: sum(x * y for x, y in zip(la, lb)), number=1, repeat=3)) * 1000
+fast = min(timeit.repeat(lambda: a @ b, number=10, repeat=3)) * 100
+print(f"Python loop {slow:.1f} ms    NumPy {fast:.2f} ms")</code></pre><pre data-lang="out" data-file="Output"><code>Python loop 27.6 ms    NumPy 0.57 ms</code></pre></div>
+<p>The exact times depend on the machine, but the gap is always large. <strong><button type="button" class="tm" data-n="Vectorised" data-x="One NumPy operation works on the whole array at once, in fast compiled code, in place of a Python loop.">Vectorised</button></strong> code replaces the loop by one array operation.</p>
+<h2>Shapes come first</h2>
+<p>The <strong>shape</strong> says how many items each direction has. Write it as a comment on every line. This one habit prevents most NumPy bugs.</p>
+<div class="io"><pre data-lang="python" data-file="Shape, axis, dtype"><code>import numpy as np
+x = np.array([[1., 2., 3.],
+              [4., 5., 6.]])        # (2, 3): 2 rows, 3 columns
+print(x.shape, x.dtype)
+print(x.sum(axis=0))                # (3,)  one sum per column
+print(x.sum(axis=1))                # (2,)  one sum per row
+print(x.sum(axis=1, keepdims=True).shape)</code></pre><pre data-lang="out" data-file="Output"><code>(2, 3) float64
+[5. 7. 9.]
+[ 6. 15.]
+(2, 1)</code></pre></div>
+<div class="trick" ><h4>Trick: The axis you name is the one that disappears</h4><p><code>(2, 3)</code> summed over <code>axis=0</code> gives <code>(3,)</code>. Over <code>axis=1</code> it gives <code>(2,)</code>. So for "one value per row", name the column axis: <code>axis=1</code>.</p></div>
+<h2>Broadcasting</h2>
+<p>NumPy can combine arrays with different shapes. It compares the shapes <strong>from the right</strong>. Two sizes fit if they are equal or if one of them is 1. Missing sizes count as 1.</p>
+<pre data-lang="text" data-file="Do these shapes fit?"><code>(4, 3)  and     (3,)      -&gt;  (4, 3)      yes: 3 = 3
+(4, 3)  and  (4, 1)       -&gt;  (4, 3)      yes: 1 is stretched
+(4, 3)  and     (4,)      -&gt;  error       3 and 4 differ
+(4, 1, 3) and (5, 3)      -&gt;  (4, 5, 3)   yes: every pair of rows</code></pre>
+<p><strong>Example.</strong> Bring each row to the length 1, as you do with <button type="button" class="tm" data-n="Embedding" data-x="A list of numbers that stands for the meaning of a text or an image. Similar meanings get similar numbers.">embeddings</button>:</p>
+<div class="io"><pre data-lang="python" data-file="The bug and the fix"><code>import numpy as np
+x = np.array([[3., 4.], [6., 8.], [0., 5.]])     # (3, 2)
+length = np.linalg.norm(x, axis=1)               # (3,)
+try:
+    x / length                                   # (3, 2) and (3,)
+except ValueError as e:
+    print("error:", e)
+length = np.linalg.norm(x, axis=1, keepdims=True)   # (3, 1)
+print(x / length)</code></pre><pre data-lang="out" data-file="Output"><code>error: operands could not be broadcast together with shapes (3,2) (3,) 
+[[0.6 0.8]
+ [0.6 0.8]
+ [0.  1. ]]</code></pre></div>
+<div class="trick" ><h4>Trick: keepdims=True keeps the shape usable</h4><p>After <code>sum</code>, <code>max</code> or <code>norm</code> along an axis, <code>keepdims=True</code> leaves a 1 in its place, so the result fits the original again. It is worst when the array is square: then the wrong version gives no error, only wrong numbers.</p></div>
+<h2>Build a new axis with None</h2>
+<p><code>a[:, None]</code> adds a direction of size 1. It is the standard way to compare <strong>everything with everything</strong>:</p>
+<div class="io"><pre data-lang="python" data-file="All differences between two lists"><code>import numpy as np
+a = np.array([10, 20, 30])          # (3,)
+b = np.array([1, 2])                # (2,)
+print(a[:, None] - b)               # (3, 1) - (2,) -&gt; (3, 2)</code></pre><pre data-lang="out" data-file="Output"><code>[[ 9  8]
+ [19 18]
+ [29 28]]</code></pre></div>
+<h2>Select with a condition</h2>
+<div class="io"><pre data-lang="python" data-file="Masks, where, argsort"><code>import numpy as np
+s = np.array([0.2, 0.9, 0.5, 0.7])
+print(s[s &gt; 0.4])                   # values that pass
+print((s &gt; 0.4).sum(), (s &gt; 0.4).mean())   # how many, and which share
+print(np.where(s &gt; 0.4, 1, 0))      # choose per element
+print(np.argsort(-s)[:2])           # indexes of the 2 best
+s[(s &gt; 0.4) &amp; (s &lt; 0.8)] = 0        # &amp; and brackets, not 'and'
+print(s)</code></pre><pre data-lang="out" data-file="Output"><code>[0.9 0.5 0.7]
+3 0.75
+[0 1 1 1]
+[1 3]
+[0.2 0.9 0.  0. ]</code></pre></div>
+<div class="trick" ><h4>Trick: Use &amp; with brackets, not "and"</h4><p><code>a &gt; 0 and a &lt; 5</code> raises "The truth value of an array ... is ambiguous". Write <code>(a &gt; 0) &amp; (a &lt; 5)</code>. The brackets are needed.</p></div>
+<h2>View or copy?</h2>
+<div class="io"><pre data-lang="python" data-file="A slice shares its memory"><code>import numpy as np
+a = np.arange(5)
+v = a[1:4]             # a slice is a view
+v[0] = 99              # so this changes a
+c = a[[1, 2, 3]]       # an index list makes a copy
+c[0] = -1              # so this does not
+print(a)</code></pre><pre data-lang="out" data-file="Output"><code>[ 0 99  2  3  4]</code></pre></div>
+<p>This is the opposite of Python lists, where a slice is a copy. If you will change the slice, use <code>.copy()</code>.</p>
+<h2>Worked example 1: the k most similar documents</h2>
+<p><strong>Task.</strong> One query vector and N document vectors. Return the k best by <strong><button type="button" class="tm" data-n="Cosine similarity" data-x="How closely two vectors point in the same direction. 1 is the same direction, 0 is unrelated.">cosine similarity</button></strong>, best first.</p>
+<ol class="walk">
+<li><strong>Shapes.</strong> <code>query</code> is (D,), <code>docs</code> is (N, D). The scores must be (N,).</li>
+<li><strong>Dot products.</strong> <code>docs @ query</code> gives (N,): one per document.</li>
+<li><strong>Lengths.</strong> Divide by the length of each document and of the query.</li>
+<li><strong>Order.</strong> <code>argsort</code> sorts from small to large, so sort the negative scores.</li>
+</ol>
+<div class="io"><pre data-lang="python" data-file="Top-k in five lines"><code>import numpy as np
+
+def top_k_docs(query, docs, k):
+    lengths = np.linalg.norm(docs, axis=1) * np.linalg.norm(query)   # (N,)
+    scores = docs @ query / np.maximum(lengths, 1e-12)               # (N,)
+    return np.argsort(-scores, kind="stable")[:k]
+
+query = np.array([1.0, 0.0])
+docs = np.array([[0.0, 1.0],        # a different direction
+                 [2.0, 0.0],        # the same direction, longer
+                 [1.0, 1.0]])       # half way
+print(top_k_docs(query, docs, 2))</code></pre><pre data-lang="out" data-file="Output"><code>[1 2]</code></pre></div>
+<p><strong>Follow-ups to expect:</strong></p>
+<ul>
+<li><strong>A document of only zeroes?</strong> Its length is 0. <code>np.maximum(lengths, 1e-12)</code> avoids the division by zero.</li>
+<li><strong>Many searches on the same documents?</strong> Bring all documents to length 1 once. After that, the dot product is the cosine similarity.</li>
+</ul>
+<p>From plain loops to the version for 10 million documents:</p>
+<div class="lad" data-id="top_k_docs"><script type="application/json">{"id": "top_k_docs", "t": "Top-k documents by cosine similarity", "app": [{"n": "Brute force: Python loops", "t": "O(N·D + N log N)", "s": "O(N)", "i": "<p>Calculate each score with plain loops, then sort.<\/p>", "c": "import numpy as np\n\ndef top_k_docs(query, docs, k):\n    def length(v):\n        return sum(x * x for x in v) ** 0.5\n\n    scores = []\n    for doc in docs:\n        dot = sum(q * d for q, d in zip(query, doc))\n        scores.append(dot / max(length(doc) * length(query), 1e-12))\n    order = sorted(range(len(docs)), key=lambda i: scores[i], reverse=True)\n    return order[:k]\n", "k": ["N documents with D numbers each: N × D multiplications. Sorting: N log N.", "Together O(N·D + N log N). For 1 million documents with 768 numbers, that is 768 million slow Python steps.", "Space: N scores."], "q": "The formula is right. Now without Python loops."}, {"n": "Better: one matrix product", "t": "O(N·D + N log N)", "s": "O(N)", "i": "<p><code>docs @ query<\/code> gives all dot products at once.<\/p>", "c": "import numpy as np\n\ndef top_k_docs(query, docs, k):\n    lengths = np.linalg.norm(docs, axis=1) * np.linalg.norm(query)\n    scores = docs @ query / np.maximum(lengths, 1e-12)   # no division by zero\n    return np.argsort(-scores, kind=\"stable\")[:k].tolist()\n", "k": ["The number of multiplications is the same: O(N·D). But they run in compiled code, often a hundred times faster.", "<code>argsort<\/code>: O(N log N).", "Space: N lengths and N scores, so O(N)."], "q": "With 10 million documents, you sort 10 million scores to keep 10."}, {"n": "Best: do not sort everything", "t": "O(N·D + k log k)", "s": "O(N)", "i": "<p><code>argpartition<\/code> puts the k best in front, in any order. Then sort only those k.<\/p>", "c": "import numpy as np\n\ndef top_k_docs(query, docs, k):\n    lengths = np.linalg.norm(docs, axis=1) * np.linalg.norm(query)\n    scores = docs @ query / np.maximum(lengths, 1e-12)\n    if k < len(scores):\n        best = np.argpartition(-scores, k)[:k]     # the k best, not in order\n    else:\n        best = np.arange(len(scores))\n    return best[np.argsort(-scores[best])].tolist()\n", "k": ["Scores: O(N·D). <code>argpartition<\/code>: O(N) on average. Sorting k items: O(k log k).", "The sort over N is gone. With N = 10 million and k = 10, you sort 10 numbers.", "The matrix product is now the slowest part. That is why large systems use an index that skips most documents."], "q": ""}], "why": "<p>Time O(N·D + N log N). For large N, <code>np.argpartition(-scores, k)[:k]<\/code> finds the k best in O(N), and then you sort only those k.<\/p>"}</script></div>
+<h2>Worked example 2: softmax</h2>
+<p><strong>Task.</strong> Turn scores into probabilities that add up to 1. The formula is <code>exp(x)</code> divided by the sum of all <code>exp(x)</code>.</p>
+<div class="io"><pre data-lang="python" data-file="The simple version breaks"><code>import numpy as np
+np.seterr(all="ignore")
+simple = lambda x: np.exp(x) / np.exp(x).sum(axis=1, keepdims=True)
+
+def softmax(x):                              # (rows, classes)
+    x = x - x.max(axis=1, keepdims=True)     # the largest becomes 0
+    e = np.exp(x)
+    return e / e.sum(axis=1, keepdims=True)
+
+x = np.array([[1000., 1001.]])
+print("simple:", simple(x))
+print("safe:  ", softmax(x).round(4))</code></pre><pre data-lang="out" data-file="Output"><code>simple: [[nan nan]]
+safe:   [[0.2689 0.7311]]</code></pre></div>
+<p><code>exp(1000)</code> is larger than the largest number that fits, so it becomes infinity. Infinity divided by infinity gives <code>nan</code>, "not a number".</p>
+<div class="trick" ><h4>Trick: Subtract the maximum before exp</h4><p>Subtracting the same number from all scores does not change the probabilities, because it cancels at the top and bottom. The largest exponent is then 0, and <code>exp(0) = 1</code> never overflows.</p></div>
+<h2>Worked example 3: all distances</h2>
+<p><strong>Task.</strong> Distances between N points and M centres. This is the inner step of k-means and of nearest neighbours.</p>
+<div class="io"><pre data-lang="python" data-file="From two loops to none"><code>import numpy as np
+a = np.array([[0., 0.], [3., 4.]])              # (N, D) = (2, 2)
+b = np.array([[0., 0.], [0., 4.], [6., 8.]])    # (M, D) = (3, 2)
+
+diff = a[:, None, :] - b                        # (2, 1, 2) - (3, 2) -&gt; (2, 3, 2)
+dist = np.sqrt((diff ** 2).sum(axis=-1))        # (2, 3)
+print(dist)
+print("nearest centre:", dist.argmin(axis=1))   # (2,)</code></pre><pre data-lang="out" data-file="Output"><code>[[ 0.  4. 10.]
+ [ 5.  3.  5.]]
+nearest centre: [0 1]</code></pre></div>
+<p>Compare the versions. The step from "better" to "best" is about memory and not about time:</p>
+<div class="lad" data-id="pairwise_distances"><script type="application/json">{"id": "pairwise_distances", "t": "Distances between all pairs", "app": [{"n": "Brute force: two loops", "t": "O(N·M·D)", "s": "O(N·M)", "i": "<p>Calculate each pair on its own.<\/p>", "c": "import numpy as np\n\ndef pairwise(a, b):\n    out = np.zeros((len(a), len(b)))\n    for i in range(len(a)):\n        for j in range(len(b)):\n            out[i, j] = np.sqrt(((a[i] - b[j]) ** 2).sum())\n    return out\n", "k": ["N × M pairs with D numbers each: O(N·M·D).", "The N × M rounds of the Python loop are the slow part.", "Space: the result, O(N·M)."], "q": "Now without Python loops."}, {"n": "Better: broadcasting", "t": "O(N·M·D)", "s": "O(N·M·D)", "i": "<p>Give <code>a<\/code> an extra axis, so that NumPy subtracts every row from every row.<\/p>", "c": "import numpy as np\n\ndef pairwise(a, b):\n    diff = a[:, None, :] - b            # (N, 1, D) - (M, D) -> (N, M, D)\n    return np.sqrt((diff ** 2).sum(axis=-1))\n", "k": ["The same O(N·M·D) operations, in compiled code.", "Space: <code>diff<\/code> holds N × M × D numbers. For 10,000 × 1,000 × 768 with 8 bytes each, that is about 61 GB."], "q": "Fast, but it runs out of memory. Can you avoid the large array?"}, {"n": "Best: use the formula", "t": "O(N·M·D)", "s": "O(N·M)", "i": "<p>|a − b|² = |a|² + |b|² − 2ab. The product <code>a @ b.T<\/code> gives all pairs with N × M numbers.<\/p>", "c": "import numpy as np\n\ndef pairwise(a, b):\n    a2 = (a ** 2).sum(axis=1)[:, None]        # (N, 1)\n    b2 = (b ** 2).sum(axis=1)                 # (M,)\n    d2 = a2 + b2 - 2 * a @ b.T                # (N, M)\n    return np.sqrt(np.maximum(d2, 0))         # rounding can give -1e-16\n", "k": ["The matrix product: O(N·M·D), and it is the best optimised operation there is.", "Space: only (N, M) arrays, so O(N·M). In the example above that is 80 MB and not 61 GB."], "q": ""}], "why": "<p>The middle array holds N·M·D numbers. For large inputs say: \"I would use <code>a² + b² - 2ab<\/code>, which needs only N·M\", and clip small negative rounding errors to 0 before the root.<\/p>"}</script></div>
+<h2>Common mistakes</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>(3,)</code> where you need <code>(3, 1)</code></td>
+<td><code>x[:, None]</code> or <code>keepdims=True</code></td>
+</tr>
+<tr>
+<td><code>*</code> for a matrix product</td>
+<td><code>@</code>. The star multiplies element by element</td>
+</tr>
+<tr>
+<td>Whole-number array cuts off decimals</td>
+<td><code>np.zeros(3)</code> is float, <code>np.array([0, 0])</code> is int</td>
+</tr>
+<tr>
+<td><code>a == b</code> for decimals</td>
+<td><code>np.allclose(a, b)</code></td>
+</tr>
+<tr>
+<td>Growing with <code>np.append</code> in a loop</td>
+<td>collect in a list, then <code>np.array(list)</code></td>
+</tr>
+</tbody>
+</table>
+<div class="say"><h4>How to talk while you write NumPy</h4><p>"The query is D, the documents are N by D, so this product gives N scores." When you say the shape of each line, the interviewer can follow, and you find your own mistakes.</p></div>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="top_k_docs">Top-k documents by cosine similarity</a> <a class="solve" href="#problems" data-lab="softmax">Softmax that does not overflow</a> <a class="solve" href="#problems" data-lab="pairwise_distances">Distances between all pairs</a></p>

@@ -1,0 +1,137 @@
+<header class="ph"><div class="eb">Arrays · Basics</div><h1>Python tricks for arrays</h1><p class="lead">The small tools that make your code shorter and safer. Each one replaces a loop that people often get wrong.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Loop without index mistakes</h2>
+<div class="io"><pre data-lang="python" data-file="Five ways to walk through a list"><code>prices = [30, 45, 20]
+
+print(list(enumerate(prices)))                  # index and value
+print(list(enumerate(prices, 1)))               # count from 1
+print(list(zip(prices, prices[1:])))            # neighbours
+print(list(range(len(prices) - 1, -1, -1)))     # from the last index to 0
+print(list(reversed(prices)))                   # values, backwards
+
+for i, price in enumerate(prices):              # how you use it
+    print(i, price)</code></pre><pre data-lang="out" data-file="Output"><code>[(0, 30), (1, 45), (2, 20)]
+[(1, 30), (2, 45), (3, 20)]
+[(30, 45), (45, 20)]
+[2, 1, 0]
+[20, 45, 30]
+0 30
+1 45
+2 20</code></pre></div>
+<div class="trick" ><h4>Trick: zip(a, a[1:]) gives all neighbours</h4><p>It never runs past the end. "Is it sorted?" becomes <code>all(x &lt;= y for x, y in zip(a, a[1:]))</code>. The slice is a copy, so it uses O(n) space.</p></div>
+<h2>Slices</h2>
+<div class="io"><pre data-lang="python" data-file="a[start:stop:step], where stop is not included"><code>a = [10, 20, 30, 40, 50]
+print(a[:2], a[2:])      # first 2, everything after them
+print(a[-2:])            # last 2
+print(a[::-1])           # reversed copy
+print(a[1:4])            # indexes 1, 2, 3
+print(a[3:99])           # no error past the end
+a[1:3] = [0]             # replace two items by one
+print(a)</code></pre><pre data-lang="out" data-file="Output"><code>[10, 20] [30, 40, 50]
+[40, 50]
+[50, 40, 30, 20, 10]
+[20, 30, 40]
+[40, 50]
+[10, 0, 40, 50]</code></pre></div>
+<p><code>a[i:j]</code> has exactly <code>j - i</code> items, because <code>stop</code> is not included. That makes window lengths easy.</p>
+<div class="trick" ><h4>Trick: a[-0:] is the whole list</h4><p><code>a[-k:]</code> gives the last <code>k</code> items, but with <code>k = 0</code> it gives everything, because <code>-0</code> is <code>0</code>. Use <code>a[len(a) - k:]</code> when <code>k</code> can be 0.</p></div>
+<h2>Swap and unpack</h2>
+<div class="io"><pre data-lang="python" data-file="No temporary variable needed"><code>a = [1, 2, 3]
+a[0], a[2] = a[2], a[0]
+first, *rest = a
+*start, last = a
+print(a, first, rest, start, last)</code></pre><pre data-lang="out" data-file="Output"><code>[3, 2, 1] 3 [2, 1] [3, 2] 1</code></pre></div>
+<div class="trick" ><h4>Trick: Python works out the right side first, then assigns from left to right</h4><p><code>a, b = b, a + b</code> is safe. But <code>nums[i], nums[nums[i]] = nums[nums[i]], nums[i]</code> is a bug: <code>nums[i]</code> has already changed when Python looks for the second place. Save the index first: <code>j = nums[i]</code>.</p></div>
+<h2>Sort with a key</h2>
+<div class="io"><pre data-lang="python" data-file="Sort by any rule"><code>docs = [("intro", 0.71), ("pricing", 0.93), ("faq", 0.71)]
+print(sorted(docs, key=lambda d: d[1], reverse=True))    # by score, best first
+print(sorted(docs, key=lambda d: (-d[1], d[0])))         # by score, then name
+a = [3, 1, 2]
+order = sorted(range(len(a)), key=lambda i: a[i])        # indexes in sorted order
+print(order)</code></pre><pre data-lang="out" data-file="Output"><code>[('pricing', 0.93), ('intro', 0.71), ('faq', 0.71)]
+[('pricing', 0.93), ('faq', 0.71), ('intro', 0.71)]
+[1, 2, 0]</code></pre></div>
+<ul>
+<li><code>sorted(a)</code> returns a new list. <code>a.sort()</code> changes <code>a</code> and returns <code>None</code>, so <code>a = a.sort()</code> destroys your list.</li>
+<li>A tuple as the key sorts by the first part, then by the second. A minus sign reverses one number.</li>
+<li>The sort is <button type="button" class="tm" data-n="Stable sort" data-x="Items that compare as equal keep their original order.">stable</button>: equal items keep their order.</li>
+</ul>
+<h2>Count and group</h2>
+<div class="io"><pre data-lang="python" data-file="Counter and defaultdict"><code>from collections import Counter, defaultdict
+c = Counter(["cat", "dog", "cat"])
+print(c, c["bird"], c.most_common(1))     # a missing key counts as 0
+
+groups = defaultdict(list)                # a missing key starts as []
+for word in ["ant", "bee", "ape"]:
+    groups[word[0]].append(word)
+print(dict(groups))</code></pre><pre data-lang="out" data-file="Output"><code>Counter({'cat': 2, 'dog': 1}) 0 [('cat', 2)]
+{'a': ['ant', 'ape'], 'b': ['bee']}</code></pre></div>
+<p>Without imports, <code>d[x] = d.get(x, 0) + 1</code> counts just as well.</p>
+<div class="trick" ><h4>Trick: Reading a defaultdict creates the key</h4><p><code>if d[x]:</code> adds <code>x</code> to a <code>defaultdict</code>. Use <code>if x in d:</code> when you only want to check. <code>Counter</code> does not have this problem.</p></div>
+<h2>Running totals, best values and binary search</h2>
+<div class="io"><pre data-lang="python" data-file="accumulate, any, all, bisect"><code>from itertools import accumulate
+from bisect import bisect_left, bisect_right
+a = [3, 1, 4, 1, 5]
+print(list(accumulate(a)))                 # running sum
+print(list(accumulate(a, max)))            # largest so far
+print(any(x &gt; 4 for x in a), all(x &gt; 0 for x in a))
+print(max(range(len(a)), key=a.__getitem__))   # INDEX of the largest
+s = [10, 20, 20, 30]
+print(bisect_left(s, 20), bisect_right(s, 20)) # first place of 20, place after the last 20</code></pre><pre data-lang="out" data-file="Output"><code>[3, 4, 8, 9, 14]
+[3, 3, 4, 4, 5]
+True True
+4
+1 3</code></pre></div>
+<p><code>bisect</code> works only on a sorted list. <code>bisect_right - bisect_left</code> counts how often a value occurs, in O(log n).</p>
+<h2>Start values</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>You look for</th>
+<th>Start with</th>
+<th>Not with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The largest value</td>
+<td><code>float('-inf')</code> or <code>nums[0]</code></td>
+<td><code>0</code>, wrong if all are negative</td>
+</tr>
+<tr>
+<td>The smallest value</td>
+<td><code>float('inf')</code> or <code>nums[0]</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td>A sum</td>
+<td><code>0</code></td>
+<td></td>
+</tr>
+<tr>
+<td>A product</td>
+<td><code>1</code></td>
+<td><code>0</code>, the product stays 0</td>
+</tr>
+</tbody>
+</table>
+<h2>Negative numbers in division</h2>
+<div class="io"><pre data-lang="python" data-file="Rounding and remainder"><code>print(7 // 2, -7 // 2, int(-7 / 2))
+print(-1 % 5)</code></pre><pre data-lang="out" data-file="Output"><code>3 -4 -3
+4</code></pre></div>
+<p><code>//</code> rounds down, so <code>-7 // 2</code> is −4. <code>int()</code> cuts towards zero. The remainder <code>%</code> takes the sign of the right number, so <code>-1 % 5</code> is 4. That is useful for circles:</p>
+<div class="trick" ><h4>Trick: % makes an array circular</h4><p><code>a[(i + 1) % n]</code> goes from the last item back to the first, and <code>a[(i - 1) % n]</code> goes from the first to the last.</p></div>
+<h2>Default values that remember</h2>
+<div class="io"><pre data-lang="python" data-file="The list is created once, not per call"><code>def add(x, items=[]):
+    items.append(x)
+    return items
+print(add(1), add(2))
+
+def add_ok(x, items=None):
+    items = [] if items is None else items
+    items.append(x)
+    return items
+print(add_ok(1), add_ok(2))</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2] [1, 2]
+[1] [2]</code></pre></div>
+<p>Both calls of <code>add</code> return the same list, so you even see <code>[1, 2]</code> twice. Interviewers use this one as a quick question.</p>
+<h2>How much Python is too much?</h2>
+<p>Short code is good if you can explain it. <code>[x for x in a if x &gt; 0]</code> is fine. A line with three nested loops is not. When a library call <strong>is</strong> the question, such as <code>sorted</code> in "write merge sort", ask first: "May I use the built-in sort?"</p>

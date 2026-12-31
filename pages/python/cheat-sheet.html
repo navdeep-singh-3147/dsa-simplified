@@ -1,0 +1,215 @@
+<header class="ph"><div class="eb">Arrays · Revise</div><h1>All tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Patterns in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Pattern</th>
+<th>One line</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#hash-lookup">Hash map</a></td>
+<td>Look up the partner first, store second</td>
+<td>O(n) time, O(n) space</td>
+</tr>
+<tr>
+<td><a href="#two-pointers">Two pointers</a></td>
+<td>Sorted: too small moves left, too large moves right</td>
+<td>O(n), O(1)</td>
+</tr>
+<tr>
+<td><a href="#sliding-window">Sliding window</a></td>
+<td>Grow right, shrink left while the rule says so</td>
+<td>O(n), O(1) or O(k)</td>
+</tr>
+<tr>
+<td><a href="#prefix-sums">Prefix sums</a></td>
+<td>Sum = running total minus an earlier one, start with {0: 1}</td>
+<td>O(n), O(n)</td>
+</tr>
+<tr>
+<td><a href="#kadane">Running best</a></td>
+<td>Continue or start again, start with nums[0]</td>
+<td>O(n), O(1)</td>
+</tr>
+<tr>
+<td><a href="#binary-search">Binary search</a></td>
+<td>Drop the half that cannot hold the answer</td>
+<td>O(log n), O(1)</td>
+</tr>
+<tr>
+<td><a href="#search-answer">Search the answer</a></td>
+<td>Smallest value that is enough: find the first yes</td>
+<td>O(check × log range)</td>
+</tr>
+<tr>
+<td><a href="#intervals">Intervals</a></td>
+<td>Join: sort by start. Keep the most: sort by end</td>
+<td>O(n log n), O(n)</td>
+</tr>
+<tr>
+<td><a href="#sort-first">Sort first</a></td>
+<td>Related items become neighbours</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><a href="#in-place">In place</a></td>
+<td>Read and write pointers, reversals, index as a table</td>
+<td>O(n), O(1)</td>
+</tr>
+<tr>
+<td><a href="#matrix">Matrix</a></td>
+<td>Transpose, four walls, list of directions</td>
+<td>O(rows × columns)</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>Solve a problem in 35 minutes</h3>
+<ul>
+<li><strong>Say the loop rule before you write the loop.</strong> Finish this sentence: "At the start of each round, ...". For example: "At the start of each round, <code>seen</code> holds every number before index <code>i</code>." It tells you what to initialise and in which order to update. This rule is called an <button type="button" class="tm" data-n="Invariant" data-x="A sentence about your variables that is true at the start of every loop round. If you can say it, your loop is usually correct.">invariant</button>. <a href="#how-to-solve">Open</a></li>
+</ul>
+<h3>Big O in simple words</h3>
+<ul>
+<li><strong>The input size gives the answer away.</strong> If n is up to 100,000, an O(n²) solution needs 10 billion steps. So the expected answer is O(n) or O(n log n). That leaves the <button type="button" class="tm" data-n="Hash map" data-x="A dict in Python. It finds a key in about the same short time, however many keys it holds.">hash map</button>, two pointers, the sliding window, prefix sums or sorting. <a href="#complexity">Open</a></li>
+<li><strong>Two letters for two sizes.</strong> With two lists, say O(n + m) or O(n × m). With a grid, O(R × C). With words, name the length too: sorting n words of length L costs O(n log n × L), because each comparison reads up to L letters. <a href="#complexity">Open</a></li>
+</ul>
+<h3>All data structures at a glance</h3>
+<ul>
+<li><strong>Largest first: store the minus.</strong> <code>heapq</code> always gives the smallest. Push <code>-x</code> and turn the sign back when you take it out. For pairs, push <code>(priority, item)</code>. If priorities can be equal and items cannot be compared, add a counter: <code>(priority, n, item)</code>. <a href="#ds-map">Open</a></li>
+</ul>
+<h3>Recursion, step by step</h3>
+<ul>
+<li><strong>Trust the smaller call.</strong> Do not follow every call in your head. Assume that <code>total(nums[1:])</code> returns the right sum, and only check: is my step right, and does the input get smaller? This is how you write recursion in an interview. <a href="#recursion">Open</a></li>
+<li><strong>Same input twice? Add a cache.</strong> Write the plain recursion first. If the same input appears again, put <code>@lru_cache(maxsize=None)</code> above it. Arguments must be hashable, so pass indexes and not lists. <a href="#recursion">Open</a></li>
+<li><strong>Slices in recursion are expensive.</strong> <code>total(nums[1:])</code> copies the rest in every call. The copies all wait on the stack, so time and space become O(n²). Pass an index instead: <code>total(nums, i + 1)</code>. <a href="#recursion">Open</a></li>
+</ul>
+<h3>How Python lists work</h3>
+<ul>
+<li><strong>nums[:] = ... changes the caller's list.</strong> When the question says "<button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button>", <code>nums = ...</code> fails silently, because it only moves your local name. Write <code>nums[:] = ...</code>, or change single items. <a href="#array-basics">Open</a></li>
+</ul>
+<h3>Python tricks for arrays</h3>
+<ul>
+<li><strong>zip(a, a[1:]) gives all neighbours.</strong> It never runs past the end. "Is it sorted?" becomes <code>all(x &lt;= y for x, y in zip(a, a[1:]))</code>. The slice is a copy, so it uses O(n) space. <a href="#array-tricks">Open</a></li>
+<li><strong>a[-0:] is the whole list.</strong> <code>a[-k:]</code> gives the last <code>k</code> items, but with <code>k = 0</code> it gives everything, because <code>-0</code> is <code>0</code>. Use <code>a[len(a) - k:]</code> when <code>k</code> can be 0. <a href="#array-tricks">Open</a></li>
+<li><strong>Python works out the right side first, then assigns from left to right.</strong> <code>a, b = b, a + b</code> is safe. But <code>nums[i], nums[nums[i]] = nums[nums[i]], nums[i]</code> is a bug: <code>nums[i]</code> has already changed when Python looks for the second place. Save the index first: <code>j = nums[i]</code>. <a href="#array-tricks">Open</a></li>
+<li><strong>Reading a defaultdict creates the key.</strong> <code>if d[x]:</code> adds <code>x</code> to a <code>defaultdict</code>. Use <code>if x in d:</code> when you only want to check. <code>Counter</code> does not have this problem. <a href="#array-tricks">Open</a></li>
+<li><strong>% makes an array circular.</strong> <code>a[(i + 1) % n]</code> goes from the last item back to the first, and <code>a[(i - 1) % n]</code> goes from the first to the last. <a href="#array-tricks">Open</a></li>
+</ul>
+<h3>Sorting algorithms</h3>
+<ul>
+<li><strong>Joining appears everywhere.</strong> The merge step also solves Merge Sorted Array, the intersection of two sorted lists, and counting pairs that are in the wrong order. Large files that do not fit into memory are sorted like this too: sort parts, then join them. <a href="#sorting">Open</a></li>
+<li><strong>Say "random pivot".</strong> If you always take the last number, a sorted list gives the worst case: one side is empty each time, O(n²). With a random pivot no fixed input is bad. With many equal numbers, split into three parts: smaller, equal, larger. <a href="#sorting">Open</a></li>
+</ul>
+<h3>Which pattern do I use?</h3>
+<ul>
+<li><strong>"Values from 1 to n" is a strong clue.</strong> If every value fits an index, the array itself can be your table. You need no dict, and the space is O(1). See <a href="#in-place">First Missing Positive</a>. <a href="#pattern-map">Open</a></li>
+</ul>
+<h3>Hash map lookup</h3>
+<ul>
+<li><strong>Look up before you store.</strong> If you store first, an element can match itself. In <code>[3, 2, 4]</code> with target 6, the 3 would find itself, and you return <code>[0, 0]</code>. <a href="#hash-lookup">Open</a></li>
+<li><strong>Only things that cannot change can be keys.</strong> A list as a key raises <code>TypeError: unhashable type: 'list'</code>. Use a tuple: <code>seen[tuple(row)] = i</code>. For a group without order, use <code>tuple(sorted(items))</code> or a <code>frozenset</code>. <a href="#hash-lookup">Open</a></li>
+<li><strong>Design the key first.</strong> Ask: "What is the same for all items of one group?" That is your key. Anagrams share their sorted letters. Points on one line share a slope. Duplicate documents share a hash of their text. <a href="#hash-lookup">Open</a></li>
+</ul>
+<h3>Two pointers</h3>
+<ul>
+<li><strong>l &lt; r or l &lt;= r?</strong> Use <code>l &lt; r</code> when you need two different elements. Use <code>l &lt;= r</code> when a single element in the middle still needs work, as in binary search or Sort Colors. <a href="#two-pointers">Open</a></li>
+<li><strong>Compare with the number before, not after.</strong> Write <code>nums[i] == nums[i - 1]</code> to skip. With <code>nums[i] == nums[i + 1]</code> you skip the <strong>first</strong> of two equal numbers, and lose triples such as <code>[-1, -1, 2]</code>. <a href="#two-pointers">Open</a></li>
+<li><strong>Free space at the end means: work from the end.</strong> The same idea helps whenever writing from the front would destroy data. Examples are merging in place and replacing one item by two. <a href="#two-pointers">Open</a></li>
+</ul>
+<h3>Sliding window</h3>
+<ul>
+<li><strong>Check for negative numbers first.</strong> With a negative number, adding an element can make the sum smaller. Then "too large, so shrink" is no longer true, and the window gives wrong answers. Use <a href="#prefix-sums">prefix sums</a>. <a href="#sliding-window">Open</a></li>
+<li><strong>Longest: record after the loop. Shortest: record inside it.</strong> For the <strong>longest</strong> window, you shrink until the rule holds again, and then record. For the <strong>shortest</strong>, the rule holds while you shrink, so record <strong>before</strong> each removal, inside the <code>while</code>. <a href="#sliding-window">Open</a></li>
+<li><strong>Turn "change k items" into "a window with at most k bad items".</strong> "Flip k zeroes", "replace k letters" and "allow k failures" are all the same problem. You count the bad items in the window, and you change nothing. <a href="#sliding-window">Open</a></li>
+<li><strong>"Exactly k" = "at most k" minus "at most k − 1".</strong> A window can count <button type="button" class="tm" data-n="Subarray" data-x="A piece of the array with no gaps, such as [2, 3] in [1, 2, 3, 4]. [1, 3] is not a subarray, because it skips 2.">subarrays</button> with <strong>at most</strong> k different values: add <code>right - left + 1</code> in each round. It cannot count "exactly k" directly. So compute both and subtract. <a href="#sliding-window">Open</a></li>
+<li><strong>Count by the right end.</strong> Every subarray has exactly one right end. If you count at each <code>right</code> how many good ones end there, you count each subarray once. <a href="#sliding-window">Open</a></li>
+</ul>
+<h3>Prefix sums</h3>
+<ul>
+<li><strong>Put a 0 in front.</strong> With <code>pre[0] = 0</code>, a stretch that starts at index 0 needs no special case. The list <code>pre</code> then has one more item than <code>nums</code>. <a href="#prefix-sums">Open</a></li>
+<li><strong>Never forget {0: 1}.</strong> It stands for "nothing taken yet". Without it, you miss every subarray that starts at index 0. Try the third input above: <code>[3]</code> with k = 3 would give 0. <a href="#prefix-sums">Open</a></li>
+<li><strong>Many range updates: mark the two ends, then add up once.</strong> <code>change[start] += v</code> and <code>change[end + 1] -= v</code> if <code>end</code> is included, or <code>change[end] -= v</code> if it is not. Mixing these two up is the most common mistake here. <a href="#prefix-sums">Open</a></li>
+<li><strong>Give each element a value of your own.</strong> "More A than B", "as many X as Y", "at least half": let one side count +1 and the other −1. Then it is a question about running totals. <a href="#prefix-sums">Open</a></li>
+</ul>
+<h3>Running best (Kadane)</h3>
+<ul>
+<li><strong>Start with nums[0], not with 0.</strong> With <code>best = 0</code>, the list <code>[-3, -1, -2]</code> returns 0. But no subarray has the sum 0. The right answer is −1. "What if all numbers are negative?" is the test that interviewers try first. <a href="#kadane">Open</a></li>
+<li><strong>Update the answer before you update the past.</strong> First use <code>low</code> for today's sale, then add today's price to <code>low</code>. It is the same order as "look up first, store second" in the hash map. <a href="#kadane">Open</a></li>
+<li><strong>"Ends here" makes the choice small.</strong> "Best subarray" has n² candidates. "Best subarray that ends at i" has only two: start new, or continue. Fixing the end is the first thing to try when you do not see a rule. <a href="#kadane">Open</a></li>
+</ul>
+<h3>Sort first</h3>
+<ul>
+<li><strong>If your solution is O(n²), sorting is almost free.</strong> O(n²) is much larger than O(n log n). So a sort before an O(n²) algorithm such as 3Sum does not change the total. <a href="#sort-first">Open</a></li>
+<li><strong>Take the maximum of the two ends.</strong> A long interval can contain the next one. With <code>[1, 10]</code> and <code>[2, 3]</code>, writing <code>out[-1][1] = end</code> would cut the end from 10 down to 3. <a href="#sort-first">Open</a></li>
+<li><strong>Ties in time: let the end come first.</strong> The tuple <code>(10, -1)</code> sorts before <code>(10, 1)</code>. So a room that becomes free at 10 can be used at 10. If they say that touching meetings conflict, sort starts first. <a href="#sort-first">Open</a></li>
+</ul>
+<h3>Intervals</h3>
+<ul>
+<li><strong>Think of the opposite.</strong> Two intervals do <strong>not</strong> overlap when one ends before the other starts: <code>a[1] &lt; b[0] or b[1] &lt; a[0]</code>. Turn this around and you get the line above. If touching does not count, use <code>&lt;</code> in place of <code>&lt;=</code>. <a href="#intervals">Open</a></li>
+<li><strong>Say why the greedy choice is safe.</strong> "Take any best solution. Swap its first interval for the one that ends first. It ends no later, so nothing new overlaps. So there is always a best solution that starts with my choice." This is called an exchange argument. Interviewers ask for it. <a href="#intervals">Open</a></li>
+</ul>
+<h3>In-place tricks</h3>
+<ul>
+<li><strong>The write pointer never passes the read pointer.</strong> So you only overwrite places that you have already read. This is why reading and writing the same list is safe here. <a href="#in-place">Open</a></li>
+<li><strong>k %= n comes first.</strong> <code>k</code> can be larger than the list. Without this line you get an index error or a wrong result. With an empty list, <code>% 0</code> fails, so return early if the list can be empty. <a href="#in-place">Open</a></li>
+<li><strong>The sign can store one yes or no.</strong> If all numbers are positive, the minus sign is a free place for a mark. Always read with <code>abs()</code>. <a href="#in-place">Open</a></li>
+<li><strong>Swapping never loses anything.</strong> If you only swap, the list always holds the same items. So start with swaps when you are unsure. Overwriting is faster to write, but you need one of the rules above. <a href="#in-place">Open</a></li>
+</ul>
+<h3>Matrix problems</h3>
+<ul>
+<li><strong>Use r and c, never i and j.</strong> <code>m[r][c]</code> reads as "row, column". With <code>i</code> and <code>j</code> people swap the two and cannot find the bug. <a href="#matrix">Open</a></li>
+<li><strong>zip(*m) turns rows into columns.</strong> <code>*m</code> passes each row as its own argument, and <code>zip</code> takes one item from each. The result holds tuples, so use <code>list(c)</code> if you need lists. <a href="#matrix">Open</a></li>
+<li><strong>Start the inner loop at r + 1.</strong> If <code>c</code> starts at 0, each pair is swapped twice, and the grid ends as it began. With <code>r + 1</code> you visit only the cells above the diagonal. <a href="#matrix">Open</a></li>
+<li><strong>Check the walls again before the way back.</strong> After the top row and the right column, the middle may be a single row or column. Without the two <code>if</code> lines you read it twice. Always test a 1 × 3 and a 3 × 1 grid. <a href="#matrix">Open</a></li>
+<li><strong>Python does not warn about m[-1].</strong> In many languages index −1 is an error. In Python it is the last row, so a missing check gives a wrong answer and no message. Always write <code>0 &lt;= nr &lt; rows</code>. <a href="#matrix">Open</a></li>
+<li><strong>Start where one step up and one step down are different.</strong> In the top left corner, both directions get larger, so a comparison tells you nothing. In the top right (or bottom left), one gets smaller and one larger. It is two pointers on a grid. <a href="#matrix">Open</a></li>
+<li><strong>max(0, w) and max(0, h) separately.</strong> Two boxes that are apart in both directions have a negative <code>w</code> and a negative <code>h</code>. Their product is positive, so without the two <code>max</code> calls you report a false overlap. <a href="#matrix">Open</a></li>
+</ul>
+<h3>The idea and two templates</h3>
+<ul>
+<li><strong>One pair of rules, never mixed.</strong> Template 1 is <code>lo &lt;= hi</code> with <code>mid + 1</code> and <code>mid - 1</code>. Template 2 is <code>lo &lt; hi</code> with <code>mid + 1</code> and <code>hi = mid</code>. Most endless loops come from mixing the two. <a href="#binary-search">Open</a></li>
+<li><strong>Python has this built in.</strong> <code>bisect_left(a, x)</code> is exactly <code>first_at_least</code>. <code>bisect_right(a, x)</code> gives the place after the last <code>x</code>. So <code>bisect_right - bisect_left</code> counts how often <code>x</code> occurs, in O(log n). Since Python 3.10 both also accept <code>key=</code>. <a href="#binary-search">Open</a></li>
+</ul>
+<h3>Rotated lists and peaks</h3>
+<ul>
+<li><strong>Compare with the right end.</strong> For the minimum, <code>nums[mid] &gt; nums[hi]</code> gives a clear answer in every case. The left end does not: in <code>[1, 2, 3]</code> and in <code>[2, 3, 1]</code> the middle is larger than the left end, but the minimum is on different sides. <a href="#search-rotated">Open</a></li>
+</ul>
+<h3>Search the answer</h3>
+<ul>
+<li><strong>"Smallest that is enough" or "largest that is allowed".</strong> These words mean: search the answer. Write a function that checks one candidate, then find the border. The check is often a simple O(n) loop. <a href="#search-answer">Open</a></li>
+<li><strong>Searching the LAST yes: round up.</strong> When the code says <code>lo = mid</code>, use <code>mid = (lo + hi + 1) // 2</code>. With normal rounding and two values left, <code>mid</code> equals <code>lo</code>, and the loop never ends. <a href="#search-answer">Open</a></li>
+</ul>
+<h3>NumPy arrays</h3>
+<ul>
+<li><strong>The axis you name is the one that disappears.</strong> <code>(2, 3)</code> summed over <code>axis=0</code> gives <code>(3,)</code>. Over <code>axis=1</code> it gives <code>(2,)</code>. So for "one value per row", name the column axis: <code>axis=1</code>. <a href="#numpy">Open</a></li>
+<li><strong>keepdims=True keeps the shape usable.</strong> After <code>sum</code>, <code>max</code> or <code>norm</code> along an axis, <code>keepdims=True</code> leaves a 1 in its place, so the result fits the original again. It is worst when the array is square: then the wrong version gives no error, only wrong numbers. <a href="#numpy">Open</a></li>
+<li><strong>Use &amp; with brackets, not "and".</strong> <code>a &gt; 0 and a &lt; 5</code> raises "The truth value of an array ... is ambiguous". Write <code>(a &gt; 0) &amp; (a &lt; 5)</code>. The brackets are needed. <a href="#numpy">Open</a></li>
+<li><strong>Subtract the maximum before exp.</strong> Subtracting the same number from all scores does not change the probabilities, because it cancels at the top and bottom. The largest exponent is then 0, and <code>exp(0) = 1</code> never overflows. <a href="#numpy">Open</a></li>
+</ul>
+<h3>Build small AI tools</h3>
+<ul>
+<li><strong>range(0, n, step) with a slice makes blocks.</strong> A slice past the end gives a shorter list and no error, so the last block needs no special case. You will use this line for batches, pages and chunks. <a href="#practical">Open</a></li>
+<li><strong>After the loop, save what is left.</strong> Every "collect until full" loop has this trap: the last group is never closed inside the loop. Look at the end of the loop first when a result misses its last item. <a href="#practical">Open</a></li>
+<li><strong>list(dict.fromkeys(a)) removes duplicates and keeps the order.</strong> <code>list(set(a))</code> may change the order. A dict keeps the order in which keys were added. <a href="#practical">Open</a></li>
+</ul>
+<h2>Code to write without thinking</h2>
+<pre data-lang="python" data-file="Eight lines that save time"><code>for i, x in enumerate(nums): ...              # index and value
+for a, b in zip(nums, nums[1:]): ...          # neighbours
+count[x] = count.get(x, 0) + 1                # count without imports
+nums[l], nums[r] = nums[r], nums[l]           # swap
+length = right - left + 1                     # both ends included
+grid = [[0] * cols for _ in range(rows)]      # a safe grid
+best = float('-inf')                          # start value for a maximum
+i = (i + 1) % n                               # go around a circle</code></pre>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Is the empty list handled?</li>
+<li>Does a list with one element work?</li>
+<li>Do all branches move a pointer?</li>
+<li>Is the length <code>right - left + 1</code>?</li>
+<li>Did you change the caller's list by accident?</li>
+<li>Did you say time <strong>and</strong> space, with the reason?</li>
+</ol>

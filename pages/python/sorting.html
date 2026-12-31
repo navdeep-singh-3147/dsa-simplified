@@ -1,0 +1,167 @@
+<header class="ph"><div class="eb">Arrays · Basics</div><h1>Sorting algorithms</h1><p class="lead">You will use Python&#x27;s sort in real work. But interviewers ask how sorting works, and its ideas, splitting, joining and choosing a pivot, solve many other problems.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>What you have to know</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Average time</th>
+<th>Worst time</th>
+<th>Extra space</th>
+<th>Stable</th>
+<th>Remember it as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Insertion sort</strong></td>
+<td>O(n²)</td>
+<td>O(n²)</td>
+<td>O(1)</td>
+<td>yes</td>
+<td>Sorting playing cards in your hand</td>
+</tr>
+<tr>
+<td><strong>Merge sort</strong></td>
+<td>O(n log n)</td>
+<td>O(n log n)</td>
+<td>O(n)</td>
+<td>yes</td>
+<td>Split, sort both halves, join</td>
+</tr>
+<tr>
+<td><strong>Quicksort</strong></td>
+<td>O(n log n)</td>
+<td>O(n²)</td>
+<td>O(log n)</td>
+<td>no</td>
+<td>Smaller left, larger right</td>
+</tr>
+<tr>
+<td><strong>Heap sort</strong></td>
+<td>O(n log n)</td>
+<td>O(n log n)</td>
+<td>O(1)</td>
+<td>no</td>
+<td>Take the largest again and again</td>
+</tr>
+<tr>
+<td><strong>Counting sort</strong></td>
+<td>O(n + r)</td>
+<td>O(n + r)</td>
+<td>O(r)</td>
+<td>can be</td>
+<td>Count each value, r is the range</td>
+</tr>
+<tr>
+<td><strong>Python's sort</strong></td>
+<td>O(n log n)</td>
+<td>O(n log n)</td>
+<td>O(n)</td>
+<td>yes</td>
+<td>Finds sorted parts and joins them</td>
+</tr>
+</tbody>
+</table>
+<p><strong><button type="button" class="tm" data-n="Stable sort" data-x="Items that compare as equal keep their original order.">Stable</button></strong> means that equal items keep their order. It matters when you sort twice, for example by name and then by score.</p>
+<h2>Insertion sort: small or nearly sorted lists</h2>
+<p>Take the next number and move it left until it fits.</p>
+<div class="w tr"><header>Insertion Sort<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Insertion Sort","file":"insertion_sort.py","code":"def insertion_sort(nums):\n    for i in range(1, len(nums)):\n        x, j = nums[i], i - 1\n        while j >= 0 and nums[j] > x:\n            nums[j + 1] = nums[j]\n            j -= 1\n        nums[j + 1] = x\n    return nums","runs":[{"steps":[{"l":3,"n":"Take 2 out. Everything before index 1 is sorted.","v":[["nums",{"a":["5","2","4","1"]}],["i",{"x":"1"}],["x",{"x":"2"}],["j",{"x":"0"}]],"p":{"nums":[["i",1],["hole",1]]}},{"l":4,"n":"5 is larger than 2. Move it one place right.","v":[["nums",{"a":["5","2","4","1"]}],["i",{"x":"1"}],["x",{"x":"2"}],["j",{"x":"0"}]],"p":{"nums":[["i",1],["hole",1]]}},{"l":4,"n":"2 has found its place at index 0.","v":[["nums",{"a":["5","5","4","1"]}],["i",{"x":"1"}],["x",{"x":"2"}],["j",{"x":"-1"}]],"p":{"nums":[["i",1],["hole",0]]}},{"l":7,"n":"Put 2 at index 0: [2, 5, 4, 1]","v":[["nums",{"a":["2","5","4","1"]}],["i",{"x":"1"}],["x",{"x":"2"}],["j",{"x":"-1"}]],"p":{"nums":[["i",1],["hole",0]]}},{"l":3,"n":"Take 4 out. Everything before index 2 is sorted.","v":[["nums",{"a":["2","5","4","1"]}],["i",{"x":"2"}],["x",{"x":"4"}],["j",{"x":"1"}]],"p":{"nums":[["i",2],["hole",2]]}},{"l":4,"n":"5 is larger than 4. Move it one place right.","v":[["nums",{"a":["2","5","4","1"]}],["i",{"x":"2"}],["x",{"x":"4"}],["j",{"x":"1"}]],"p":{"nums":[["i",2],["hole",2]]}},{"l":4,"n":"4 has found its place at index 1.","v":[["nums",{"a":["2","5","5","1"]}],["i",{"x":"2"}],["x",{"x":"4"}],["j",{"x":"0"}]],"p":{"nums":[["i",2],["hole",1]]}},{"l":7,"n":"Put 4 at index 1: [2, 4, 5, 1]","v":[["nums",{"a":["2","4","5","1"]}],["i",{"x":"2"}],["x",{"x":"4"}],["j",{"x":"0"}]],"p":{"nums":[["i",2],["hole",1]]}},{"l":3,"n":"Take 1 out. Everything before index 3 is sorted.","v":[["nums",{"a":["2","4","5","1"]}],["i",{"x":"3"}],["x",{"x":"1"}],["j",{"x":"2"}]],"p":{"nums":[["i",3],["hole",3]]}},{"l":4,"n":"5 is larger than 1. Move it one place right.","v":[["nums",{"a":["2","4","5","1"]}],["i",{"x":"3"}],["x",{"x":"1"}],["j",{"x":"2"}]],"p":{"nums":[["i",3],["hole",3]]}},{"l":4,"n":"4 is larger than 1. Move it one place right.","v":[["nums",{"a":["2","4","5","5"]}],["i",{"x":"3"}],["x",{"x":"1"}],["j",{"x":"1"}]],"p":{"nums":[["i",3],["hole",2]]}},{"l":4,"n":"2 is larger than 1. Move it one place right.","v":[["nums",{"a":["2","4","4","5"]}],["i",{"x":"3"}],["x",{"x":"1"}],["j",{"x":"0"}]],"p":{"nums":[["i",3],["hole",1]]}},{"l":4,"n":"1 has found its place at index 0.","v":[["nums",{"a":["2","2","4","5"]}],["i",{"x":"3"}],["x",{"x":"1"}],["j",{"x":"-1"}]],"p":{"nums":[["i",3],["hole",0]]}},{"l":7,"n":"Put 1 at index 0: [1, 2, 4, 5]","v":[["nums",{"a":["1","2","4","5"]}],["i",{"x":"3"}],["x",{"x":"1"}],["j",{"x":"-1"}]],"p":{"nums":[["i",3],["hole",0]]}},{"l":8,"n":"Sorted.","v":[["nums",{"a":["1","2","4","5"]}],["i",{"x":"3"}],["x",{"x":"1"}],["j",{"x":"-1"}]],"p":{"nums":[["i",3],["hole",0]]}}],"res":"[1, 2, 4, 5]","tab":null,"call":"insertion_sort([5, 2, 4, 1])","label":"Normal case"},{"steps":[{"l":3,"n":"Take 2 out. Everything before index 1 is sorted.","v":[["nums",{"a":["1","2","3"]}],["i",{"x":"1"}],["x",{"x":"2"}],["j",{"x":"0"}]],"p":{"nums":[["i",1],["hole",1]]}},{"l":4,"n":"2 has found its place at index 1.","v":[["nums",{"a":["1","2","3"]}],["i",{"x":"1"}],["x",{"x":"2"}],["j",{"x":"0"}]],"p":{"nums":[["i",1],["hole",1]]}},{"l":7,"n":"Put 2 at index 1: [1, 2, 3]","v":[["nums",{"a":["1","2","3"]}],["i",{"x":"1"}],["x",{"x":"2"}],["j",{"x":"0"}]],"p":{"nums":[["i",1],["hole",1]]}},{"l":3,"n":"Take 3 out. Everything before index 2 is sorted.","v":[["nums",{"a":["1","2","3"]}],["i",{"x":"2"}],["x",{"x":"3"}],["j",{"x":"1"}]],"p":{"nums":[["i",2],["hole",2]]}},{"l":4,"n":"3 has found its place at index 2.","v":[["nums",{"a":["1","2","3"]}],["i",{"x":"2"}],["x",{"x":"3"}],["j",{"x":"1"}]],"p":{"nums":[["i",2],["hole",2]]}},{"l":7,"n":"Put 3 at index 2: [1, 2, 3]","v":[["nums",{"a":["1","2","3"]}],["i",{"x":"2"}],["x",{"x":"3"}],["j",{"x":"1"}]],"p":{"nums":[["i",2],["hole",2]]}},{"l":8,"n":"Sorted.","v":[["nums",{"a":["1","2","3"]}],["i",{"x":"2"}],["x",{"x":"3"}],["j",{"x":"1"}]],"p":{"nums":[["i",2],["hole",2]]}}],"res":"[1, 2, 3]","tab":null,"call":"insertion_sort([1, 2, 3])","label":"Already sorted"}]}</script></div>
+<p>On a sorted list the inner loop never runs, so it is O(n). For very short lists it is the fastest of all. That is why real sort functions use it for small parts.</p>
+<h2>Merge sort: split and join</h2>
+<figure class="ml"><dl><dt>The list</dt><dd><div class="mg"><span><i>5</i><i>2</i><i>4</i><i>1</i></span></div></dd><dt>Split</dt><dd><div class="mg"><span><i>5</i><i>2</i></span><span><i>4</i><i>1</i></span></div></dd><dt>Split again</dt><dd><div class="mg"><span><i>5</i></span><span><i>2</i></span><span><i>4</i></span><span><i>1</i></span></div></dd><dt>Join in pairs</dt><dd><div class="mg"><span><i>2</i><i>5</i></span><span><i>1</i><i>4</i></span></div></dd><dt>Join again</dt><dd><div class="mg"><span><i>1</i><i>2</i><i>4</i><i>5</i></span></div></dd></dl><figcaption>One number alone is always sorted, so the joining can begin there.</figcaption></figure>
+<p><strong>The key step is joining two sorted lists.</strong> Compare the two front numbers, take the smaller, repeat:</p>
+<div class="w tr"><header>Join two sorted lists<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Join two sorted lists","file":"merge_two.py","code":"def merge(a, b):\n    out, i, j = [], 0, 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    return out + a[i:] + b[j:]","runs":[{"steps":[{"l":2,"n":"Start at the front of both lists.","v":[["a",{"a":["2","5","9"]}],["b",{"a":["1","6"]}],["out",{"a":[]}],["i",{"x":"0"}],["j",{"x":"0"}]],"p":{"a":[["i",0]],"b":[["j",0]]}},{"l":4,"n":"1 < 2: take 1 from `b`.","v":[["a",{"a":["2","5","9"]}],["b",{"a":["1","6"]}],["out",{"a":[]}],["i",{"x":"0"}],["j",{"x":"0"}]],"p":{"a":[["i",0]],"b":[["j",0]]}},{"l":4,"n":"2 ≤ 6: take 2 from `a`.","v":[["a",{"a":["2","5","9"]}],["b",{"a":["1","6"]}],["out",{"a":["1"]}],["i",{"x":"0"}],["j",{"x":"1"}]],"p":{"a":[["i",0]],"b":[["j",1]]}},{"l":4,"n":"5 ≤ 6: take 5 from `a`.","v":[["a",{"a":["2","5","9"]}],["b",{"a":["1","6"]}],["out",{"a":["1","2"]}],["i",{"x":"1"}],["j",{"x":"1"}]],"p":{"a":[["i",1]],"b":[["j",1]]}},{"l":4,"n":"6 < 9: take 6 from `b`.","v":[["a",{"a":["2","5","9"]}],["b",{"a":["1","6"]}],["out",{"a":["1","2","5"]}],["i",{"x":"2"}],["j",{"x":"1"}]],"p":{"a":[["i",2]],"b":[["j",1]]}},{"l":10,"n":"One list is empty. Add the rest of the other.","v":[["a",{"a":["2","5","9"]}],["b",{"a":["1","6"]}],["out",{"a":["1","2","5","6"]}],["i",{"x":"2"}],["j",{"x":"2"}]],"p":{"a":[["i",2]],"b":[["j",2]]}}],"res":"[1, 2, 5, 6, 9]","tab":{"c":["a[i]","b[j]","out"],"r":[["2","1","[]"],["2","6","[1]"],["5","6","[1, 2]"],["9","6","[1, 2, 5]"]]},"call":"merge([2, 5, 9], [1, 6])","label":"Normal case"},{"steps":[{"l":2,"n":"Start at the front of both lists.","v":[["a",{"a":["1","2"]}],["b",{"a":["3","4"]}],["out",{"a":[]}],["i",{"x":"0"}],["j",{"x":"0"}]],"p":{"a":[["i",0]],"b":[["j",0]]}},{"l":4,"n":"1 ≤ 3: take 1 from `a`.","v":[["a",{"a":["1","2"]}],["b",{"a":["3","4"]}],["out",{"a":[]}],["i",{"x":"0"}],["j",{"x":"0"}]],"p":{"a":[["i",0]],"b":[["j",0]]}},{"l":4,"n":"2 ≤ 3: take 2 from `a`.","v":[["a",{"a":["1","2"]}],["b",{"a":["3","4"]}],["out",{"a":["1"]}],["i",{"x":"1"}],["j",{"x":"0"}]],"p":{"a":[["i",1]],"b":[["j",0]]}},{"l":10,"n":"One list is empty. Add the rest of the other.","v":[["a",{"a":["1","2"]}],["b",{"a":["3","4"]}],["out",{"a":["1","2"]}],["i",{"x":"2"}],["j",{"x":"0"}]],"p":{"a":[["i",2]],"b":[["j",0]]}}],"res":"[1, 2, 3, 4]","tab":{"c":["a[i]","b[j]","out"],"r":[["1","3","[]"],["2","3","[1]"]]},"call":"merge([1, 2], [3, 4])","label":"All of a first"}]}</script></div>
+<p>All ways to write a sort yourself, from simple to safe:</p>
+<div class="lad" data-id="sort_array"><script type="application/json">{"id": "sort_array", "t": "Write a sort yourself", "app": [{"n": "Brute force: insertion sort", "t": "O(n²)", "s": "O(1)", "i": "<p>Take one number after the other and move it left until it is in the right place.<\/p>", "c": "def sort_array(nums):\n    for i in range(1, len(nums)):\n        x, j = nums[i], i - 1\n        while j >= 0 and nums[j] > x:\n            nums[j + 1] = nums[j]\n            j -= 1\n        nums[j + 1] = x\n    return nums\n", "k": ["In the worst case number i moves i places: 1 + 2 + ... + (n − 1) = n(n − 1) / 2, so O(n²).", "If the list is already sorted, it is only O(n).", "Space: O(1)."], "q": "Each number moves one step at a time. Can larger blocks move at once?"}, {"n": "Better: quicksort", "t": "O(n log n) average", "s": "O(n)", "i": "<p>Choose a pivot. Smaller numbers go left, larger ones right. Sort both sides the same way.<\/p>", "c": "import random\n\ndef sort_array(nums):\n    if len(nums) <= 1:\n        return nums\n    p = random.choice(nums)\n    return (sort_array([x for x in nums if x < p])\n            + [x for x in nums if x == p]\n            + sort_array([x for x in nums if x > p]))\n", "k": ["Each level reads all n numbers.", "With good pivots there are about log n levels: O(n log n).", "With bad pivots, one side is empty each time and there are n levels: O(n²). The random choice makes this very unlikely.", "Space: this short version builds new lists, O(n). The in-place version needs only the call stack."], "q": "Can you promise O(n log n) for every input?"}, {"n": "Best: merge sort", "t": "O(n log n) always", "s": "O(n)", "i": "<p>Always split exactly in the middle, sort both halves, and join them.<\/p>", "c": "def sort_array(nums):\n    if len(nums) <= 1:\n        return nums\n    mid = len(nums) // 2\n    a, b = sort_array(nums[:mid]), sort_array(nums[mid:])\n    out, i, j = [], 0, 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:             # <= keeps equal items in order\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    return out + a[i:] + b[j:]\n", "k": ["The list is halved until single numbers are left: log n levels.", "Each level joins n numbers in total: n × log n = O(n log n), for every input.", "Space: O(n) for the joined lists.", "\"Best\" means the safest promise here. In place, quicksort is often faster in practice."], "q": ""}], "why": "<p>This is merge sort. With <code>&lt;<\/code> in place of <code>&lt;=<\/code> the result is still sorted, but the sort is no longer stable. They may ask for quicksort next. Say that it needs O(1) extra lists but has an O(n²) worst case.<\/p>"}</script></div>
+<div class="trick" ><h4>Trick: Joining appears everywhere</h4><p>The merge step also solves Merge Sorted Array, the intersection of two sorted lists, and counting pairs that are in the wrong order. Large files that do not fit into memory are sorted like this too: sort parts, then join them.</p></div>
+<h3>Count pairs in the wrong order</h3>
+<p>An <strong>inversion</strong> is a pair where a larger number stands before a smaller one. It measures how unsorted a list is. While you join, every time you take from the right list, all numbers left in the left list are larger:</p>
+<div class="io"><pre data-lang="python" data-file="Inversions in O(n log n)"><code>def count(nums):
+    if len(nums) &lt;= 1:
+        return nums, 0
+    mid = len(nums) // 2
+    a, x = count(nums[:mid])
+    b, y = count(nums[mid:])
+    out, i, j, pairs = [], 0, 0, x + y
+    while i &lt; len(a) and j &lt; len(b):
+        if a[i] &lt;= b[j]:
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+            pairs += len(a) - i        # all of these are larger than b[j]
+    return out + a[i:] + b[j:], pairs
+
+print(count([3, 1, 2])[1], count([4, 3, 2, 1])[1])</code></pre><pre data-lang="out" data-file="Output"><code>2 6</code></pre></div>
+<h2>Quicksort: split by value</h2>
+<p>Choose a <strong>pivot</strong>. Put smaller numbers on the left and the others on the right. The pivot is now in its final place. Repeat for both sides.</p>
+<div class="w tr"><header>One split around the pivot<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"One split around the pivot","file":"partition.py","code":"def partition(nums, lo, hi):\n    pivot = nums[hi]\n    small = lo\n    for i in range(lo, hi):\n        if nums[i] < pivot:\n            nums[small], nums[i] = nums[i], nums[small]\n            small += 1\n    nums[small], nums[hi] = nums[hi], nums[small]\n    return small","runs":[{"steps":[{"l":2,"n":"The pivot is the last number, 5.","v":[["nums",{"a":["4","7","1","8","2","5"]}],["lo",{"x":"0"}],["pivot",{"x":"5"}]]},{"l":3,"n":"`small` is the next place for a number smaller than the pivot.","v":[["nums",{"a":["4","7","1","8","2","5"]}],["lo",{"x":"0"}],["pivot",{"x":"5"}],["small",{"x":"0"}]],"p":{"nums":[["small",0]]}},{"l":5,"n":"4 < 5: it belongs on the left.","v":[["nums",{"a":["4","7","1","8","2","5"]}],["lo",{"x":"0"}],["pivot",{"x":"5"}],["small",{"x":"0"}],["i",{"x":"0"}]],"p":{"nums":[["small",0],["i",0]]}},{"l":7,"n":"Swapped: [4, 7, 1, 8, 2, 5]","v":[["nums",{"a":["4","7","1","8","2","5"]}],["lo",{"x":"0"}],["pivot",{"x":"5"}],["small",{"x":"1"}],["i",{"x":"0"}]],"p":{"nums":[["small",1],["i",0]]}},{"l":5,"n":"7 is not smaller than 5. Leave it.","v":[["nums",{"a":["4","7","1","8","2","5"]}],["lo",{"x":"0"}],["pivot",{"x":"5"}],["small",{"x":"1"}],["i",{"x":"1"}]],"p":{"nums":[["small",1],["i",1]]}},{"l":5,"n":"1 < 5: it belongs on the left.","v":[["nums",{"a":["4","7","1","8","2","5"]}],["lo",{"x":"0"}],["pivot",{"x":"5"}],["small",{"x":"1"}],["i",{"x":"2"}]],"p":{"nums":[["small",1],["i",2]]}},{"l":7,"n":"Swapped: [4, 1, 7, 8, 2, 5]","v":[["nums",{"a":["4","1","7","8","2","5"]}],["lo",{"x":"0"}],["pivot",{"x":"5"}],["small",{"x":"2"}],["i",{"x":"2"}]],"p":{"nums":[["small",2],["i",2]]}},{"l":5,"n":"8 is not smaller than 5. Leave it.","v":[["nums",{"a":["4","1","7","8","2","5"]}],["lo",{"x":"0"}],["pivot",{"x":"5"}],["small",{"x":"2"}],["i",{"x":"3"}]],"p":{"nums":[["small",2],["i",3]]}},{"l":5,"n":"2 < 5: it belongs on the left.","v":[["nums",{"a":["4","1","7","8","2","5"]}],["lo",{"x":"0"}],["pivot",{"x":"5"}],["small",{"x":"2"}],["i",{"x":"4"}]],"p":{"nums":[["small",2],["i",4]]}},{"l":7,"n":"Swapped: [4, 1, 2, 8, 7, 5]","v":[["nums",{"a":["4","1","2","8","7","5"]}],["lo",{"x":"0"}],["pivot",{"x":"5"}],["small",{"x":"3"}],["i",{"x":"4"}]],"p":{"nums":[["small",3],["i",4]]}},{"l":8,"n":"Put the pivot between the two parts: [4, 1, 2, 5, 7, 8]","v":[["nums",{"a":["4","1","2","5","7","8"]}],["lo",{"x":"0"}],["pivot",{"x":"5"}],["small",{"x":"3"}],["i",{"x":"4"}]],"p":{"nums":[["small",3],["i",4]]}},{"l":9,"n":"Index 3 is the final place of 5.","v":[["nums",{"a":["4","1","2","5","7","8"]}],["lo",{"x":"0"}],["pivot",{"x":"5"}],["small",{"x":"3"}],["i",{"x":"4"}]],"p":{"nums":[["small",3],["i",4]]}}],"res":"3","tab":null,"call":"partition([4, 7, 1, 8, 2, 5], 0, 5)","label":"Pivot 5"},{"steps":[{"l":2,"n":"The pivot is the last number, 3.","v":[["nums",{"a":["1","2","3"]}],["lo",{"x":"0"}],["pivot",{"x":"3"}]]},{"l":3,"n":"`small` is the next place for a number smaller than the pivot.","v":[["nums",{"a":["1","2","3"]}],["lo",{"x":"0"}],["pivot",{"x":"3"}],["small",{"x":"0"}]],"p":{"nums":[["small",0]]}},{"l":5,"n":"1 < 3: it belongs on the left.","v":[["nums",{"a":["1","2","3"]}],["lo",{"x":"0"}],["pivot",{"x":"3"}],["small",{"x":"0"}],["i",{"x":"0"}]],"p":{"nums":[["small",0],["i",0]]}},{"l":7,"n":"Swapped: [1, 2, 3]","v":[["nums",{"a":["1","2","3"]}],["lo",{"x":"0"}],["pivot",{"x":"3"}],["small",{"x":"1"}],["i",{"x":"0"}]],"p":{"nums":[["small",1],["i",0]]}},{"l":5,"n":"2 < 3: it belongs on the left.","v":[["nums",{"a":["1","2","3"]}],["lo",{"x":"0"}],["pivot",{"x":"3"}],["small",{"x":"1"}],["i",{"x":"1"}]],"p":{"nums":[["small",1],["i",1]]}},{"l":7,"n":"Swapped: [1, 2, 3]","v":[["nums",{"a":["1","2","3"]}],["lo",{"x":"0"}],["pivot",{"x":"3"}],["small",{"x":"2"}],["i",{"x":"1"}]],"p":{"nums":[["small",2],["i",1]]}},{"l":8,"n":"Put the pivot between the two parts: [1, 2, 3]","v":[["nums",{"a":["1","2","3"]}],["lo",{"x":"0"}],["pivot",{"x":"3"}],["small",{"x":"2"}],["i",{"x":"1"}]],"p":{"nums":[["small",2],["i",1]]}},{"l":9,"n":"Index 2 is the final place of 3.","v":[["nums",{"a":["1","2","3"]}],["lo",{"x":"0"}],["pivot",{"x":"3"}],["small",{"x":"2"}],["i",{"x":"1"}]],"p":{"nums":[["small",2],["i",1]]}}],"res":"2","tab":null,"call":"partition([1, 2, 3], 0, 2)","label":"Already sorted"}]}</script></div>
+<div class="io"><pre data-lang="python" data-file="Quicksort in place"><code>import random
+
+def quicksort(nums, lo=0, hi=None):
+    hi = len(nums) - 1 if hi is None else hi
+    if lo &gt;= hi:
+        return
+    p = random.randint(lo, hi)                   # random pivot
+    nums[p], nums[hi] = nums[hi], nums[p]
+    pivot, small = nums[hi], lo
+    for i in range(lo, hi):
+        if nums[i] &lt; pivot:
+            nums[small], nums[i] = nums[i], nums[small]
+            small += 1
+    nums[small], nums[hi] = nums[hi], nums[small]
+    quicksort(nums, lo, small - 1)
+    quicksort(nums, small + 1, hi)
+
+a = [4, 7, 1, 8, 2, 5]
+quicksort(a)
+print(a)</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2, 4, 5, 7, 8]</code></pre></div>
+<div class="trick" ><h4>Trick: Say "random pivot"</h4><p>If you always take the last number, a sorted list gives the worst case: one side is empty each time, O(n²). With a random pivot no fixed input is bad. With many equal numbers, split into three parts: smaller, equal, larger.</p></div>
+<h2>Quickselect: only the k-th largest</h2>
+<p>You do not need the whole order. After one split you know in which part the answer lies, so continue only there.</p>
+<div class="lad" data-id="kth_largest"><script type="application/json">{"id": "kth_largest", "t": "Kth Largest Element", "app": [{"n": "Brute force: sort", "t": "O(n log n)", "s": "O(n)", "i": "<p>Sort from large to small and take position k − 1.<\/p>", "c": "def kth_largest(nums, k):\n    return sorted(nums, reverse=True)[k - 1]\n", "k": ["Sorting: O(n log n). Space: O(n) for the copy."], "q": "You sort everything, but you need only one number."}, {"n": "Better: heap of size k", "t": "O(n log k)", "s": "O(k)", "i": "<p>Keep the k largest numbers in a small heap. The smallest of them is the answer.<\/p>", "c": "import heapq\n\ndef kth_largest(nums, k):\n    heap = []\n    for x in nums:\n        heapq.heappush(heap, x)\n        if len(heap) > k:\n            heapq.heappop(heap)      # drop the smallest\n    return heap[0]\n", "k": ["n numbers, each with one or two heap steps of log k: O(n log k).", "Space: k numbers, O(k). It also works on a stream."], "q": "Can you get to O(n) on average?"}, {"n": "Best: quickselect", "t": "O(n) average", "s": "O(n)", "i": "<p>Split around a random pivot. The answer lies in one part, so forget the others.<\/p>", "c": "import random\n\ndef kth_largest(nums, k):\n    while True:\n        pivot = random.choice(nums)\n        bigger = [x for x in nums if x > pivot]\n        equal = nums.count(pivot)\n        if k <= len(bigger):\n            nums = bigger\n        elif k <= len(bigger) + equal:\n            return pivot\n        else:\n            k -= len(bigger) + equal\n            nums = [x for x in nums if x < pivot]\n", "k": ["The first round reads n numbers, the next about n/2, then n/4 on average.", "n + n/2 + n/4 + ... is less than 2n, so O(n) on average.", "Worst case O(n²), if every pivot is bad. That is very unlikely with a random pivot.", "Space: this version builds lists, O(n). The in-place version needs O(1)."], "q": ""}], "why": "<p>The random pivot matters. Always taking the first number makes sorted input O(n²). If the numbers come as a stream, only the heap version works. Python also has <code>heapq.nlargest(k, nums)[-1]<\/code>.<\/p>"}</script></div>
+<h2>Counting sort: no comparisons</h2>
+<p>If the values come from a small range, count them. <a href="#sort-first">Sort first</a> shows the code. The same idea with counts as indexes solves Top K Frequent.</p>
+<p><strong>Why can no comparison sort be faster than O(n log n)?</strong> There are n! possible orders. Each comparison has two results, so it can rule out at best half of them. You need about log₂(n!) comparisons, and that grows like n log n. Counting sort escapes, because it does not compare.</p>
+<h2>Which one do you name?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Situation</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Just sort it"</td>
+<td><code>sorted(nums)</code>, O(n log n), stable</td>
+</tr>
+<tr>
+<td>"You may not use sort"</td>
+<td>Merge sort, because it has no bad case</td>
+</tr>
+<tr>
+<td>"O(1) extra space"</td>
+<td>Heap sort, or quicksort with the call stack named</td>
+</tr>
+<tr>
+<td>"Nearly sorted"</td>
+<td>Insertion sort, or Python's sort, which uses sorted parts</td>
+</tr>
+<tr>
+<td>"Values from 0 to 100"</td>
+<td>Counting sort, O(n)</td>
+</tr>
+<tr>
+<td>"Only the top k"</td>
+<td>Heap of size k, or quickselect</td>
+</tr>
+<tr>
+<td>"Does not fit into memory"</td>
+<td>Sort parts, then join them</td>
+</tr>
+</tbody>
+</table>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="sort_array">Write a sort yourself</a> <a class="solve" href="#problems" data-lab="kth_largest">Kth Largest Element</a> <a class="solve" href="#problems" data-lab="top_k_frequent">Top K Frequent Elements</a> <a class="solve" href="#problems" data-lab="sort_colors">Sort Colors</a> <a class="solve" href="#problems" data-lab="merge_sorted">Merge Sorted Array</a></p>

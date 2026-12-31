@@ -1,0 +1,39 @@
+def count_periods(changes, k):
+    count = 0
+    for i in range(len(changes)):
+        total = 0
+        for j in range(i, len(changes)):
+            total += changes[j]
+            if total == k:
+                count += 1
+    return count                       # O(n²) time, O(1) space
+====
+def count_periods(changes, k):
+    seen = {0: 1}                      # periods that begin at day 0
+    total = count = 0
+    for x in changes:
+        total += x
+        count += seen.get(total - k, 0)      # look up first
+        seen[total] = seen.get(total, 0) + 1
+    return count                       # O(n) time, O(n) space
+====
+def longest_period(changes, k):
+    first = {0: -1}                    # total -> first day it appeared
+    total = best = 0
+    for i, x in enumerate(changes):
+        total += x
+        if total - k in first:
+            best = max(best, i - first[total - k])
+        first.setdefault(total, i)     # never overwrite
+    return best                        # O(n) time, O(n) space
+====
+def count_periods(changes, k):         # all values positive
+    left = total = count = 0
+    for right, x in enumerate(changes):
+        total += x
+        while total > k and left <= right:
+            total -= changes[left]
+            left += 1
+        if total == k and left <= right:
+            count += 1
+    return count                       # O(n) time, O(1) space

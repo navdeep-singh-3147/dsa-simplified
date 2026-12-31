@@ -1,0 +1,92 @@
+<header class="ph"><div class="eb">Python</div><h1>Arrays in Python, for AI and ML interviews</h1><p class="lead">The first topic of the coding site. Learn nine array patterns and binary search, their tricks, and the array code that AI teams ask for, until you can solve a new problem in 35 minutes.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>What this topic gives you</h2>
+<p>An array problem looks new every time, but the solutions repeat. This site teaches the few ideas behind them, in simple words, with code that you can watch line by line.</p>
+<p>You do not need to become a competitive programmer. The goal is smaller and clearer:</p>
+<ul>
+<li><strong>Recognise the pattern</strong> in about two minutes.</li>
+<li><strong>Write clean Python</strong> without looking anything up.</li>
+<li><strong>Explain it aloud</strong>: the idea, the time, the space, and what could break.</li>
+</ul>
+<p>Difficult contest problems, bit puzzles and rare algorithms are left out on purpose.</p>
+<h2>What AI and ML interviews ask</h2>
+<p>There are two kinds of coding round, and arrays appear in both.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Round</th>
+<th>Example</th>
+<th>Where to prepare</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Classic problem</strong></td>
+<td>Find the <button type="button" class="tm" data-n="Subarray" data-x="A piece of the array with no gaps, such as [2, 3] in [1, 2, 3, 4]. [1, 3] is not a subarray, because it skips 2.">subarrays</button> that add up to k</td>
+<td>The <a href="#pattern-map">patterns</a></td>
+</tr>
+<tr>
+<td><strong>Practical or ML coding</strong></td>
+<td>Rank documents by similarity with NumPy</td>
+<td><a href="#numpy">NumPy</a> and <a href="#practical">practical coding</a></td>
+</tr>
+</tbody>
+</table>
+<p>Reported examples of the second kind include <button type="button" class="tm" data-n="Cosine similarity" data-x="How closely two vectors point in the same direction. 1 is the same direction, 0 is unrelated.">cosine similarity</button> in NumPy at Amazon and "top k most similar documents" in an applied scientist interview (see the references). For the first kind, public lists of frequent questions keep naming the same problems: Two Sum, Subarray Sum Equals K, Product of Array Except Self, Maximum Subarray and Merge Intervals. All of them are here.</p>
+<div class="note"><h4>How sure is this?</h4><p>These lists are made from candidates' reports, so they show what is common and not what you will get. The labels "Must do" and "Extra" are my choice, based on those lists and on what fits AI and ML roles.</p></div>
+<h2>How the pages fit together</h2>
+<figure class="lp"><ol><li><b>Read a pattern</b><span class="tm0">20 to 30 min</span><p>The idea first, then the slow way, then the fast way.</p></li><li><b>Watch the dry run</b><span class="tm0">step by step</span><p>Say what will happen before you press Next. Then change the input.</p></li><li><b>Write it yourself</b><span class="tm0">empty editor</span><p>No looking. Use the hints one at a time.</p></li><li><b>Repeat it later</b><span class="tm0">next day, next week</span><p>If you cannot write it again, you have read it and not learned it.</p></li></ol></figure>
+<p>The third step matters most. Reading a solution feels like knowing it, but the interview tests writing.</p>
+<p><strong>A dry run</strong> means that you play the computer: you follow the code with a small input and write down every variable after each step. The dry runs on this site come from the real code, recorded while it ran.</p>
+<h2>Five-week plan, 4 hours a week</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Week</th>
+<th>Learn</th>
+<th>Solve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td>The <a href="#how-to-solve">method</a>, <a href="#complexity">Big O</a>, <a href="#array-basics">lists</a>, <a href="#hash-lookup">hash map</a></td>
+<td>Two Sum, Contains Duplicate, Longest Consecutive, Top K Frequent</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td><a href="#two-pointers">Two pointers</a>, <a href="#sliding-window">sliding window</a></td>
+<td>Two Sum sorted, Container, Move Zeroes, Merge Sorted, 3Sum, Minimum Size Subarray, Longest Ones, Window Maximum</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td><a href="#prefix-sums">Prefix sums</a>, <a href="#kadane">running best</a>, <a href="#recursion">recursion</a>, <a href="#sorting">sorting</a></td>
+<td>Subarray Sum K, Product Except Self, Maximum Subarray, Best Time to Buy, Write a sort, Kth Largest</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td><a href="#binary-search">Binary search</a> (three lessons), <a href="#sort-first">sort first</a>, <a href="#intervals">intervals</a></td>
+<td>Binary Search, First and Last, Rotated Search, Koko, Merge Intervals, Insert Interval, Meeting Rooms</td>
+</tr>
+<tr>
+<td><strong>5</strong></td>
+<td><a href="#in-place">In-place tricks</a>, <a href="#matrix">matrix</a>, <a href="#numpy">NumPy</a>, <a href="#practical">practical coding</a></td>
+<td>Rotate Array, Rotate Image, Spiral, and the 7 AI and ML problems</td>
+</tr>
+</tbody>
+</table>
+<p>On the first pass, read each pattern up to its worked examples. The parts called "Go deeper" are for the second pass, or for companies that ask harder questions. <a href="#ds-map">All data structures at a glance</a> is your map of the whole field: read it once now, and again before each new topic.</p>
+<p>End every week with 30 minutes of repeating: open the <a href="#problems">problem set</a>, press <strong>Hide patterns</strong>, then <strong>Pick one for me</strong>. After week 5, do the <a href="#mock">mock interview</a>.</p>
+<div class="tip"><h4>When you are stuck</h4><p>Set a limit of 15 minutes. Then open one hint, and try for 5 more minutes. If you still cannot do it, read the solution, close it, and write it from memory. Mark it and repeat it tomorrow. Sitting on one problem for two hours teaches very little.</p></div>
+<h2>Where should you start?</h2>
+<ol class="walk">
+<li><strong>You are new to Python lists or Big O.</strong> Start with <a href="#array-basics">How Python lists work</a>.</li>
+<li><strong>You use Python every day but have not solved such problems.</strong> Start with <a href="#how-to-solve">the 35-minute method</a>, then <a href="#hash-lookup">hash map lookup</a>.</li>
+<li><strong>You have an interview this week.</strong> Read <a href="#cheat-sheet">All tricks on one page</a>, solve the must-do problems, and do the <a href="#mock">mock interview</a>.</li>
+</ol>
+<h2>References</h2>
+<ol class="refs">
+<li><a target="_blank" rel="noopener" href="https://dev.to/truongpx396/the-ai-engineer-interview-playbook-45pb">AI engineer interview playbook</a>. A summary of public candidate reports. It lists an Amazon GenAI loop with a practical ML coding task on cosine similarity in NumPy.</li>
+<li><a target="_blank" rel="noopener" href="https://static.glassdoor.it/Interview/applied-scientist-interview-questions-SRCH_KO0,17_IP96.htm">Applied scientist interview questions, Glassdoor</a>. Holds the "top k most similar documents" question.</li>
+<li><a target="_blank" rel="noopener" href="https://leetcode.com/discuss/post/7452139/25-array-problems-to-revise-before-inter-8l98/">25 array problems to revise before interviews</a>. A candidate's list with companies.</li>
+<li><a target="_blank" rel="noopener" href="https://www.techinterview.org/post/3233474385/coding-interview-top-50-most-asked-problems-by-company-google-amazon-meta-apple-microsoft-blind-75-neetcode-150/">Top 50 most asked problems by company</a>. Names Merge Intervals, Product of Array Except Self and Subarray Sum Equals K.</li>
+</ol>

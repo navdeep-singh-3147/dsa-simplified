@@ -1,0 +1,156 @@
+<header class="ph"><div class="eb">AI and ML coding</div><h1>Practical coding</h1><p class="lead">AI teams often ask you to build a small tool that works. It starts easy, then grows in parts. The array patterns are still there, but you have to find them yourself.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>What is different</h2>
+<table class="stack">
+<thead>
+<tr>
+<th></th>
+<th>Classic problem</th>
+<th>Practical coding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Question</strong></td>
+<td>"Longest <button type="button" class="tm" data-n="Subarray" data-x="A piece of the array with no gaps, such as [2, 3] in [1, 2, 3, 4]. [1, 3] is not a subarray, because it skips 2.">subarray</button> with ..."</td>
+<td>"Split documents into chunks for our search"</td>
+</tr>
+<tr>
+<td><strong>Hard part</strong></td>
+<td>Seeing the trick</td>
+<td>Clear rules, unusual inputs, code that is easy to change</td>
+</tr>
+<tr>
+<td><strong>Shape</strong></td>
+<td>One question</td>
+<td>Three or four parts that build on each other</td>
+</tr>
+<tr>
+<td><strong>They look at</strong></td>
+<td>Correct and fast</td>
+<td>Names, small functions, errors, tests</td>
+</tr>
+</tbody>
+</table>
+<h2>How to work</h2>
+<ol class="walk">
+<li><strong>Agree on the rules.</strong> Input, output, and what happens with an empty or wrong input.</li>
+<li><strong>Write part 1 as simply as possible,</strong> and run it on one example.</li>
+<li><strong>Write two or three <code>assert</code> lines.</strong> One normal case, one <button type="button" class="tm" data-n="Edge case" data-x="An unusual input that often breaks code, such as an empty list, one element, or all values equal.">edge case</button>.</li>
+<li><strong>For each new part,</strong> say what changes, then change one small function.</li>
+<li><strong>Do not build for the future.</strong> Say what you would add, and wait until they ask.</li>
+</ol>
+<h2>Session 1: chunk documents for RAG</h2>
+<p>A search system splits long documents into chunks before it creates <button type="button" class="tm" data-n="Embedding" data-x="A list of numbers that stands for the meaning of a text or an image. Similar meanings get similar numbers.">embeddings</button>.</p>
+<h3>Part 1. Fixed size</h3>
+<div class="io"><pre data-lang="python" data-file="Simple slices"><code>def chunk(tokens, size):
+    return [tokens[i:i + size] for i in range(0, len(tokens), size)]
+
+print(chunk([1, 2, 3, 4, 5, 6, 7], 3))</code></pre><pre data-lang="out" data-file="Output"><code>[[1, 2, 3], [4, 5, 6], [7]]</code></pre></div>
+<div class="trick" ><h4>Trick: range(0, n, step) with a slice makes blocks</h4><p>A slice past the end gives a shorter list and no error, so the last block needs no special case. You will use this line for batches, pages and chunks.</p></div>
+<h3>Part 2. "Now let neighbouring chunks overlap"</h3>
+<p>Each chunk should repeat the last tokens of the one before, so that no sentence loses its context. The start then moves by <code>size - overlap</code>.</p>
+<div class="w tr"><header>Chunks with overlap<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Chunks with overlap","file":"chunk_tokens.py","code":"def chunk_tokens(tokens, size, overlap):\n    if size <= 0 or not 0 <= overlap < size:\n        raise ValueError(\"need 0 <= overlap < size\")\n    out = []\n    for start in range(0, len(tokens), size - overlap):\n        out.append(tokens[start:start + size])\n        if start + size >= len(tokens):\n            break\n    return out","runs":[{"steps":[{"l":2,"n":"The input is allowed. The start will move by 4 − 1 = 3.","v":[["tokens",{"a":["1","2","3","4","5","6","7"]}]]},{"l":6,"n":"Take up to 4 tokens from index 0: [1, 2, 3, 4]","v":[["tokens",{"a":["1","2","3","4","5","6","7"]}],["out",{"g":[["1","2","3","4"]]}],["start",{"x":"0"}]],"w":{"tokens":[0,3]}},{"l":7,"n":"There are more tokens. Continue.","v":[["tokens",{"a":["1","2","3","4","5","6","7"]}],["out",{"g":[["1","2","3","4"]]}],["start",{"x":"0"}]],"w":{"tokens":[0,3]}},{"l":6,"n":"Take up to 4 tokens from index 3: [4, 5, 6, 7]","v":[["tokens",{"a":["1","2","3","4","5","6","7"]}],["out",{"g":[["1","2","3","4"],["4","5","6","7"]]}],["start",{"x":"3"}]],"w":{"tokens":[3,6]}},{"l":7,"n":"This chunk reached the end. Stop, or the next one would hold only repeated tokens.","v":[["tokens",{"a":["1","2","3","4","5","6","7"]}],["out",{"g":[["1","2","3","4"],["4","5","6","7"]]}],["start",{"x":"3"}]],"w":{"tokens":[3,6]}},{"l":9,"n":"2 chunk(s).","v":[["tokens",{"a":["1","2","3","4","5","6","7"]}],["out",{"g":[["1","2","3","4"],["4","5","6","7"]]}],["start",{"x":"3"}]],"w":{"tokens":[3,6]}}],"res":"[[1, 2, 3, 4], [4, 5, 6, 7]]","tab":null,"call":"chunk_tokens([1, 2, 3, 4, 5, 6, 7], 4, 1)","label":"Normal case"},{"steps":[{"l":2,"n":"The input is allowed. The start will move by 4 − 2 = 2.","v":[["tokens",{"a":["1","2","3","4","5","6"]}]]},{"l":6,"n":"Take up to 4 tokens from index 0: [1, 2, 3, 4]","v":[["tokens",{"a":["1","2","3","4","5","6"]}],["out",{"g":[["1","2","3","4"]]}],["start",{"x":"0"}]],"w":{"tokens":[0,3]}},{"l":7,"n":"There are more tokens. Continue.","v":[["tokens",{"a":["1","2","3","4","5","6"]}],["out",{"g":[["1","2","3","4"]]}],["start",{"x":"0"}]],"w":{"tokens":[0,3]}},{"l":6,"n":"Take up to 4 tokens from index 2: [3, 4, 5, 6]","v":[["tokens",{"a":["1","2","3","4","5","6"]}],["out",{"g":[["1","2","3","4"],["3","4","5","6"]]}],["start",{"x":"2"}]],"w":{"tokens":[2,5]}},{"l":7,"n":"This chunk reached the end. Stop, or the next one would hold only repeated tokens.","v":[["tokens",{"a":["1","2","3","4","5","6"]}],["out",{"g":[["1","2","3","4"],["3","4","5","6"]]}],["start",{"x":"2"}]],"w":{"tokens":[2,5]}},{"l":9,"n":"2 chunk(s).","v":[["tokens",{"a":["1","2","3","4","5","6"]}],["out",{"g":[["1","2","3","4"],["3","4","5","6"]]}],["start",{"x":"2"}]],"w":{"tokens":[2,5]}}],"res":"[[1, 2, 3, 4], [3, 4, 5, 6]]","tab":null,"call":"chunk_tokens([1, 2, 3, 4, 5, 6], 4, 2)","label":"Half overlap"},{"steps":[{"l":2,"n":"The input is allowed. The start will move by 4 − 1 = 3.","v":[["tokens",{"a":["1","2"]}]]},{"l":6,"n":"Take up to 4 tokens from index 0: [1, 2]","v":[["tokens",{"a":["1","2"]}],["out",{"g":[["1","2"]]}],["start",{"x":"0"}]],"w":{"tokens":[0,1]}},{"l":7,"n":"This chunk reached the end. Stop, or the next one would hold only repeated tokens.","v":[["tokens",{"a":["1","2"]}],["out",{"g":[["1","2"]]}],["start",{"x":"0"}]],"w":{"tokens":[0,1]}},{"l":9,"n":"1 chunk(s).","v":[["tokens",{"a":["1","2"]}],["out",{"g":[["1","2"]]}],["start",{"x":"0"}]],"w":{"tokens":[0,1]}}],"res":"[[1, 2]]","tab":null,"call":"chunk_tokens([1, 2], 4, 1)","label":"Shorter than one chunk"}]}</script></div>
+<p><strong>What they are testing:</strong> <code>overlap = size</code> makes the step 0, and <code>range</code> fails. <code>overlap &gt; size</code> makes the step negative, and you silently return nothing. Your check covers both.</p>
+<h3>Part 3. "Do not cut sentences"</h3>
+<p>Now the input is a list of sentences with their lengths. Fill a chunk until the next sentence does not fit.</p>
+<div class="io"><pre data-lang="python" data-file="Pack whole sentences"><code>def pack(sentences, limit):
+    """sentences: list of (text, tokens). Returns lists of texts with at most `limit` tokens."""
+    out, current, used = [], [], 0
+    for text, n in sentences:
+        if current and used + n &gt; limit:      # does not fit: close this chunk
+            out.append(current)
+            current, used = [], 0
+        current.append(text)                  # a sentence longer than the limit stands alone
+        used += n
+    if current:                               # do not forget the last one
+        out.append(current)
+    return out
+
+print(pack([("A", 4), ("B", 5), ("C", 3), ("D", 12), ("E", 2)], 10))</code></pre><pre data-lang="out" data-file="Output"><code>[['A', 'B'], ['C'], ['D'], ['E']]</code></pre></div>
+<div class="trick" ><h4>Trick: After the loop, save what is left</h4><p>Every "collect until full" loop has this trap: the last group is never closed inside the loop. Look at the end of the loop first when a result misses its last item.</p></div>
+<p>Say it openly: sentence D has 12 tokens and the limit is 10. The code keeps it whole. Ask if they would rather split it or raise an error.</p>
+<h3>Part 4. "Write a test"</h3>
+<div class="io"><pre data-lang="python" data-file="Tests that show you think about the edges"><code>def chunk_tokens(tokens, size, overlap):
+    if size &lt;= 0 or not 0 &lt;= overlap &lt; size:
+        raise ValueError("need 0 &lt;= overlap &lt; size")
+    out = []
+    for start in range(0, len(tokens), size - overlap):
+        out.append(tokens[start:start + size])
+        if start + size &gt;= len(tokens):
+            break
+    return out
+
+assert chunk_tokens([], 4, 1) == []
+assert chunk_tokens([1, 2], 4, 1) == [[1, 2]]
+for n in range(1, 40):                                   # a rule that must always hold
+    doc = list(range(n))
+    cs = chunk_tokens(doc, 7, 2)
+    assert cs[0] + [t for c in cs[1:] for t in c[2:]] == doc     # nothing lost, nothing added
+    assert all(a[-2:] == b[:2] for a, b in zip(cs, cs[1:]))      # the overlap is right
+try:
+    chunk_tokens([1], 3, 3); print("no error raised")
+except ValueError as e:
+    print("all tests pass, and a wrong overlap raises:", e)</code></pre><pre data-lang="out" data-file="Output"><code>all tests pass, and a wrong overlap raises: need 0 &lt;= overlap &lt; size</code></pre></div>
+<p>A rule that you check for many sizes finds more bugs than three examples.</p>
+<h2>Session 2: join two search results</h2>
+<p>A hybrid search returns one list from keywords and one from vectors. Join them.</p>
+<p><strong>Part 1.</strong> The scores cannot be compared, so use the ranks. Each document gets <code>1 / (60 + rank)</code> points from each list. This is called reciprocal rank fusion.</p>
+<div class="io"><pre data-lang="python" data-file="Reciprocal rank fusion"><code>def fuse(result_lists, k):
+    points = {}
+    for lst in result_lists:
+        for rank, doc in enumerate(lst, 1):
+            points[doc] = points.get(doc, 0) + 1 / (60 + rank)
+    return sorted(points, key=points.get, reverse=True)[:k]
+
+keyword = ["faq", "pricing", "refund"]
+vector = ["pricing", "terms"]
+print(fuse([keyword, vector], 3))</code></pre><pre data-lang="out" data-file="Output"><code>['pricing', 'faq', 'terms']</code></pre></div>
+<p><strong>Part 2. "Keep only one chunk per document."</strong> Walk through the sorted list with a set of documents that you have seen:</p>
+<div class="io"><pre data-lang="python" data-file="Remove duplicates and keep the order"><code>chunks = [("doc1", "c4"), ("doc2", "c1"), ("doc1", "c7"), ("doc3", "c2")]
+seen, out = set(), []
+for doc, c in chunks:
+    if doc not in seen:
+        seen.add(doc)
+        out.append((doc, c))
+print(out)
+print(list(dict.fromkeys([3, 1, 3, 2, 1])))      # the short way for plain values</code></pre><pre data-lang="out" data-file="Output"><code>[('doc1', 'c4'), ('doc2', 'c1'), ('doc3', 'c2')]
+[3, 1, 2]</code></pre></div>
+<div class="trick" ><h4>Trick: list(dict.fromkeys(a)) removes duplicates and keeps the order</h4><p><code>list(set(a))</code> may change the order. A dict keeps the order in which keys were added.</p></div>
+<p><strong>Part 3. "How good is it?"</strong> They may ask for precision and recall at k. The <a href="#problems">problem set</a> has this task with tests.</p>
+<h2>Session 3: the last messages that fit</h2>
+<p>A chat has a limit for its context. Keep the newest messages whose tokens fit, in their original order.</p>
+<div class="io"><pre data-lang="python" data-file="A window from the end"><code>def fit(messages, limit):
+    """messages: list of (role, tokens), oldest first."""
+    used, start = 0, len(messages)
+    while start &gt; 0 and used + messages[start - 1][1] &lt;= limit:
+        start -= 1
+        used += messages[start][1]
+    return messages[start:], used
+
+chat = [("system", 50), ("user", 400), ("assistant", 900), ("user", 100), ("assistant", 300)]
+print(fit(chat, 1300))
+print(fit(chat, 200))</code></pre><pre data-lang="out" data-file="Output"><code>([('assistant', 900), ('user', 100), ('assistant', 300)], 1300)
+([], 0)</code></pre></div>
+<p><strong>Part 2. "Always keep the system message."</strong> Take it out first, lower the limit by its size, and call <code>fit</code> for the rest. Because the function is small, this needs two lines and no rewrite.</p>
+<p><strong>Edge case to name:</strong> if even the newest message does not fit, the result is empty. Ask whether to cut that message or to raise an error.</p>
+<h2>Session 4: moving average of latency</h2>
+<p>Requests arrive one at a time. After each, return the average of the last <code>n</code>.</p>
+<div class="io"><pre data-lang="python" data-file="A window over a stream"><code>from collections import deque
+
+class MovingAverage:
+    def __init__(self, n):
+        self.n, self.q, self.total = n, deque(), 0
+
+    def add(self, x):
+        self.q.append(x)
+        self.total += x
+        if len(self.q) &gt; self.n:
+            self.total -= self.q.popleft()    # the oldest leaves
+        return self.total / len(self.q)
+
+m = MovingAverage(3)
+print([round(m.add(x), 1) for x in [120, 80, 100, 400, 90]])</code></pre><pre data-lang="out" data-file="Output"><code>[120.0, 100.0, 100.0, 193.3, 196.7]</code></pre></div>
+<p>The list is not complete here, so you keep only the last <code>n</code> values. This is the <a href="#sliding-window">fixed window</a> again, with a deque <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of indexes.</p>
+<div class="say"><h4>A closing sentence that sounds like a colleague</h4><p>"It works for these cases. If this went live, I'd add a log line for sentences over the limit, and test it on real documents." Name one or two next steps, not ten.</p></div>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="chunk_tokens">Split a document into overlapping chunks</a> <a class="solve" href="#problems" data-lab="pad_batch">Pad a batch and build the mask</a> <a class="solve" href="#problems" data-lab="recall_at_k">Precision and recall at k</a> <a class="solve" href="#problems" data-lab="fuse_results">Join keyword and vector results</a></p>

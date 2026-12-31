@@ -1,0 +1,253 @@
+<header class="ph"><div class="eb">First steps</div><h1>Big O in simple words</h1><p class="lead">Big O says how the work grows when the input grows. You need it for two things: to choose an approach before you code, and to defend it afterwards.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>Do not count seconds. Ask: <strong>if the list gets ten times longer, how much more work is it?</strong></p>
+<table class="stack">
+<thead>
+<tr>
+<th>Big O</th>
+<th>Ten times more input means</th>
+<th>Typical code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>O(1)</strong></td>
+<td>the same work</td>
+<td>read <code>a[i]</code>, look up a dict</td>
+</tr>
+<tr>
+<td><strong>O(log n)</strong></td>
+<td>about 3 steps more</td>
+<td>binary search</td>
+</tr>
+<tr>
+<td><strong>O(n)</strong></td>
+<td>10 times more</td>
+<td>one loop</td>
+</tr>
+<tr>
+<td><strong>O(n log n)</strong></td>
+<td>a little over 10 times more</td>
+<td>sorting</td>
+</tr>
+<tr>
+<td><strong>O(n²)</strong></td>
+<td>100 times more</td>
+<td>a loop inside a loop</td>
+</tr>
+<tr>
+<td><strong>O(n³)</strong></td>
+<td>1,000 times more</td>
+<td>three loops</td>
+</tr>
+</tbody>
+</table>
+<p>Move the slider and watch O(n²) become impossible:</p>
+<div class="w"><header>Simulator · How long would it take?<small>one step per item, plain Python</small></header><div class="wb" id="growUI"></div></div>
+
+<h2>Read the size, guess the solution</h2>
+<p>The question usually gives a maximum length. It tells you which Big O they expect. Python does very roughly 10 to 50 million simple steps per second, so:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Longest input</th>
+<th>You can afford</th>
+<th>Think of</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>up to 20</td>
+<td>O(2ⁿ)</td>
+<td>try all combinations</td>
+</tr>
+<tr>
+<td>up to 500</td>
+<td>O(n³)</td>
+<td>three loops</td>
+</tr>
+<tr>
+<td>up to 5,000</td>
+<td>O(n²)</td>
+<td>two loops</td>
+</tr>
+<tr>
+<td>up to 1,000,000</td>
+<td>O(n) or O(n log n)</td>
+<td><button type="button" class="tm" data-n="Hash map" data-x="A dict in Python. It finds a key in about the same short time, however many keys it holds.">hash map</button>, two pointers, window, sorting</td>
+</tr>
+<tr>
+<td>10⁹ and more</td>
+<td>O(log n) or O(1)</td>
+<td>binary search, a formula</td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: The input size gives the answer away</h4><p>If n is up to 100,000, an O(n²) solution needs 10 billion steps. So the expected answer is O(n) or O(n log n). That leaves the hash map, two pointers, the sliding window, prefix sums or sorting.</p></div>
+<h2>How to count</h2>
+<ol class="walk">
+<li><strong>Steps after each other: add, then keep the larger.</strong> A sort and one loop is O(n log n) + O(n) = O(n log n).</li>
+<li><strong>Steps inside each other: multiply.</strong> A loop of n with a loop of n inside is O(n²).</li>
+<li><strong>Drop fixed numbers.</strong> Three loops one after the other are O(3n), which is O(n).</li>
+<li><strong>Different inputs get different letters.</strong> Two lists with n and m items give O(n + m) or O(n × m), and not O(n²).</li>
+</ol>
+<h2>Hidden loops in Python</h2>
+<p>One line can hide a whole loop. This is the most common mistake in Python interviews:</p>
+<pre data-lang="python" data-file="Looks like one loop, is O(n²)"><code>for x in nums:
+    if x in other_list:        # searches the whole list each time
+        ...
+    total = sum(nums[:i])      # copies and adds each time
+    result = result + [x]      # copies the whole result each time
+    nums.pop(0)                # moves every item each time</code></pre>
+<pre data-lang="python" data-file="The same work in O(n)"><code>other = set(other_list)        # once, before the loop
+for x in nums:
+    if x in other:             # O(1)
+        ...
+    total += x                 # keep a running total
+    result.append(x)           # O(1)</code></pre>
+<h2>A loop in a loop can still be O(n)</h2>
+<p>In a <a href="#sliding-window">sliding window</a> there is a <code>while</code> inside a <code>for</code>. Many people say O(n²), and that is wrong.</p>
+<p>Count how often the inner line runs <strong>in total</strong>, not per round. The pointer <code>left</code> only moves forward, and it can move at most n times in the whole run. So the work is at most n for <code>right</code> plus n for <code>left</code>, which is O(2n) = O(n).</p>
+<div class="io"><pre data-lang="python" data-file="Count the real steps"><code>def steps(nums, target):
+    left = total = outer = inner = 0
+    for x in nums:
+        outer += 1
+        total += x
+        while total &gt;= target:
+            inner += 1
+            total -= nums[left]
+            left += 1
+    return outer, inner
+
+for n in (1000, 10000):
+    print(n, "numbers: outer", *steps([1] * n, 5), "inner")</code></pre><pre data-lang="out" data-file="Output"><code>1000 numbers: outer 1000 996 inner
+10000 numbers: outer 10000 9996 inner</code></pre></div>
+<h2>Space: count what you add</h2>
+<p>Space means <strong>extra</strong> memory. The input does not count, and usually the output does not either, but say so.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>You use</th>
+<th>Extra space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A few variables</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>A dict or set of what you saw</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>A slice such as <code>nums[1:]</code></td>
+<td>O(n), because it is a copy</td>
+</tr>
+<tr>
+<td><code>sorted(nums)</code></td>
+<td>O(n), a new list</td>
+</tr>
+<tr>
+<td><code>nums.sort()</code></td>
+<td>up to O(n) in Python, although it changes the list itself</td>
+</tr>
+<tr>
+<td>Recursion</td>
+<td>O(depth), because each open call is kept</td>
+</tr>
+</tbody>
+</table>
+<div class="say"><h4>How to say it in one breath</h4><p>"Time is O(n), because each pointer moves forward at most n times. Space is O(1), because I keep only three numbers."</p></div>
+<p>Always give the reason after "because". "O(n)" alone sounds learned by heart.</p>
+<h2>Go deeper: where log n comes from</h2>
+<p>log₂ n answers the question: <strong>how often can you halve n until 1 is left?</strong></p>
+<table class="stack">
+<thead>
+<tr>
+<th>n</th>
+<th>log₂ n</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8</td>
+<td>3</td>
+</tr>
+<tr>
+<td>1,000</td>
+<td>about 10</td>
+</tr>
+<tr>
+<td>1,000,000</td>
+<td>about 20</td>
+</tr>
+<tr>
+<td>1,000,000,000</td>
+<td>about 30</td>
+</tr>
+</tbody>
+</table>
+<p>You see it whenever the work is cut in half each round: binary search, the levels of merge sort, one step in a heap, the height of a balanced tree.</p>
+<h2>Go deeper: the cost of recursion</h2>
+<p>Draw the levels. Count the work on each level, then add the levels.</p>
+<pre data-lang="text" data-file="Merge sort: every level costs n"><code>level 0:   n                          = n
+level 1:   n/2 + n/2                  = n
+level 2:   n/4 + n/4 + n/4 + n/4      = n
+...        log n levels               total n log n
+
+Quickselect: every level costs half of the one before
+n + n/2 + n/4 + n/8 + ...             is less than 2n, so O(n)
+
+Two calls with n - 1: every level costs double
+1 + 2 + 4 + 8 + ... + 2ⁿ              is about 2 × 2ⁿ, so O(2ⁿ)</code></pre>
+<table class="stack">
+<thead>
+<tr>
+<th>The function does</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One call with n/2, O(1) work</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td>One call with n/2, O(n) work</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Two calls with n/2, O(1) work</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Two calls with n/2, O(n) work</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td>One call with n − 1, O(1) work</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>One call with n − 1, O(n) work</td>
+<td>O(n²)</td>
+</tr>
+<tr>
+<td>Two calls with n − 1</td>
+<td>O(2ⁿ)</td>
+</tr>
+</tbody>
+</table>
+<h2>Go deeper: best, average and worst case</h2>
+<p>Big O without another word means the <strong>worst case</strong>. Say so when the average is different:</p>
+<ul>
+<li><strong>Quicksort:</strong> O(n log n) on average, O(n²) in the worst case.</li>
+<li><strong>Dict lookup:</strong> O(1) on average, O(n) in the worst case.</li>
+<li><strong><code>append</code>:</strong> O(1) <button type="button" class="tm" data-n="Amortised" data-x="The average cost per operation over many operations. One may be slow, but it is rare enough that the average stays small.">amortised</button>. One append can be O(n), but n appends together are O(n). This is a promise about the total, not about luck.</li>
+</ul>
+<div class="trick" ><h4>Trick: Two letters for two sizes</h4><p>With two lists, say O(n + m) or O(n × m). With a grid, O(R × C). With words, name the length too: sorting n words of length L costs O(n log n × L), because each comparison reads up to L letters.</p></div>
+<h2>A dict is O(1) on average</h2>
+<p>In theory many keys can land in the same place, and then a lookup gets slow. In practice this almost never happens with numbers and text. "O(1) on average" is the exact answer.</p>
+<h2>Check yourself</h2>
+<p>Open the <a href="#drills">code drills</a> and do the kinds "Predict" and "Count the cost". They use the ideas from this page.</p>

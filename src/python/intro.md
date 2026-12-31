@@ -1,0 +1,66 @@
+title: Arrays in Python, for AI and ML interviews
+lead: The first topic of the coding site. Learn nine array patterns and binary search, their tricks, and the array code that AI teams ask for, until you can solve a new problem in 35 minutes.
+---
+## What this topic gives you
+An array problem looks new every time, but the solutions repeat. This site teaches the few ideas behind them, in simple words, with code that you can watch line by line.
+
+You do not need to become a competitive programmer. The goal is smaller and clearer:
+
+- **Recognise the pattern** in about two minutes.
+- **Write clean Python** without looking anything up.
+- **Explain it aloud**: the idea, the time, the space, and what could break.
+
+Difficult contest problems, bit puzzles and rare algorithms are left out on purpose.
+
+## What AI and ML interviews ask
+There are two kinds of coding round, and arrays appear in both.
+
+| Round | Example | Where to prepare |
+|---|---|---|
+| **Classic problem** | Find the subarrays that add up to k | The [patterns](#pattern-map) |
+| **Practical or ML coding** | Rank documents by similarity with NumPy | [NumPy](#numpy) and [practical coding](#practical) |
+
+Reported examples of the second kind include cosine similarity in NumPy at Amazon and "top k most similar documents" in an applied scientist interview (see the references). For the first kind, public lists of frequent questions keep naming the same problems: Two Sum, Subarray Sum Equals K, Product of Array Except Self, Maximum Subarray and Merge Intervals. All of them are here.
+
+@note How sure is this?
+These lists are made from candidates' reports, so they show what is common and not what you will get. The labels "Must do" and "Extra" are my choice, based on those lists and on what fits AI and ML roles.
+@end
+
+## How the pages fit together
+@pic loop
+
+The third step matters most. Reading a solution feels like knowing it, but the interview tests writing.
+
+**A dry run** means that you play the computer: you follow the code with a small input and write down every variable after each step. The dry runs on this site come from the real code, recorded while it ran.
+
+## Five-week plan, 4 hours a week
+| Week | Learn | Solve |
+|---|---|---|
+| **1** | The [method](#how-to-solve), [Big O](#complexity), [lists](#array-basics), [hash map](#hash-lookup) | Two Sum, Contains Duplicate, Longest Consecutive, Top K Frequent |
+| **2** | [Two pointers](#two-pointers), [sliding window](#sliding-window) | Two Sum sorted, Container, Move Zeroes, Merge Sorted, 3Sum, Minimum Size Subarray, Longest Ones, Window Maximum |
+| **3** | [Prefix sums](#prefix-sums), [running best](#kadane), [recursion](#recursion), [sorting](#sorting) | Subarray Sum K, Product Except Self, Maximum Subarray, Best Time to Buy, Write a sort, Kth Largest |
+| **4** | [Binary search](#binary-search) (three lessons), [sort first](#sort-first), [intervals](#intervals) | Binary Search, First and Last, Rotated Search, Koko, Merge Intervals, Insert Interval, Meeting Rooms |
+| **5** | [In-place tricks](#in-place), [matrix](#matrix), [NumPy](#numpy), [practical coding](#practical) | Rotate Array, Rotate Image, Spiral, and the 7 AI and ML problems |
+
+On the first pass, read each pattern up to its worked examples. The parts called "Go deeper" are for the second pass, or for companies that ask harder questions. [All data structures at a glance](#ds-map) is your map of the whole field: read it once now, and again before each new topic.
+
+End every week with 30 minutes of repeating: open the [problem set](#problems), press **Hide patterns**, then **Pick one for me**. After week 5, do the [mock interview](#mock).
+
+@tip When you are stuck
+Set a limit of 15 minutes. Then open one hint, and try for 5 more minutes. If you still cannot do it, read the solution, close it, and write it from memory. Mark it and repeat it tomorrow. Sitting on one problem for two hours teaches very little.
+@end
+
+## Where should you start?
+@steps
+1. **You are new to Python lists or Big O.** Start with [How Python lists work](#array-basics).
+2. **You use Python every day but have not solved such problems.** Start with [the 35-minute method](#how-to-solve), then [hash map lookup](#hash-lookup).
+3. **You have an interview this week.** Read [All tricks on one page](#cheat-sheet), solve the must-do problems, and do the [mock interview](#mock).
+@end
+
+## References
+@refs
+1. [AI engineer interview playbook](https://dev.to/truongpx396/the-ai-engineer-interview-playbook-45pb). A summary of public candidate reports. It lists an Amazon GenAI loop with a practical ML coding task on cosine similarity in NumPy.
+2. [Applied scientist interview questions, Glassdoor](https://static.glassdoor.it/Interview/applied-scientist-interview-questions-SRCH_KO0,17_IP96.htm). Holds the "top k most similar documents" question.
+3. [25 array problems to revise before interviews](https://leetcode.com/discuss/post/7452139/25-array-problems-to-revise-before-inter-8l98/). A candidate's list with companies.
+4. [Top 50 most asked problems by company](https://www.techinterview.org/post/3233474385/coding-interview-top-50-most-asked-problems-by-company-google-amazon-meta-apple-microsoft-blind-75-neetcode-150/). Names Merge Intervals, Product of Array Except Self and Subarray Sum Equals K.
+@end

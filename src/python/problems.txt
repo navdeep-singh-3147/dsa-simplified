@@ -1,0 +1,1988 @@
+#### two_sum | Two Sum | 1 | Hash map | must | 15 | hash-lookup
+== task
+Return the positions of the two numbers that add up to `target`. Exactly one pair exists, and you may not use the same element twice.
+
+```
+two_sum([2, 7, 11, 15], 9)  ->  [0, 1]      because 2 + 7 = 9
+```
+== hints
+For each number `x`, which other number do you need? Write it as a formula.
+You need `target - x`. How can you know at once whether you have already seen it?
+Keep a dict `number -> index` of what you passed. Look up first, store second.
+== start
+def two_sum(nums, target):
+    # return [i, j]
+    pass
+== tests
+two_sum([2, 7, 11, 15], 9) -> [0, 1]
+two_sum([3, 2, 4], 6) -> [1, 2]
+two_sum([3, 3], 6) -> [0, 1]
+two_sum([-1, -2, -3, -4], -6) -> [1, 3]
+big: two_sum(list(range(60000)), 119997) -> [59998, 59999]
+== sol
+def two_sum(nums, target):
+    seen = {}                          # number -> index
+    for i, x in enumerate(nums):
+        if target - x in seen:         # look up first
+            return [seen[target - x], i]
+        seen[x] = i                    # store second
+    return []
+== why
+Time O(n), space O(n). The order matters: if you store before you look up, `[3, 2, 4]` with target 6 returns `[0, 0]`.
+
+#### contains_duplicate | Contains Duplicate | 217 | Hash map | must | 8 | hash-lookup
+== task
+Return `True` if any value appears at least twice.
+
+```
+contains_duplicate([1, 2, 3, 1])  ->  True
+```
+== hints
+What do you have to remember about the numbers you already passed?
+A set tells you in O(1) whether a value was seen.
+== start
+def contains_duplicate(nums):
+    pass
+== tests
+contains_duplicate([1, 2, 3, 1]) -> True
+contains_duplicate([1, 2, 3, 4]) -> False
+contains_duplicate([]) -> False
+contains_duplicate([0, 0]) -> True
+big: contains_duplicate(list(range(100000))) -> False
+== sol
+def contains_duplicate(nums):
+    seen = set()
+    for x in nums:
+        if x in seen:
+            return True      # stops early
+        seen.add(x)
+    return False
+== why
+Time O(n), space O(n). The one-liner `len(set(nums)) != len(nums)` is also correct, but it always reads the whole array. If memory matters, sort and compare neighbours: O(n log n) time.
+
+#### longest_consecutive | Longest Consecutive Sequence | 128 | Hash map | must | 25 | hash-lookup
+== task
+Numbers come in any order. Return the length of the longest run of values that follow each other, such as 1, 2, 3, 4. Aim for O(n), so you may not sort.
+
+```
+longest_consecutive([100, 4, 200, 1, 3, 2])  ->  4      the run 1, 2, 3, 4
+```
+== hints
+Put all numbers in a set. Then "is x + 1 there?" costs O(1).
+Counting from every number is slow. Which numbers can be the START of a run?
+`x` starts a run only when `x - 1` is not in the set. Count only from there.
+== start
+def longest_consecutive(nums):
+    pass
+== tests
+longest_consecutive([100, 4, 200, 1, 3, 2]) -> 4
+longest_consecutive([0, 3, 7, 2, 5, 8, 4, 6, 0, 1]) -> 9
+longest_consecutive([]) -> 0
+longest_consecutive([5, 5, 5]) -> 1
+longest_consecutive([-1, 0, 1]) -> 3
+big: longest_consecutive(list(range(50000))) -> 50000
+== sol
+def longest_consecutive(nums):
+    s = set(nums)
+    best = 0
+    for x in s:                  # the set, so duplicates cost nothing
+        if x - 1 not in s:       # x starts a run
+            y = x
+            while y + 1 in s:
+                y += 1
+            best = max(best, y - x + 1)
+    return best
+== why
+There is a loop inside a loop, but the inner loop visits each number only once in total, because it runs only from a start. So it is O(n).
+
+#### two_sum_sorted | Two Sum in a sorted array | 167 | Two pointers | must | 12 | two-pointers
+== task
+`nums` is sorted. Return the positions of the two numbers that add up to `target`, counting from 0. Use O(1) extra space.
+
+```
+two_sum_sorted([1, 3, 4, 6, 8, 11], 10)  ->  [2, 3]      because 4 + 6 = 10
+```
+== hints
+Put one pointer on the smallest number and one on the largest.
+If the sum is too small, which pointer can fix it?
+Too small: move `l` right. Too big: move `r` left.
+== start
+def two_sum_sorted(nums, target):
+    pass
+== tests
+two_sum_sorted([1, 3, 4, 6, 8, 11], 10) -> [2, 3]
+two_sum_sorted([2, 7, 11, 15], 9) -> [0, 1]
+two_sum_sorted([-1, 0], -1) -> [0, 1]
+two_sum_sorted([3, 3], 6) -> [0, 1]
+big: two_sum_sorted(list(range(60000)), 119997) -> [59998, 59999]
+== sol
+def two_sum_sorted(nums, target):
+    l, r = 0, len(nums) - 1
+    while l < r:
+        s = nums[l] + nums[r]
+        if s == target:
+            return [l, r]
+        if s < target:
+            l += 1
+        else:
+            r -= 1
+    return []
+== why
+Time O(n), space O(1). LeetCode's version counts positions from 1, so read the question.
+
+#### three_sum | 3Sum | 15 | Two pointers | must | 35 | two-pointers
+== task
+Return all different triples of values that add up to 0. The order of the triples does not matter, but no triple may appear twice.
+
+```
+three_sum([-1, 0, 1, 2, -1, -4])  ->  [[-1, -1, 2], [-1, 0, 1]]
+```
+== hints
+Fix one number. What is left is a problem you already know.
+Sort first. Then the rest is Two Sum on a sorted array.
+Skip equal neighbours: once for the fixed number, and once for `l` after you found a triple.
+== start
+def three_sum(nums):
+    pass
+== tests
+three_sum([-1, 0, 1, 2, -1, -4]) ~> [[-1, -1, 2], [-1, 0, 1]]
+three_sum([0, 0, 0, 0]) ~> [[0, 0, 0]]
+three_sum([0, 1, 1]) ~> []
+three_sum([]) ~> []
+three_sum([-2, 0, 0, 2, 2]) ~> [[-2, 0, 2]]
+big: len(three_sum(list(range(-300, 301)))) -> 45000
+== sol
+def three_sum(nums):
+    nums.sort()
+    out = []
+    for i in range(len(nums) - 2):
+        if nums[i] > 0:                             # smallest is positive: no zero sum left
+            break
+        if i > 0 and nums[i] == nums[i - 1]:        # same first number again
+            continue
+        l, r = i + 1, len(nums) - 1
+        while l < r:
+            s = nums[i] + nums[l] + nums[r]
+            if s < 0:
+                l += 1
+            elif s > 0:
+                r -= 1
+            else:
+                out.append([nums[i], nums[l], nums[r]])
+                l += 1
+                r -= 1
+                while l < r and nums[l] == nums[l - 1]:   # same second number again
+                    l += 1
+    return out
+== why
+Time O(n²): one loop for the fixed number, one two-pointer pass inside. Space is O(1) besides the output and the sort.
+
+#### max_area | Container With Most Water | 11 | Two pointers | must | 20 | two-pointers
+== task
+`h[i]` is the height of a wall at position `i`. Choose two walls that hold the most water between them. The water area is the shorter wall times the distance.
+
+```
+max_area([1, 8, 6, 2, 5, 4, 8, 3, 7])  ->  49      walls 8 and 7, distance 7
+```
+== hints
+Start with the widest pair: both ends.
+When you move inwards the width shrinks. What must improve to make up for it?
+Move the pointer at the shorter wall. Moving the taller one can never help.
+== start
+def max_area(h):
+    pass
+== tests
+max_area([1, 8, 6, 2, 5, 4, 8, 3, 7]) -> 49
+max_area([1, 1]) -> 1
+max_area([4, 3, 2, 1, 4]) -> 16
+max_area([1, 2, 1]) -> 2
+big: max_area([5] * 60000) -> 299995
+== sol
+def max_area(h):
+    l, r, best = 0, len(h) - 1, 0
+    while l < r:
+        best = max(best, min(h[l], h[r]) * (r - l))
+        if h[l] < h[r]:
+            l += 1
+        else:
+            r -= 1
+    return best
+== why
+Time O(n), space O(1). The proof to say aloud: with the shorter wall kept, every other partner is closer and the height cannot grow, so that wall is finished.
+
+#### move_zeroes | Move Zeroes | 283 | Two pointers | must | 12 | two-pointers
+== task
+Move all zeroes to the end and keep the order of the other numbers. Change the list in place and return nothing.
+
+```
+nums = [0, 1, 0, 3, 12]
+move_zeroes(nums)       ->  nums is now [1, 3, 12, 0, 0]
+```
+== hints
+Use one pointer that reads and one that marks where the next non-zero goes.
+When `read` finds a non-zero, swap it to `write`, then move `write`.
+== start
+def move_zeroes(nums):
+    # change nums itself
+    pass
+== tests
+inplace(move_zeroes, [0, 1, 0, 3, 12]) -> [1, 3, 12, 0, 0]
+inplace(move_zeroes, [0]) -> [0]
+inplace(move_zeroes, [1, 2]) -> [1, 2]
+inplace(move_zeroes, [0, 0, 5]) -> [5, 0, 0]
+big: inplace(move_zeroes, [0, 1] * 30000) -> [1] * 30000 + [0] * 30000
+== sol
+def move_zeroes(nums):
+    write = 0
+    for read in range(len(nums)):
+        if nums[read] != 0:
+            nums[write], nums[read] = nums[read], nums[write]
+            write += 1
+== why
+Time O(n), space O(1). Using `nums.remove(0)` and `append(0)` in a loop is O(n²), because every `remove` shifts the rest.
+
+#### remove_duplicates | Remove Duplicates from a sorted array | 26 | Two pointers | extra | 12 | two-pointers
+== task
+`nums` is sorted. Move the unique values to the front, in place, and return how many there are. What stays behind them does not matter.
+
+```
+nums = [1, 1, 2, 2, 3]
+remove_duplicates(nums)  ->  3, and nums starts with [1, 2, 3]
+```
+== hints
+The array is sorted, so equal values are neighbours.
+Keep `write`, the place for the next unique value. Compare with the last value you wrote.
+== start
+def remove_duplicates(nums):
+    pass
+== tests
+head(remove_duplicates, [1, 1, 2, 2, 3]) -> [1, 2, 3]
+head(remove_duplicates, []) -> []
+head(remove_duplicates, [7]) -> [7]
+head(remove_duplicates, [0, 0, 1, 1, 1, 2, 2, 3, 3, 4]) -> [0, 1, 2, 3, 4]
+== sol
+def remove_duplicates(nums):
+    write = 0
+    for x in nums:
+        if write == 0 or x != nums[write - 1]:
+            nums[write] = x
+            write += 1
+    return write
+== why
+Time O(n), space O(1). Follow-up: allow each value twice. Change the test to `write < 2 or x != nums[write - 2]`.
+
+#### merge_sorted | Merge Sorted Array | 88 | Two pointers | must | 18 | two-pointers
+== task
+`a` has `m` sorted numbers followed by empty places, shown as 0. `b` has `n` sorted numbers. Merge `b` into `a`, in place.
+
+```
+a = [1, 3, 5, 0, 0, 0]
+merge(a, 3, [2, 5, 6], 3)   ->  a is now [1, 2, 3, 5, 5, 6]
+```
+== hints
+Filling from the front would overwrite numbers in `a` that you still need.
+Where is the free space? Fill from there.
+Compare the two largest and write at the end. Stop when `b` is used up.
+== start
+def merge(a, m, b, n):
+    pass
+== tests
+inplace(merge, [1, 3, 5, 0, 0, 0], 3, [2, 5, 6], 3) -> [1, 2, 3, 5, 5, 6]
+inplace(merge, [1], 1, [], 0) -> [1]
+inplace(merge, [0], 0, [1], 1) -> [1]
+inplace(merge, [4, 5, 6, 0, 0, 0], 3, [1, 2, 3], 3) -> [1, 2, 3, 4, 5, 6]
+== sol
+def merge(a, m, b, n):
+    i, j, k = m - 1, n - 1, m + n - 1
+    while j >= 0:                          # only b has to be moved completely
+        if i >= 0 and a[i] > b[j]:
+            a[k] = a[i]
+            i -= 1
+        else:
+            a[k] = b[j]
+            j -= 1
+        k -= 1
+== why
+Time O(m + n), space O(1). When `b` is used up, the rest of `a` is already in the right place.
+
+#### sort_colors | Sort Colors | 75 | Two pointers | extra | 20 | two-pointers
+== task
+The list holds only 0, 1 and 2. Sort it in place in one pass, without `sort`.
+
+```
+nums = [2, 0, 2, 1, 1, 0]   ->   [0, 0, 1, 1, 2, 2]
+```
+== hints
+Keep three zones: 0s on the left, 2s on the right, and 1s between.
+Use `low`, `i` and `high`. A 0 is swapped to `low`, a 2 to `high`.
+After a swap with `high`, do not move `i`: the new number has not been checked.
+== start
+def sort_colors(nums):
+    pass
+== tests
+inplace(sort_colors, [2, 0, 2, 1, 1, 0]) -> [0, 0, 1, 1, 2, 2]
+inplace(sort_colors, [2, 0, 1]) -> [0, 1, 2]
+inplace(sort_colors, [2, 2, 0]) -> [0, 2, 2]
+inplace(sort_colors, [1]) -> [1]
+== sol
+def sort_colors(nums):
+    low, i, high = 0, 0, len(nums) - 1
+    while i <= high:
+        if nums[i] == 0:
+            nums[low], nums[i] = nums[i], nums[low]
+            low += 1
+            i += 1
+        elif nums[i] == 2:
+            nums[high], nums[i] = nums[i], nums[high]
+            high -= 1                      # i stays: the new nums[i] is unknown
+        else:
+            i += 1
+== why
+Time O(n), space O(1). This is called the Dutch national flag method, and quicksort uses the same split.
+
+#### trap | Trapping Rain Water | 42 | Two pointers | extra | 35 | two-pointers
+== task
+`h[i]` is the height of a bar of width 1. Return how much rain stays between the bars.
+
+```
+trap([0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1])  ->  6
+```
+== hints
+Look at one position only. What decides how high the water stands there?
+Water at `i` = min(tallest on the left, tallest on the right) - `h[i]`.
+Two pointers: the side with the smaller maximum is already decided, so handle that side.
+== start
+def trap(h):
+    pass
+== tests
+trap([0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]) -> 6
+trap([4, 2, 0, 3, 2, 5]) -> 9
+trap([]) -> 0
+trap([3, 2, 1]) -> 0
+big: trap([5] + [0] * 60000 + [5]) -> 300000
+== sol
+def trap(h):
+    if not h:
+        return 0
+    l, r = 0, len(h) - 1
+    left_max, right_max, water = h[l], h[r], 0
+    while l < r:
+        if left_max <= right_max:          # the left side decides
+            l += 1
+            left_max = max(left_max, h[l])
+            water += left_max - h[l]
+        else:
+            r -= 1
+            right_max = max(right_max, h[r])
+            water += right_max - h[r]
+    return water
+== why
+Time O(n), space O(1). If this is hard to explain, give the version with two helper arrays first (tallest on the left, tallest on the right). It is also O(n) time and much easier to defend.
+
+#### max_average | Best average of k days | 643 | Sliding window | extra | 12 | sliding-window
+== task
+Return the largest average of any `k` neighbouring numbers.
+
+```
+max_average([1, 12, -5, -6, 50, 3], 4)  ->  12.75      (12 - 5 - 6 + 50) / 4
+```
+== hints
+Do not add up each window again. What changes when the window moves by one?
+Add the number that enters and subtract the one that leaves.
+== start
+def max_average(nums, k):
+    pass
+== tests
+max_average([1, 12, -5, -6, 50, 3], 4) -> 12.75
+max_average([5], 1) -> 5.0
+max_average([-1, -2, -3], 2) -> -1.5
+big: max_average([1] * 40000, 20000) -> 1.0
+== sol
+def max_average(nums, k):
+    window = sum(nums[:k])
+    best = window                        # not 0: all numbers may be negative
+    for i in range(k, len(nums)):
+        window += nums[i] - nums[i - k]  # one enters, one leaves
+        best = max(best, window)
+    return best / k
+== why
+Time O(n), space O(1). Compare sums and divide only once at the end.
+
+#### min_subarray_len | Minimum Size Subarray Sum | 209 | Sliding window | must | 22 | sliding-window
+== task
+All numbers are positive. Return the length of the shortest subarray whose sum is at least `target`, or 0 if there is none.
+
+```
+min_subarray_len(7, [2, 3, 1, 2, 4, 3])  ->  2      the subarray [4, 3]
+```
+== hints
+Grow the window to the right until the sum is big enough.
+As soon as it is, shrink from the left while it stays big enough.
+Record the length inside the shrinking loop, before you remove the left number.
+== start
+def min_subarray_len(target, nums):
+    pass
+== tests
+min_subarray_len(7, [2, 3, 1, 2, 4, 3]) -> 2
+min_subarray_len(4, [1, 4, 4]) -> 1
+min_subarray_len(11, [1, 1, 1, 1]) -> 0
+min_subarray_len(15, [1, 2, 3, 4, 5]) -> 5
+big: min_subarray_len(30000, [1] * 60000) -> 30000
+== sol
+def min_subarray_len(target, nums):
+    left = total = 0
+    best = float('inf')
+    for right, x in enumerate(nums):
+        total += x
+        while total >= target:
+            best = min(best, right - left + 1)
+            total -= nums[left]
+            left += 1
+    return 0 if best == float('inf') else best
+== why
+Time O(n): `left` and `right` each move forward at most n times. It works only because the numbers are positive, so removing one always makes the sum smaller.
+
+#### longest_ones | Longest run of 1s with k flips | 1004 | Sliding window | must | 22 | sliding-window
+== task
+The list holds 0s and 1s. You may turn at most `k` zeroes into ones. Return the length of the longest run of ones you can get.
+
+```
+longest_ones([1, 1, 0, 0, 1, 1, 1, 0, 1], 1)  ->  5      flip the last 0
+```
+== hints
+Say it in another way: find the longest window with at most `k` zeroes.
+Count the zeroes in the window. When there are too many, move `left`.
+== start
+def longest_ones(nums, k):
+    pass
+== tests
+longest_ones([1, 1, 0, 0, 1, 1, 1, 0, 1], 1) -> 5
+longest_ones([1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0], 2) -> 6
+longest_ones([0, 0, 0], 0) -> 0
+longest_ones([0, 0, 0], 5) -> 3
+big: longest_ones([1, 0] * 30000, 30000) -> 60000
+== sol
+def longest_ones(nums, k):
+    left = zeros = best = 0
+    for right, x in enumerate(nums):
+        if x == 0:
+            zeros += 1
+        while zeros > k:                 # window is not allowed: shrink
+            if nums[left] == 0:
+                zeros -= 1
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+== why
+Time O(n), space O(1). For the longest window you record after the shrinking loop. For the shortest you record inside it.
+
+#### subarray_sum | Subarray Sum Equals K | 560 | Prefix sum | must | 25 | prefix-sums
+== task
+Return how many subarrays add up to exactly `k`. Numbers may be negative.
+
+```
+subarray_sum([1, 2, 3, -3, 3], 3)  ->  5
+```
+== hints
+Negative numbers are allowed, so a sliding window does not work. Why?
+The sum of a subarray is one running total minus an earlier running total.
+You need `total - earlier = k`. How many earlier totals equal `total - k`? Count them in a dict that starts as `{0: 1}`.
+== start
+def subarray_sum(nums, k):
+    pass
+== tests
+subarray_sum([1, 2, 3, -3, 3], 3) -> 5
+subarray_sum([1, 1, 1], 2) -> 2
+subarray_sum([1, 2, 3], 3) -> 2
+subarray_sum([0, 0], 0) -> 3
+subarray_sum([], 0) -> 0
+big: subarray_sum([1] * 40000, 20000) -> 20001
+== sol
+def subarray_sum(nums, k):
+    seen = {0: 1}                        # running total -> how often
+    total = count = 0
+    for x in nums:
+        total += x
+        count += seen.get(total - k, 0)  # look up first
+        seen[total] = seen.get(total, 0) + 1
+    return count
+== why
+Time O(n), space O(n). Without `{0: 1}` you miss every subarray that starts at index 0.
+
+#### product_except_self | Product of Array Except Self | 238 | Prefix sum | must | 22 | prefix-sums
+== task
+Return a list where position `i` holds the product of all numbers except `nums[i]`. Do not use division, and aim for O(n).
+
+```
+product_except_self([1, 2, 3, 4])  ->  [24, 12, 8, 6]
+```
+== hints
+Everything except position `i` is: all on the left times all on the right.
+First pass: fill `out[i]` with the product of everything on the left.
+Second pass from the right: keep a running product and multiply it in.
+== start
+def product_except_self(nums):
+    pass
+== tests
+product_except_self([1, 2, 3, 4]) -> [24, 12, 8, 6]
+product_except_self([-1, 1, 0, -3, 3]) -> [0, 0, 9, 0, 0]
+product_except_self([0, 0, 2]) -> [0, 0, 0]
+product_except_self([5, 2]) -> [2, 5]
+big: product_except_self([1] * 50000) -> [1] * 50000
+== sol
+def product_except_self(nums):
+    out = [1] * len(nums)
+    left = 1
+    for i, x in enumerate(nums):
+        out[i] = left                    # everything before i
+        left *= x
+    right = 1
+    for i in range(len(nums) - 1, -1, -1):
+        out[i] *= right                  # times everything after i
+        right *= nums[i]
+    return out
+== why
+Time O(n), and O(1) extra space besides the answer. Division would fail as soon as the list holds a 0.
+
+#### range_sum | Range Sum Query | 303 | Prefix sum | extra | 12 | prefix-sums
+== task
+Write a class that answers many questions "what is the sum from index `i` to `j`, both included?" in O(1) each.
+
+```
+r = RangeSum([5, 3, 8, 6])
+r.query(1, 3)   ->   17
+```
+== hints
+Do the work once in `__init__`.
+Store running totals with an extra 0 in front, so that `i = 0` needs no special case.
+== start
+class RangeSum:
+    def __init__(self, nums):
+        pass
+
+    def query(self, i, j):
+        pass
+== tests
+RangeSum([5, 3, 8, 6]).query(1, 3) -> 17
+RangeSum([5, 3, 8, 6]).query(0, 0) -> 5
+RangeSum([5, 3, 8, 6]).query(0, 3) -> 22
+RangeSum([-2, 0, 3, -5, 2, -1]).query(2, 5) -> -1
+big: (lambda r: sum(r.query(0, 39999) for _ in range(20000)))(RangeSum([1] * 40000)) -> 800000000
+== sol
+class RangeSum:
+    def __init__(self, nums):
+        self.pre = [0]
+        for x in nums:
+            self.pre.append(self.pre[-1] + x)
+
+    def query(self, i, j):
+        return self.pre[j + 1] - self.pre[i]
+== why
+O(n) once, then O(1) for each question.
+
+#### car_pooling | Car Pooling | 1094 | Prefix sum | extra | 20 | prefix-sums
+== task
+Each trip is `[people, start, end]`. People get in at `start` and leave at `end`. Return `True` if a car with `capacity` seats can do all trips. Stops are numbered 0 to 1000.
+
+```
+car_pooling([[2, 1, 5], [3, 3, 7]], 4)  ->  False      5 people between stops 3 and 5
+```
+== hints
+Do not fill every stop of every trip. Only the changes matter.
+At `start` the count goes up, at `end` it goes down. Store the changes in an array.
+The running total of the changes is the number of people in the car.
+== start
+def car_pooling(trips, capacity):
+    pass
+== tests
+car_pooling([[2, 1, 5], [3, 3, 7]], 4) -> False
+car_pooling([[2, 1, 5], [3, 3, 7]], 5) -> True
+car_pooling([[2, 1, 5], [3, 5, 7]], 3) -> True
+car_pooling([], 1) -> True
+== sol
+def car_pooling(trips, capacity):
+    change = [0] * 1001
+    for people, start, end in trips:
+        change[start] += people
+        change[end] -= people            # they left, so the seat is free at 'end'
+    inside = 0
+    for c in change:
+        inside += c
+        if inside > capacity:
+            return False
+    return True
+== why
+Time O(trips + stops). This is called a difference array. The same idea counts how many jobs run at the same moment.
+
+#### max_subarray | Maximum Subarray | 53 | Running best | must | 18 | kadane
+== task
+Return the largest sum of any subarray with at least one number.
+
+```
+max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4])  ->  6      the subarray [4, -1, 2, 1]
+```
+== hints
+Ask at each position: what is the best subarray that ENDS here?
+It is either this number alone, or this number added to the best one that ended before it.
+Start with the first number and not with 0, because all numbers may be negative.
+== start
+def max_subarray(nums):
+    pass
+== tests
+max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]) -> 6
+max_subarray([-3, -1, -2]) -> -1
+max_subarray([5]) -> 5
+max_subarray([5, 4, -1, 7, 8]) -> 23
+big: max_subarray([1] * 60000) -> 60000
+== sol
+def max_subarray(nums):
+    cur = best = nums[0]
+    for x in nums[1:]:
+        cur = max(x, cur + x)      # start again here, or continue
+        best = max(best, cur)
+    return best
+== why
+Time O(n). `nums[1:]` makes a copy, so say "O(n) space here, O(1) if I loop over indexes". Follow-up: return the positions too.
+
+#### max_profit | Best Time to Buy and Sell Stock | 121 | Running best | must | 12 | kadane
+== task
+`prices[i]` is the price on day `i`. Buy once and sell on a later day. Return the largest profit, or 0 if none is possible.
+
+```
+max_profit([7, 1, 5, 3, 6, 4])  ->  5      buy at 1, sell at 6
+```
+== hints
+If you sell today, which day should you have bought on?
+Remember the lowest price so far while you walk through the days.
+== start
+def max_profit(prices):
+    pass
+== tests
+max_profit([7, 1, 5, 3, 6, 4]) -> 5
+max_profit([7, 6, 4, 3, 1]) -> 0
+max_profit([2]) -> 0
+max_profit([2, 4, 1, 3]) -> 2
+big: max_profit(list(range(60000))) -> 59999
+== sol
+def max_profit(prices):
+    low, best = float('inf'), 0
+    for p in prices:
+        best = max(best, p - low)   # sell today
+        low = min(low, p)           # or remember today as the cheapest day
+    return best
+== why
+Time O(n), space O(1). `max(prices) - min(prices)` is wrong, because the highest price may come before the lowest.
+
+#### max_product | Maximum Product Subarray | 152 | Running best | extra | 25 | kadane
+== task
+Return the largest product of any subarray with at least one number.
+
+```
+max_product([2, 3, -2, 4, -1])  ->  48      the whole array
+```
+== hints
+What happens to the smallest product when you multiply it by a negative number?
+Keep both the largest and the smallest product that end here.
+== start
+def max_product(nums):
+    pass
+== tests
+max_product([2, 3, -2, 4, -1]) -> 48
+max_product([2, 3, -2, 4]) -> 6
+max_product([-2, 0, -1]) -> 0
+max_product([-2]) -> -2
+max_product([-2, 3, -4]) -> 24
+== sol
+def max_product(nums):
+    best = hi = lo = nums[0]
+    for x in nums[1:]:
+        choices = (x, hi * x, lo * x)
+        hi, lo = max(choices), min(choices)   # both from the OLD hi and lo
+        best = max(best, hi)
+    return best
+== why
+Time O(n). The trap is to update `hi` first and then use the new `hi` for `lo`. Building `choices` first avoids it.
+
+#### merge_intervals | Merge Intervals | 56 | Sort first | must | 20 | sort-first
+== task
+Each interval is `[start, end]`. Join all that overlap or touch.
+
+```
+merge_intervals([[1, 3], [8, 10], [2, 6]])  ->  [[1, 6], [8, 10]]
+```
+== hints
+In a random order you have to compare every pair. What does sorting by start give you?
+After sorting, an interval can only overlap the last one in your answer.
+If it does, the new end is the larger of the two ends.
+== start
+def merge_intervals(intervals):
+    pass
+== tests
+merge_intervals([[1, 3], [8, 10], [2, 6]]) -> [[1, 6], [8, 10]]
+merge_intervals([[1, 4], [4, 5]]) -> [[1, 5]]
+merge_intervals([[1, 10], [2, 3]]) -> [[1, 10]]
+merge_intervals([]) -> []
+merge_intervals([[5, 6]]) -> [[5, 6]]
+big: merge_intervals([[i, i + 1] for i in range(30000)]) -> [[0, 30000]]
+== sol
+def merge_intervals(intervals):
+    out = []
+    for start, end in sorted(intervals):
+        if out and start <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], end)   # max: the old one may be longer
+        else:
+            out.append([start, end])
+    return out
+== why
+Time O(n log n) for the sort. Writing `out[-1][1] = end` without `max` fails on `[[1, 10], [2, 3]]`.
+
+#### min_difference | Smallest difference | 1200 | Sort first | extra | 12 | sort-first
+== task
+Return the smallest difference between any two numbers of the list. The list has at least two numbers.
+
+```
+min_difference([10, 3, 21, 8])  ->  2      10 and 8
+```
+== hints
+Checking all pairs is O(n²). Which pairs can be the closest after sorting?
+Only neighbours.
+== start
+def min_difference(nums):
+    pass
+== tests
+min_difference([10, 3, 21, 8]) -> 2
+min_difference([5, 5]) -> 0
+min_difference([-4, 9, 1]) -> 5
+big: min_difference(list(range(0, 120000, 3))) -> 3
+== sol
+def min_difference(nums):
+    s = sorted(nums)
+    return min(b - a for a, b in zip(s, s[1:]))
+== why
+Time O(n log n). `zip(s, s[1:])` gives all neighbour pairs without index mistakes.
+
+#### rotate | Rotate Array | 189 | In place | must | 15 | in-place
+== task
+Move every element `k` places to the right. Elements that fall off the end come back at the front. Change the list in place.
+
+```
+nums = [1, 2, 3, 4, 5, 6, 7]
+rotate(nums, 3)    ->   nums is now [5, 6, 7, 1, 2, 3, 4]
+```
+== hints
+`k` can be larger than the list. What is a rotation by 10 in a list of 7?
+Reverse the whole list. What is wrong now, and how do you repair it?
+Reverse all, then the first `k`, then the rest.
+== start
+def rotate(nums, k):
+    pass
+== tests
+inplace(rotate, [1, 2, 3, 4, 5, 6, 7], 3) -> [5, 6, 7, 1, 2, 3, 4]
+inplace(rotate, [1, 2], 3) -> [2, 1]
+inplace(rotate, [1], 0) -> [1]
+inplace(rotate, [1, 2, 3], 3) -> [1, 2, 3]
+big: inplace(rotate, list(range(50000)), 25000) -> list(range(25000, 50000)) + list(range(25000))
+== sol
+def rotate(nums, k):
+    n = len(nums)
+    k %= n
+
+    def reverse(l, r):
+        while l < r:
+            nums[l], nums[r] = nums[r], nums[l]
+            l += 1
+            r -= 1
+
+    reverse(0, n - 1)
+    reverse(0, k - 1)
+    reverse(k, n - 1)
+== why
+Time O(n), space O(1). The short version `nums[:] = nums[-k:] + nums[:-k]` uses O(n) space. After `k %= n` it also works for `k = 0`, because `nums[-0:]` is the whole list and `nums[:-0]` is empty.
+
+#### majority | Majority Element | 169 | In place | extra | 15 | in-place
+== task
+One value appears more than half of the time. Return it with O(1) extra space.
+
+```
+majority([2, 2, 1, 1, 1, 2, 2])  ->  2
+```
+== hints
+With a Counter it is easy, but that is O(n) space.
+Let each different value cancel one vote. Who is left at the end?
+== start
+def majority(nums):
+    pass
+== tests
+majority([2, 2, 1, 1, 1, 2, 2]) -> 2
+majority([3]) -> 3
+majority([1, 2, 2]) -> 2
+big: majority([7, 1] * 20000 + [7]) -> 7
+== sol
+def majority(nums):
+    candidate, votes = None, 0
+    for x in nums:
+        if votes == 0:
+            candidate = x
+        votes += 1 if x == candidate else -1
+    return candidate
+== why
+Time O(n), space O(1). It is called Boyer-Moore voting. If the question does not promise a majority, count the candidate in a second pass.
+
+#### first_missing_positive | First Missing Positive | 41 | In place | extra | 35 | in-place
+== task
+Return the smallest positive whole number that is not in the list. Use O(n) time and O(1) extra space.
+
+```
+first_missing_positive([3, 4, -1, 1])  ->  2
+```
+== hints
+With n numbers, the answer lies between 1 and n + 1. Why?
+Use the array itself as a table: value `v` belongs at index `v - 1`.
+Swap each number to its place. Then the first index with a wrong number gives the answer.
+== start
+def first_missing_positive(nums):
+    pass
+== tests
+first_missing_positive([3, 4, -1, 1]) -> 2
+first_missing_positive([1, 2, 0]) -> 3
+first_missing_positive([7, 8, 9]) -> 1
+first_missing_positive([1, 1]) -> 2
+first_missing_positive([]) -> 1
+big: first_missing_positive(list(range(50000, 0, -1))) -> 50001
+== sol
+def first_missing_positive(nums):
+    n = len(nums)
+    for i in range(n):
+        while 1 <= nums[i] <= n and nums[nums[i] - 1] != nums[i]:
+            home = nums[i] - 1
+            nums[i], nums[home] = nums[home], nums[i]
+    for i in range(n):
+        if nums[i] != i + 1:
+            return i + 1
+    return n + 1
+== why
+Time O(n): each swap puts one number in its final place, so there are at most n swaps. Save `home` first. In `nums[i], nums[nums[i] - 1] = ...` Python changes `nums[i]` before it works out the second index.
+
+#### next_permutation | Next Permutation | 31 | In place | extra | 30 | in-place
+== task
+Change the list to the next larger arrangement of its numbers, in place. If it is already the largest, change it to the smallest.
+
+```
+[1, 3, 5, 4, 2]   ->   [1, 4, 2, 3, 5]
+```
+== hints
+Look from the right. As long as the numbers grow to the left, that part is already the largest possible.
+Find the first number from the right that is smaller than its right neighbour.
+Swap it with the last number on its right that is larger. Then reverse everything to the right.
+== start
+def next_permutation(nums):
+    pass
+== tests
+inplace(next_permutation, [1, 3, 5, 4, 2]) -> [1, 4, 2, 3, 5]
+inplace(next_permutation, [1, 2, 3]) -> [1, 3, 2]
+inplace(next_permutation, [3, 2, 1]) -> [1, 2, 3]
+inplace(next_permutation, [1, 1, 5]) -> [1, 5, 1]
+inplace(next_permutation, [1]) -> [1]
+== sol
+def next_permutation(nums):
+    i = len(nums) - 2
+    while i >= 0 and nums[i] >= nums[i + 1]:
+        i -= 1
+    if i >= 0:
+        j = len(nums) - 1
+        while nums[j] <= nums[i]:
+            j -= 1
+        nums[i], nums[j] = nums[j], nums[i]
+    nums[i + 1:] = reversed(nums[i + 1:])     # with i = -1 this reverses everything
+== why
+Time O(n). The slice makes a copy. Say so, and offer a two-pointer reverse if they want O(1) space.
+
+#### rotate_image | Rotate Image | 48 | Matrix | must | 18 | matrix
+== task
+Turn an n × n grid by 90 degrees clockwise, in place.
+
+```
+[[1, 2, 3],         [[7, 4, 1],
+ [4, 5, 6],   ->     [8, 5, 2],
+ [7, 8, 9]]          [9, 6, 3]]
+```
+== hints
+Moving four cells at a time works, but the indexes are hard to get right.
+What do you get when you swap rows and columns? What is still wrong?
+Transpose, then reverse each row.
+== start
+def rotate_image(m):
+    pass
+== tests
+inplace(rotate_image, [[1, 2, 3], [4, 5, 6], [7, 8, 9]]) -> [[7, 4, 1], [8, 5, 2], [9, 6, 3]]
+inplace(rotate_image, [[1, 2], [3, 4]]) -> [[3, 1], [4, 2]]
+inplace(rotate_image, [[1]]) -> [[1]]
+== sol
+def rotate_image(m):
+    n = len(m)
+    for r in range(n):
+        for c in range(r + 1, n):               # only above the diagonal
+            m[r][c], m[c][r] = m[c][r], m[r][c]
+    for row in m:
+        row.reverse()
+== why
+Time O(n²), which is every cell once, and O(1) space. If `c` starts at 0, every pair is swapped twice and nothing changes. For anticlockwise, reverse each row first, then transpose.
+
+#### spiral | Spiral Matrix | 54 | Matrix | must | 25 | matrix
+== task
+Return all values in spiral order: right, down, left, up, and then inwards.
+
+```
+[[1, 2, 3],
+ [4, 5, 6],
+ [7, 8, 9]]    ->   [1, 2, 3, 6, 9, 8, 7, 4, 5]
+```
+== hints
+Keep four walls: top, bottom, left, right. After each side, move that wall in.
+A single row or column left in the middle must not be read twice.
+== start
+def spiral(m):
+    pass
+== tests
+spiral([[1, 2, 3], [4, 5, 6], [7, 8, 9]]) -> [1, 2, 3, 6, 9, 8, 7, 4, 5]
+spiral([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]) -> [1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7]
+spiral([[1, 2, 3]]) -> [1, 2, 3]
+spiral([[1], [2], [3]]) -> [1, 2, 3]
+spiral([[7]]) -> [7]
+== sol
+def spiral(m):
+    out = []
+    top, bottom, left, right = 0, len(m) - 1, 0, len(m[0]) - 1
+    while top <= bottom and left <= right:
+        for c in range(left, right + 1):
+            out.append(m[top][c])
+        top += 1
+        for r in range(top, bottom + 1):
+            out.append(m[r][right])
+        right -= 1
+        if top <= bottom:                         # is a row left?
+            for c in range(right, left - 1, -1):
+                out.append(m[bottom][c])
+            bottom -= 1
+        if left <= right:                         # is a column left?
+            for r in range(bottom, top - 1, -1):
+                out.append(m[r][left])
+            left += 1
+    return out
+== why
+Time O(rows × columns). Without the two `if` checks, a single middle row is read twice.
+
+#### set_zeroes | Set Matrix Zeroes | 73 | Matrix | extra | 20 | matrix
+== task
+If a cell is 0, set its whole row and column to 0, in place.
+
+```
+[[1, 1, 1],        [[1, 0, 1],
+ [1, 0, 1],   ->    [0, 0, 0],
+ [1, 1, 1]]         [1, 0, 1]]
+```
+== hints
+If you write zeroes while you read, new zeroes spread over everything.
+First find all rows and columns with a zero, then write.
+== start
+def set_zeroes(m):
+    pass
+== tests
+inplace(set_zeroes, [[1, 1, 1], [1, 0, 1], [1, 1, 1]]) -> [[1, 0, 1], [0, 0, 0], [1, 0, 1]]
+inplace(set_zeroes, [[0, 1, 2], [3, 4, 5]]) -> [[0, 0, 0], [0, 4, 5]]
+inplace(set_zeroes, [[1]]) -> [[1]]
+== sol
+def set_zeroes(m):
+    rows = {r for r, row in enumerate(m) for x in row if x == 0}
+    cols = {c for row in m for c, x in enumerate(row) if x == 0}
+    for r in range(len(m)):
+        for c in range(len(m[0])):
+            if r in rows or c in cols:
+                m[r][c] = 0
+== why
+Time O(rows × columns), space O(rows + columns). The O(1) version stores the marks in the first row and column. Offer it only if they ask.
+
+#### chunk_tokens | Split a document into overlapping chunks | - | Practical | ml | 18 | practical
+== task
+A document is a list of tokens. Split it into chunks of `size` tokens, where each chunk repeats the last `overlap` tokens of the one before. The last chunk may be shorter, but no chunk may be fully inside another. If `overlap` is not smaller than `size`, raise `ValueError`.
+
+```
+chunk_tokens([1, 2, 3, 4, 5, 6, 7], 4, 1)  ->  [[1, 2, 3, 4], [4, 5, 6, 7]]
+```
+== hints
+How far does the start move from one chunk to the next?
+The step is `size - overlap`. What happens when that is 0?
+Stop as soon as a chunk reaches the end. Otherwise the last chunk holds only repeated tokens.
+== start
+def chunk_tokens(tokens, size, overlap):
+    pass
+== tests
+chunk_tokens([1, 2, 3, 4, 5, 6, 7], 4, 1) -> [[1, 2, 3, 4], [4, 5, 6, 7]]
+chunk_tokens([1, 2, 3, 4, 5], 2, 0) -> [[1, 2], [3, 4], [5]]
+chunk_tokens([1, 2], 5, 2) -> [[1, 2]]
+chunk_tokens([], 4, 1) -> []
+[len(c) for c in chunk_tokens(list(range(10)), 4, 2)] -> [4, 4, 4, 4]
+== sol
+def chunk_tokens(tokens, size, overlap):
+    if size <= 0 or not 0 <= overlap < size:
+        raise ValueError("need 0 <= overlap < size")
+    out = []
+    for start in range(0, len(tokens), size - overlap):
+        out.append(tokens[start:start + size])
+        if start + size >= len(tokens):      # this chunk reached the end
+            break
+    return out
+== why
+Time O(number of tokens written). Without the `break`, the first example returns a third chunk `[7]` that is already inside the second.
+
+#### pad_batch | Pad a batch and build the mask | - | Practical | ml | 15 | practical
+== task
+A model needs lists of the same length. Fill each list with `pad` on the right, up to the longest one. Also return a mask with 1 for a real token and 0 for padding. Do not change the input.
+
+```
+pad_batch([[5, 6, 7], [8]], 0)  ->  ([[5, 6, 7], [8, 0, 0]], [[1, 1, 1], [1, 0, 0]])
+```
+== hints
+Find the longest length first. What does `max` do with an empty batch?
+`[pad] * n` builds the filling. Use `+`, which makes a new list.
+== start
+def pad_batch(batch, pad):
+    pass
+== tests
+pad_batch([[5, 6, 7], [8]], 0) -> ([[5, 6, 7], [8, 0, 0]], [[1, 1, 1], [1, 0, 0]])
+pad_batch([[1, 2]], 9) -> ([[1, 2]], [[1, 1]])
+pad_batch([[], [4]], 0) -> ([[0], [4]], [[0], [1]])
+pad_batch([], 0) -> ([], [])
+== sol
+def pad_batch(batch, pad):
+    longest = max((len(x) for x in batch), default=0)
+    ids = [x + [pad] * (longest - len(x)) for x in batch]
+    mask = [[1] * len(x) + [0] * (longest - len(x)) for x in batch]
+    return ids, mask
+== why
+Time O(batch × longest). Build the mask from the lengths, not from `token != pad`: a real token may have the same number as the padding.
+
+#### recall_at_k | Precision and recall at k | - | Practical | ml | 15 | practical
+== task
+`ranked` lists the document ids a search returned, best first. `relevant` lists the correct ones. Return `(precision, recall)` for the first `k` results. Precision divides by `k`, and recall divides by the number of relevant documents. If nothing is relevant, recall is 0.0.
+
+```
+precision_recall([7, 3, 9, 1], [3, 1, 5], 2)  ->  (0.5, 0.3333)      rounded to 4 digits
+```
+== hints
+Which data structure makes "is this id relevant?" fast?
+Count hits in `ranked[:k]`. Protect both divisions.
+== start
+def precision_recall(ranked, relevant, k):
+    # round both to 4 digits
+    pass
+== tests
+precision_recall([7, 3, 9, 1], [3, 1, 5], 2) -> (0.5, 0.3333)
+precision_recall([7, 3, 9, 1], [3, 1, 5], 4) -> (0.5, 0.6667)
+precision_recall([], [1], 3) -> (0.0, 0.0)
+precision_recall([1, 2], [], 2) -> (0.0, 0.0)
+precision_recall([1], [1], 5) -> (0.2, 1.0)
+== sol
+def precision_recall(ranked, relevant, k):
+    rel = set(relevant)
+    hits = sum(1 for d in ranked[:k] if d in rel)
+    precision = hits / k if k else 0.0
+    recall = hits / len(rel) if rel else 0.0
+    return round(precision, 4), round(recall, 4)
+== why
+Time O(k + relevant). Ask what to do when fewer than `k` results came back. Here precision still divides by `k`, as the task says.
+
+#### fuse_results | Join keyword and vector results | - | Practical | ml | 25 | practical
+== task
+Two searches each return a list of document ids, best first. Join them with reciprocal rank fusion: a document at rank `r` (starting at 1) gets `1 / (60 + r)` points from each list. Return the ids of the `k` best. With equal points, the id that appeared first keeps its place.
+
+```
+fuse([["a", "b", "c"], ["b", "d"]], 3)  ->  ["b", "a", "d"]
+```
+== hints
+Add the points in a dict: id -> points.
+`enumerate(lst, 1)` gives ranks that start at 1.
+Python's sort is stable and a dict keeps insertion order. So `sorted(..., key=points, reverse=True)` handles ties for you.
+== start
+def fuse(result_lists, k):
+    pass
+== tests
+fuse([["a", "b", "c"], ["b", "d"]], 3) -> ["b", "a", "d"]
+fuse([["a"], ["b"]], 2) -> ["a", "b"]
+fuse([[], []], 3) -> []
+fuse([["x", "y"]], 1) -> ["x"]
+== sol
+def fuse(result_lists, k):
+    points = {}
+    for lst in result_lists:
+        for rank, doc in enumerate(lst, 1):
+            points[doc] = points.get(doc, 0) + 1 / (60 + rank)
+    return sorted(points, key=points.get, reverse=True)[:k]
+== why
+Time O(n log n). `reverse=True` keeps the original order of ties, so it is still stable.
+
+#### top_k_docs | Top-k documents by cosine similarity | - | NumPy | ml | 25 | numpy
+== task
+`query` has D numbers and `docs` has the shape (N, D). Return the indexes of the `k` most similar documents by cosine similarity, best first, as a list. If `k` is larger than N, return all. No Python loops.
+
+```
+top_k_docs(np.array([1., 0.]), np.array([[0., 1.], [2., 0.], [1., 1.]]), 2)  ->  [1, 2]
+```
+== hints
+Cosine similarity is the dot product divided by both lengths.
+`docs @ query` gives all N dot products at once. `np.linalg.norm(docs, axis=1)` gives N lengths.
+`np.argsort(-scores)[:k]` gives the best first.
+== start
+import numpy as np
+
+def top_k_docs(query, docs, k):
+    pass
+== tests
+top_k_docs(np.array([1., 0.]), np.array([[0., 1.], [2., 0.], [1., 1.]]), 2) -> [1, 2]
+top_k_docs(np.array([1., 0.]), np.array([[-1., 0.], [5., 5.], [0.1, 0.]]), 1) -> [2]
+top_k_docs(np.array([1., 2.]), np.array([[1., 2.], [2., 1.]]), 9) -> [0, 1]
+top_k_docs(np.array([1., 0.]), np.array([[0., 0.], [3., 0.]]), 2) -> [1, 0]
+== sol
+import numpy as np
+
+def top_k_docs(query, docs, k):
+    lengths = np.linalg.norm(docs, axis=1) * np.linalg.norm(query)
+    scores = docs @ query / np.maximum(lengths, 1e-12)   # no division by zero
+    return np.argsort(-scores, kind="stable")[:k].tolist()
+== why
+Time O(N·D + N log N). For large N, `np.argpartition(-scores, k)[:k]` finds the k best in O(N), and then you sort only those k.
+
+#### softmax | Softmax that does not overflow | - | NumPy | ml | 18 | numpy
+== task
+`x` has the shape (rows, classes). Turn each row into probabilities that add up to 1. It must work for scores such as 1000.
+
+```
+softmax(np.array([[1000., 1000.]]))  ->  [[0.5, 0.5]]
+```
+== hints
+`np.exp(1000)` is infinite. Which number can you subtract from a row without changing its probabilities?
+Subtract the row maximum. Use `axis=1, keepdims=True`, so that shapes still fit.
+== start
+import numpy as np
+
+def softmax(x):
+    pass
+== tests
+softmax(np.array([[1000., 1000.]])).tolist() -> [[0.5, 0.5]]
+np.round(softmax(np.array([[1., 2., 3.]])), 4).tolist() -> [[0.09, 0.2447, 0.6652]]
+np.round(softmax(np.array([[0., 0.], [-1000., 0.]])), 4).tolist() -> [[0.5, 0.5], [0.0, 1.0]]
+softmax(np.array([[1., 2.], [3., 4.], [5., 6.]])).shape -> (3, 2)
+== sol
+import numpy as np
+
+def softmax(x):
+    e = np.exp(x - x.max(axis=1, keepdims=True))
+    return e / e.sum(axis=1, keepdims=True)
+== why
+Subtracting the maximum makes the largest value `exp(0) = 1`, so nothing overflows. The probabilities do not change, because the top and the bottom are divided by the same number.
+
+#### pairwise_distances | Distances between all pairs | - | NumPy | ml | 22 | numpy
+== task
+`a` has the shape (N, D) and `b` has (M, D). Return the (N, M) array of straight-line (Euclidean) distances. No Python loops.
+
+```
+pairwise(np.array([[0., 0.]]), np.array([[3., 4.], [0., 1.]]))  ->  [[5.0, 1.0]]
+```
+== hints
+You want every row of `a` minus every row of `b`. Which shapes would broadcast to (N, M, D)?
+`a[:, None, :]` has the shape (N, 1, D). Subtract `b`, square, add over the last axis, take the root.
+== start
+import numpy as np
+
+def pairwise(a, b):
+    pass
+== tests
+pairwise(np.array([[0., 0.]]), np.array([[3., 4.], [0., 1.]])).tolist() -> [[5.0, 1.0]]
+pairwise(np.zeros((2, 3)), np.zeros((4, 3))).shape -> (2, 4)
+np.round(pairwise(np.array([[1., 1.], [2., 2.]]), np.array([[1., 1.]])), 3).tolist() -> [[0.0], [1.414]]
+== sol
+import numpy as np
+
+def pairwise(a, b):
+    diff = a[:, None, :] - b            # (N, 1, D) - (M, D) -> (N, M, D)
+    return np.sqrt((diff ** 2).sum(axis=-1))
+== why
+The middle array holds N·M·D numbers. For large inputs say: "I would use `a² + b² - 2ab`, which needs only N·M", and clip small negative rounding errors to 0 before the root.
+#### binary_search | Binary Search | 704 | Binary search | must | 12 | binary-search
+== task
+`nums` is sorted and has no duplicates. Return the position of `target`, or -1.
+
+```
+binary_search([1, 3, 5, 8, 12], 8)  ->  3
+```
+== hints
+Look at the middle number. Which half can you throw away?
+Keep `lo` and `hi`, both still possible. The loop runs while `lo <= hi`.
+== start
+def binary_search(nums, target):
+    pass
+== tests
+binary_search([1, 3, 5, 8, 12], 8) -> 3
+binary_search([1, 3, 5, 8, 12], 1) -> 0
+binary_search([1, 3, 5, 8, 12], 12) -> 4
+binary_search([1, 3, 5, 8, 12], 4) -> -1
+binary_search([], 4) -> -1
+== sol
+def binary_search(nums, target):
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+== why
+Write `mid + 1` and `mid - 1`. With `lo = mid` the loop can stop moving and never end. In Java or C++, `(lo + hi)` can overflow, so people write `lo + (hi - lo) // 2`. Python has no such limit.
+
+#### first_last | First and Last Position | 34 | Binary search | must | 22 | binary-search
+== task
+`nums` is sorted and may hold duplicates. Return the first and last position of `target`, or `[-1, -1]`.
+
+```
+search_range([5, 7, 7, 8, 8, 10], 8)  ->  [3, 4]
+```
+== hints
+Finding one 8 is easy. Walking left and right from it is O(n) when all numbers are 8.
+Search for the first position with a value >= target.
+The last position is one before the first value >= target + 1.
+== start
+def search_range(nums, target):
+    pass
+== tests
+search_range([5, 7, 7, 8, 8, 10], 8) -> [3, 4]
+search_range([5, 7, 7, 8, 8, 10], 6) -> [-1, -1]
+search_range([], 0) -> [-1, -1]
+search_range([1], 1) -> [0, 0]
+search_range([2, 2, 2], 2) -> [0, 2]
+== sol
+def search_range(nums, target):
+    def first_at_least(x):
+        lo, hi = 0, len(nums)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if nums[mid] >= x:
+                hi = mid             # mid may be the answer
+            else:
+                lo = mid + 1
+        return lo
+
+    start = first_at_least(target)
+    if start == len(nums) or nums[start] != target:
+        return [-1, -1]
+    return [start, first_at_least(target + 1) - 1]
+== why
+`target + 1` works for whole numbers only. For decimals write a second search with `nums[mid] > x`. Python has both ready: `bisect_left` and `bisect_right`. Name them, then write one yourself.
+
+#### search_rotated | Search in Rotated Sorted Array | 33 | Binary search | must | 25 | search-rotated
+== task
+A sorted list without duplicates was rotated, such as `[4, 5, 6, 7, 0, 1, 2]`. Return the position of `target`, or -1, in O(log n).
+
+```
+search_rotated([4, 5, 6, 7, 0, 1, 2], 0)  ->  4
+```
+== hints
+Cut the list in the middle. What is always true about at least one half?
+One half is sorted. In a sorted half you can check with two comparisons if the target is inside.
+== start
+def search_rotated(nums, target):
+    pass
+== tests
+search_rotated([4, 5, 6, 7, 0, 1, 2], 0) -> 4
+search_rotated([4, 5, 6, 7, 0, 1, 2], 3) -> -1
+search_rotated([1], 0) -> -1
+search_rotated([3, 1], 1) -> 1
+search_rotated([5, 1, 3], 5) -> 0
+search_rotated([1, 2, 3], 3) -> 2
+== sol
+def search_rotated(nums, target):
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[lo] <= nums[mid]:                  # left half is sorted
+            if nums[lo] <= target < nums[mid]:
+                hi = mid - 1
+            else:
+                lo = mid + 1
+        else:                                      # right half is sorted
+            if nums[mid] < target <= nums[hi]:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+    return -1
+== why
+The `=` in `nums[lo] <= nums[mid]` matters when two elements are left and `lo == mid`. With duplicates such as `[1, 1, 1, 0, 1]` you cannot tell which half is sorted. Then move `lo` by one, and the worst case becomes O(n).
+
+#### find_min_rotated | Minimum in Rotated Sorted Array | 153 | Binary search | extra | 18 | search-rotated
+== task
+A sorted list without duplicates was rotated. Return its smallest number in O(log n).
+
+```
+find_min([4, 5, 6, 7, 0, 1, 2])  ->  0
+```
+== hints
+Compare the middle with the last number. What do you learn?
+If the middle is larger than the last one, the minimum is on the right of the middle.
+== start
+def find_min(nums):
+    pass
+== tests
+find_min([4, 5, 6, 7, 0, 1, 2]) -> 0
+find_min([3, 4, 5, 1, 2]) -> 1
+find_min([11, 13, 15]) -> 11
+find_min([2, 1]) -> 1
+find_min([7]) -> 7
+== sol
+def find_min(nums):
+    lo, hi = 0, len(nums) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if nums[mid] > nums[hi]:
+            lo = mid + 1             # the drop is on the right
+        else:
+            hi = mid                 # mid may be the minimum
+    return nums[lo]
+== why
+Compare with `nums[hi]`, not with `nums[lo]`. For a list that is not rotated, `nums[lo]` gives no clear answer. The position of the minimum also tells you how far the list was rotated.
+
+#### eating_speed | Koko Eating Bananas | 875 | Binary search | must | 25 | search-answer
+== task
+There are piles of bananas and `h` hours. Each hour you eat up to `speed` bananas from one pile. Return the smallest speed that finishes all piles in time. The number of piles is at most `h`.
+
+```
+min_speed([3, 6, 7, 11], 8)  ->  4
+```
+== hints
+Take any speed. Can you check quickly whether it is fast enough?
+If speed 5 works, then 6 works too. So the answers look like: no, no, no, yes, yes, yes.
+Search for the first "yes" between 1 and the largest pile.
+== start
+def min_speed(piles, h):
+    pass
+== tests
+min_speed([3, 6, 7, 11], 8) -> 4
+min_speed([30, 11, 23, 4, 20], 5) -> 30
+min_speed([30, 11, 23, 4, 20], 6) -> 23
+min_speed([1], 1) -> 1
+big: min_speed([10**9] * 100, 200) -> 500000000
+== sol
+def min_speed(piles, h):
+    def fast_enough(speed):
+        return sum((p + speed - 1) // speed for p in piles) <= h
+
+    lo, hi = 1, max(piles)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if fast_enough(mid):
+            hi = mid                 # works, try slower
+        else:
+            lo = mid + 1             # too slow
+    return lo
+== why
+`(p + speed - 1) // speed` rounds up without decimals. `math.ceil(p / speed)` can be wrong for very large numbers, because `/` rounds. The same code solves "smallest ship capacity", "smallest batch time" and "fewest GPUs that finish in time".
+
+#### find_peak | Find Peak Element | 162 | Binary search | extra | 18 | search-rotated
+== task
+A peak is larger than its neighbours. Neighbouring numbers are never equal, and outside the list counts as minus infinity. Return the position of a peak in O(log n). The tests have exactly one peak.
+
+```
+find_peak([1, 2, 5, 3, 1])  ->  2
+```
+== hints
+The list is not sorted. But compare the middle with its right neighbour.
+If the right neighbour is larger, you are walking uphill. Somewhere on that side there must be a peak.
+== start
+def find_peak(nums):
+    pass
+== tests
+find_peak([1, 2, 5, 3, 1]) -> 2
+find_peak([1]) -> 0
+find_peak([1, 2, 3]) -> 2
+find_peak([3, 2, 1]) -> 0
+== sol
+def find_peak(nums):
+    lo, hi = 0, len(nums) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if nums[mid] < nums[mid + 1]:
+            lo = mid + 1             # uphill: a peak is on the right
+        else:
+            hi = mid                 # mid may be the peak
+    return lo
+== why
+This shows that binary search does not need sorted data. It needs a question that tells you which half is safe to drop. `mid + 1` never leaves the list, because `mid < hi`.
+
+#### search_matrix | Search a 2D Matrix | 74 | Binary search | extra | 18 | matrix
+== task
+Each row is sorted, and each row starts with a larger number than the row before ends with. Return whether `target` is in the grid.
+
+```
+search_matrix([[1, 3, 5], [7, 9, 11]], 9)  ->  True
+```
+== hints
+Write all rows one after the other. What do you get?
+One sorted list with R × C numbers. Turn a position `k` into a row and a column with `divmod(k, C)`.
+== start
+def search_matrix(m, target):
+    pass
+== tests
+search_matrix([[1, 3, 5], [7, 9, 11]], 9) -> True
+search_matrix([[1, 3, 5], [7, 9, 11]], 6) -> False
+search_matrix([[1]], 1) -> True
+search_matrix([[1, 3]], 3) -> True
+search_matrix([[1], [3]], 0) -> False
+== sol
+def search_matrix(m, target):
+    R, C = len(m), len(m[0])
+    lo, hi = 0, R * C - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        r, c = divmod(mid, C)
+        if m[r][c] == target:
+            return True
+        if m[r][c] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return False
+== why
+Divide by the number of **columns**, not rows. If only rows and columns are sorted, but a new row may start with a smaller number, this does not work. Then use the staircase search.
+
+#### insert_interval | Insert Interval | 57 | Intervals | must | 22 | intervals
+== task
+The intervals are sorted and do not overlap. Add a new one and join whatever overlaps.
+
+```
+insert([[1, 3], [6, 9]], [2, 5])  ->  [[1, 5], [6, 9]]
+```
+== hints
+Every old interval is before the new one, overlaps it, or is after it.
+Copy those before. Join those that overlap. Copy those after.
+== start
+def insert(intervals, new):
+    pass
+== tests
+insert([[1, 3], [6, 9]], [2, 5]) -> [[1, 5], [6, 9]]
+insert([[1, 2], [3, 5], [6, 7], [8, 10], [12, 16]], [4, 8]) -> [[1, 2], [3, 10], [12, 16]]
+insert([], [5, 7]) -> [[5, 7]]
+insert([[1, 5]], [6, 8]) -> [[1, 5], [6, 8]]
+insert([[3, 5]], [1, 2]) -> [[1, 2], [3, 5]]
+== sol
+def insert(intervals, new):
+    out = []
+    start, end = new
+    i, n = 0, len(intervals)
+    while i < n and intervals[i][1] < start:         # completely before
+        out.append(intervals[i])
+        i += 1
+    while i < n and intervals[i][0] <= end:          # overlaps: join
+        start = min(start, intervals[i][0])
+        end = max(end, intervals[i][1])
+        i += 1
+    out.append([start, end])
+    return out + intervals[i:]                       # completely after
+== why
+Compare the old **end** with the new start for "before", and the old **start** with the new end for "overlaps". Mixing them up is the usual mistake.
+
+#### meeting_rooms | Meeting Rooms II | 253 | Intervals | must | 22 | intervals
+== task
+Each meeting is `[start, end]`. Return how many rooms you need, so that no two meetings share a room at the same time. A room is free again at the end time.
+
+```
+min_rooms([[0, 30], [5, 10], [15, 20]])  ->  2
+```
+== hints
+You need as many rooms as meetings that run at the same moment.
+Only starts and ends change that number. In which order do you handle them?
+Keep a heap of end times. Its smallest entry is the room that gets free first.
+== start
+def min_rooms(meetings):
+    pass
+== tests
+min_rooms([[0, 30], [5, 10], [15, 20]]) -> 2
+min_rooms([[7, 10], [2, 4]]) -> 1
+min_rooms([[1, 5], [5, 8]]) -> 1
+min_rooms([]) -> 0
+min_rooms([[1, 4], [2, 5], [3, 6]]) -> 3
+big: min_rooms([[i, i + 10] for i in range(30000)]) -> 10
+== sol
+import heapq
+
+def min_rooms(meetings):
+    ends = []                                # end time of each used room
+    for start, end in sorted(meetings):
+        if ends and ends[0] <= start:
+            heapq.heapreplace(ends, end)     # reuse the room that is free first
+        else:
+            heapq.heappush(ends, end)        # a new room
+    return len(ends)
+== why
+The heap also tells you **which** room each meeting gets, if you store `(end, room)`. The number of rooms never goes down, because a reused room stays in the heap.
+
+#### erase_overlap | Non-overlapping Intervals | 435 | Intervals | extra | 22 | intervals
+== task
+Return the smallest number of intervals to remove, so that the rest do not overlap. Touching is allowed.
+
+```
+erase_overlap([[1, 2], [2, 3], [3, 4], [1, 3]])  ->  1      remove [1, 3]
+```
+== hints
+Turn it around: how many can you keep at most?
+Keep the one that ends first. It leaves the most room for the others.
+== start
+def erase_overlap(intervals):
+    pass
+== tests
+erase_overlap([[1, 2], [2, 3], [3, 4], [1, 3]]) -> 1
+erase_overlap([[1, 2], [1, 2], [1, 2]]) -> 2
+erase_overlap([[1, 2], [2, 3]]) -> 0
+erase_overlap([]) -> 0
+erase_overlap([[1, 100], [2, 3], [4, 5]]) -> 1
+== sol
+def erase_overlap(intervals):
+    kept, last_end = 0, float('-inf')
+    for start, end in sorted(intervals, key=lambda x: x[1]):   # by END
+        if start >= last_end:
+            kept += 1
+            last_end = end
+    return len(intervals) - kept
+== why
+Sort by the end, not by the start. With `[1, 100]` first, sorting by start keeps one long interval and loses two short ones.
+
+#### interval_intersection | Interval List Intersections | 986 | Intervals | extra | 20 | intervals
+== task
+Two lists of intervals, each sorted and without overlaps inside the list. Return all parts that are in both.
+
+```
+intersect([[0, 2], [5, 10]], [[1, 5], [8, 12]])  ->  [[1, 2], [5, 5], [8, 10]]
+```
+== hints
+The shared part of two intervals goes from the larger start to the smaller end.
+After you compared two intervals, which one is finished?
+== start
+def intersect(a, b):
+    pass
+== tests
+intersect([[0, 2], [5, 10]], [[1, 5], [8, 12]]) -> [[1, 2], [5, 5], [8, 10]]
+intersect([[1, 3]], []) -> []
+intersect([[1, 7]], [[3, 4], [6, 9]]) -> [[3, 4], [6, 7]]
+intersect([[1, 2]], [[3, 4]]) -> []
+== sol
+def intersect(a, b):
+    i = j = 0
+    out = []
+    while i < len(a) and j < len(b):
+        start = max(a[i][0], b[j][0])
+        end = min(a[i][1], b[j][1])
+        if start <= end:
+            out.append([start, end])
+        if a[i][1] < b[j][1]:        # the one that ends first is finished
+            i += 1
+        else:
+            j += 1
+    return out
+== why
+If shared single points do not count, use `start < end`. The same loop finds free time that two people share, when you give it their free slots.
+
+#### sort_array | Write a sort yourself | 912 | Sorting | must | 25 | sorting
+== task
+Return the numbers in sorted order without `sort` or `sorted`. Aim for O(n log n).
+
+```
+sort_array([5, 2, 3, 1])  ->  [1, 2, 3, 5]
+```
+== hints
+Suppose both halves were already sorted. How would you join them?
+Split in the middle, sort each half with the same function, then join. A list with 0 or 1 numbers is already sorted.
+== start
+def sort_array(nums):
+    pass
+== tests
+sort_array([5, 2, 3, 1]) -> [1, 2, 3, 5]
+sort_array([5, 1, 1, 2, 0, 0]) -> [0, 0, 1, 1, 2, 5]
+sort_array([]) -> []
+sort_array([-1]) -> [-1]
+big: sort_array(list(range(20000, 0, -1))) -> list(range(1, 20001))
+== sol
+def sort_array(nums):
+    if len(nums) <= 1:
+        return nums
+    mid = len(nums) // 2
+    a, b = sort_array(nums[:mid]), sort_array(nums[mid:])
+    out, i, j = [], 0, 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:             # <= keeps equal items in order
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    return out + a[i:] + b[j:]
+== why
+This is merge sort. With `<` in place of `<=` the result is still sorted, but the sort is no longer stable. They may ask for quicksort next. Say that it needs O(1) extra lists but has an O(n²) worst case.
+
+#### kth_largest | Kth Largest Element | 215 | Sorting | must | 25 | sorting
+== task
+Return the `k`-th largest number. Duplicates count separately.
+
+```
+kth_largest([3, 2, 1, 5, 6, 4], 2)  ->  5
+```
+== hints
+Sorting gives the answer, but it orders everything.
+A heap of size `k` holds the k largest so far. Its smallest entry is the answer.
+Quickselect: split around a pivot, then continue only in the part that holds the answer.
+== start
+def kth_largest(nums, k):
+    pass
+== tests
+kth_largest([3, 2, 1, 5, 6, 4], 2) -> 5
+kth_largest([3, 2, 3, 1, 2, 4, 5, 5, 6], 4) -> 4
+kth_largest([1], 1) -> 1
+kth_largest([2, 2, 2], 3) -> 2
+big: kth_largest(list(range(60000)), 30000) -> 30000
+== sol
+import random
+
+def kth_largest(nums, k):
+    while True:
+        pivot = random.choice(nums)
+        bigger = [x for x in nums if x > pivot]
+        equal = nums.count(pivot)
+        if k <= len(bigger):
+            nums = bigger
+        elif k <= len(bigger) + equal:
+            return pivot
+        else:
+            k -= len(bigger) + equal
+            nums = [x for x in nums if x < pivot]
+== why
+The random pivot matters. Always taking the first number makes sorted input O(n²). If the numbers come as a stream, only the heap version works. Python also has `heapq.nlargest(k, nums)[-1]`.
+
+#### top_k_frequent | Top K Frequent Elements | 347 | Hash map | must | 22 | hash-lookup
+== task
+Return the `k` values that appear most often, in any order. The answer is unique.
+
+```
+top_k_frequent([1, 1, 1, 2, 2, 3], 2)  ->  [1, 2]
+```
+== hints
+First count. Then you have pairs of value and count.
+Do you have to sort all counts to find the k largest?
+A count is never larger than n. So it can be an index.
+== start
+def top_k_frequent(nums, k):
+    pass
+== tests
+top_k_frequent([1, 1, 1, 2, 2, 3], 2) ~> [1, 2]
+top_k_frequent([1], 1) ~> [1]
+top_k_frequent([4, 4, 5, 5, 5, 6], 1) ~> [5]
+top_k_frequent([-1, -1, 7], 2) ~> [-1, 7]
+== sol
+from collections import Counter
+
+def top_k_frequent(nums, k):
+    count = Counter(nums)
+    bucket = [[] for _ in range(len(nums) + 1)]    # index = how often
+    for x, c in count.items():
+        bucket[c].append(x)
+    out = []
+    for c in range(len(nums), 0, -1):
+        for x in bucket[c]:
+            out.append(x)
+            if len(out) == k:
+                return out
+== why
+Using the count as an index is counting sort. It works because counts lie between 1 and n. `Counter(nums).most_common(k)` does the job in real code. Say so, then show that you can build it.
+
+#### three_closest | 3Sum Closest | 16 | Two pointers | extra | 25 | two-pointers
+== task
+Return the sum of three numbers that is closest to `target`. There is exactly one best sum.
+
+```
+three_closest([-1, 2, 1, -4], 1)  ->  2      -1 + 2 + 1
+```
+== hints
+It is 3Sum, but you keep the best sum instead of exact hits.
+Sort, fix one number, and move two pointers. Too small moves left, too large moves right.
+== start
+def three_closest(nums, target):
+    pass
+== tests
+three_closest([-1, 2, 1, -4], 1) -> 2
+three_closest([0, 0, 0], 1) -> 0
+three_closest([1, 1, 1, 0], -100) -> 2
+three_closest([4, 0, 5, -5, 3, 3, 0, -4, -5], -2) -> -2
+== sol
+def three_closest(nums, target):
+    nums = sorted(nums)
+    best = nums[0] + nums[1] + nums[2]
+    for i in range(len(nums) - 2):
+        l, r = i + 1, len(nums) - 1
+        while l < r:
+            s = nums[i] + nums[l] + nums[r]
+            if abs(s - target) < abs(best - target):
+                best = s
+            if s < target:
+                l += 1
+            elif s > target:
+                r -= 1
+            else:
+                return s             # cannot get closer
+    return best
+== why
+Start `best` with a real sum, not with 0 or infinity. 0 may not be a possible sum at all.
+
+#### window_max | Sliding Window Maximum | 239 | Sliding window | must | 30 | sliding-window
+== task
+Return the largest number in every window of size `k`.
+
+```
+window_max([1, 3, -1, -3, 5, 3, 6, 7], 3)  ->  [3, 3, 5, 5, 6, 7]
+```
+== hints
+For a sum you can subtract what leaves. Why does this not work for a maximum?
+If a new number is larger than an older one, can the older one ever be the maximum again?
+Keep a deque of positions whose values only fall. The front is the maximum.
+== start
+def window_max(nums, k):
+    pass
+== tests
+window_max([1, 3, -1, -3, 5, 3, 6, 7], 3) -> [3, 3, 5, 5, 6, 7]
+window_max([1], 1) -> [1]
+window_max([9, 8, 7], 2) -> [9, 8]
+window_max([1, 2, 3], 3) -> [3]
+big: window_max([1] * 40000, 20000) -> [1] * 20001
+== sol
+from collections import deque
+
+def window_max(nums, k):
+    q, out = deque(), []             # positions, their values only fall
+    for i, x in enumerate(nums):
+        while q and nums[q[-1]] <= x:
+            q.pop()                  # smaller and older: useless now
+        q.append(i)
+        if q[0] == i - k:
+            q.popleft()              # the front left the window
+        if i >= k - 1:
+            out.append(nums[q[0]])
+    return out
+== why
+Store positions, not values. Otherwise you cannot tell when the front has left the window. This structure is called a monotonic queue.
+
+#### subarray_product | Subarray Product Less Than K | 713 | Sliding window | extra | 22 | sliding-window
+== task
+All numbers are positive whole numbers. Return how many subarrays have a product smaller than `k`.
+
+```
+count_products([10, 5, 2, 6], 100)  ->  8
+```
+== hints
+Products of positive numbers grow with the window, so a window works.
+How many good subarrays END at `right`, when the window from `left` to `right` is good?
+== start
+def count_products(nums, k):
+    pass
+== tests
+count_products([10, 5, 2, 6], 100) -> 8
+count_products([1, 2, 3], 0) -> 0
+count_products([1, 1, 1], 1) -> 0
+count_products([1, 1, 1], 2) -> 6
+big: count_products([1] * 30000, 5) -> 450015000
+== sol
+def count_products(nums, k):
+    if k <= 1:
+        return 0
+    left, product, count = 0, 1, 0
+    for right, x in enumerate(nums):
+        product *= x
+        while product >= k:
+            product //= nums[left]
+            left += 1
+        count += right - left + 1    # all subarrays that end at right
+    return count
+== why
+`right - left + 1` counts the subarrays that end at `right`: from `left`, from `left + 1`, up to the single number. This is the standard way to **count** with a window. Without the check for `k <= 1`, the loop would run out of the list.
+
+#### equal_zero_one | Contiguous Array | 525 | Prefix sum | extra | 22 | prefix-sums
+== task
+The list holds 0s and 1s. Return the length of the longest subarray with as many 0s as 1s.
+
+```
+longest_equal([0, 1, 0])  ->  2
+```
+== hints
+Turn "as many 0s as 1s" into a sum. Which value could stand for a 0?
+Count a 0 as -1. Now you need the longest subarray with the sum 0.
+Two equal running totals have a sum of 0 between them. Store the first position of each total.
+== start
+def longest_equal(nums):
+    pass
+== tests
+longest_equal([0, 1, 0]) -> 2
+longest_equal([0, 1]) -> 2
+longest_equal([0, 0, 1, 0, 0, 0, 1, 1]) -> 6
+longest_equal([1, 1]) -> 0
+big: longest_equal([0, 1] * 20000) -> 40000
+== sol
+def longest_equal(nums):
+    first = {0: -1}                  # total 0 before the list starts
+    total = best = 0
+    for i, x in enumerate(nums):
+        total += 1 if x == 1 else -1
+        if total in first:
+            best = max(best, i - first[total])
+        else:
+            first[total] = i         # only the first position
+    return best
+== why
+Changing 0 to −1 is the trick. It works for any "as many A as B" question, such as wins and losses.
+
+#### max_circular | Maximum Sum Circular Subarray | 918 | Running best | extra | 25 | kadane
+== task
+The end of the list is joined to the start. Return the largest sum of a subarray, where each element is used at most once.
+
+```
+max_circular([5, -3, 5])  ->  10      the last 5 and the first 5
+```
+== hints
+Either the best subarray does not cross the end, or it does.
+If it crosses, what is left out is one subarray in the middle. Which one do you want to leave out?
+Leave out the subarray with the smallest sum. Be careful when all numbers are negative.
+== start
+def max_circular(nums):
+    pass
+== tests
+max_circular([5, -3, 5]) -> 10
+max_circular([1, -2, 3, -2]) -> 3
+max_circular([-3, -2, -3]) -> -2
+max_circular([3, -1, 2, -1]) -> 4
+big: max_circular([1] * 40000) -> 40000
+== sol
+def max_circular(nums):
+    total = 0
+    cur_max = cur_min = 0
+    best, worst = float('-inf'), float('inf')
+    for x in nums:
+        total += x
+        cur_max = max(x, cur_max + x)
+        best = max(best, cur_max)
+        cur_min = min(x, cur_min + x)
+        worst = min(worst, cur_min)
+    return best if best < 0 else max(best, total - worst)
+== why
+If all numbers are negative, the smallest subarray is the whole list, and `total - worst` would be 0, the empty subarray. The check `best < 0` prevents this.
+
+#### jump_game | Jump Game | 55 | Running best | extra | 18 | kadane
+== task
+You start at index 0. `nums[i]` is the longest jump from index `i`. Return whether you can reach the last index.
+
+```
+can_jump([2, 3, 1, 1, 4])  ->  True
+can_jump([3, 2, 1, 0, 4])  ->  False
+```
+== hints
+You do not need the path. What is the one number to remember?
+Remember the furthest index you can reach. If you stand beyond it, you are stuck.
+== start
+def can_jump(nums):
+    pass
+== tests
+can_jump([2, 3, 1, 1, 4]) -> True
+can_jump([3, 2, 1, 0, 4]) -> False
+can_jump([0]) -> True
+can_jump([1, 0, 1]) -> False
+big: can_jump([1] * 50000) -> True
+== sol
+def can_jump(nums):
+    reach = 0
+    for i, jump in enumerate(nums):
+        if i > reach:                # you never get here
+            return False
+        reach = max(reach, i + jump)
+    return True
+== why
+This is a greedy solution: a simple rule at each step is enough, because reaching further is never worse. The follow-up asks for the smallest number of jumps. Then count a jump each time you pass the end of the current reach.
+
+#### find_duplicate | Find the Duplicate Number | 287 | In place | extra | 30 | in-place
+== task
+The list has n + 1 numbers, all from 1 to n. Exactly one value repeats. Find it without changing the list and with O(1) extra space.
+
+```
+find_duplicate([1, 3, 4, 2, 2])  ->  2
+```
+== hints
+A set is easy, but it needs O(n) space.
+Read each number as an arrow: from index `i` go to index `nums[i]`. What happens at the duplicate?
+Two arrows point to the same place, so the path ends in a circle. Use a slow and a fast pointer.
+== start
+def find_duplicate(nums):
+    pass
+== tests
+find_duplicate([1, 3, 4, 2, 2]) -> 2
+find_duplicate([3, 1, 3, 4, 2]) -> 3
+find_duplicate([1, 1]) -> 1
+find_duplicate([2, 2, 2, 2]) -> 2
+big: find_duplicate(list(range(1, 50001)) + [50000]) -> 50000
+== sol
+def find_duplicate(nums):
+    slow = fast = 0
+    while True:                      # 1. meet inside the circle
+        slow = nums[slow]
+        fast = nums[nums[fast]]
+        if slow == fast:
+            break
+    slow = 0                         # 2. walk to the entrance
+    while slow != fast:
+        slow = nums[slow]
+        fast = nums[fast]
+    return slow
+== why
+Index 0 is a safe start, because no value is 0, so nothing points back to it. This is Floyd's method, the same one that finds a circle in a linked list.
+
+#### game_of_life | Game of Life | 289 | Matrix | extra | 25 | matrix
+== task
+Each cell is alive (1) or dead (0). In the next step a live cell stays alive with 2 or 3 live neighbours, and a dead cell becomes alive with exactly 3. Neighbours are all 8 cells around. Update the grid in place, all cells at the same time.
+
+```
+[[0, 1, 0],         [[0, 0, 0],
+ [0, 1, 0],   ->     [1, 1, 1],
+ [0, 1, 0]]          [0, 0, 0]]
+```
+== hints
+If you write a new state, the next cell reads a wrong neighbour. How can a cell hold both?
+Store the new state in a second bit: add 2 if the cell will be alive. The old state is `cell % 2`.
+== start
+def game_of_life(m):
+    pass
+== tests
+inplace(game_of_life, [[0, 1, 0], [0, 1, 0], [0, 1, 0]]) -> [[0, 0, 0], [1, 1, 1], [0, 0, 0]]
+inplace(game_of_life, [[1, 1], [1, 0]]) -> [[1, 1], [1, 1]]
+inplace(game_of_life, [[1]]) -> [[0]]
+inplace(game_of_life, [[0, 1, 0], [0, 0, 1], [1, 1, 1], [0, 0, 0]]) -> [[0, 0, 0], [1, 0, 1], [0, 1, 1], [0, 1, 0]]
+== sol
+def game_of_life(m):
+    R, C = len(m), len(m[0])
+    for r in range(R):
+        for c in range(C):
+            alive = 0
+            for i in range(max(0, r - 1), min(R, r + 2)):
+                for j in range(max(0, c - 1), min(C, c + 2)):
+                    if (i, j) != (r, c):
+                        alive += m[i][j] % 2       # old state
+            if alive == 3 or (alive == 2 and m[r][c] % 2):
+                m[r][c] += 2                       # new state: alive
+    for row in m:
+        for c in range(C):
+            row[c] //= 2                           # keep only the new state
+== why
+One number holds two states: `% 2` reads the old one, `// 2` the new one. The follow-up is an endless grid. Then store only the live cells in a set.
