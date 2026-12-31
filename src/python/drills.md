@@ -1,8 +1,8 @@
 title: Code drills
-lead: Fifty short exercises with real code: predict the output, fix the bug, fill in the missing line, and count the cost. Two minutes each.
+lead: Forty-six short exercises with real code: predict the output, fix the bug, fill in the missing line, and count the cost. Two minutes each.
 ---
 @html
-<div id="drillUI"></div>
+<div id="drillUI" data-topic="Arrays"></div>
 @end
 
 ## What each kind trains

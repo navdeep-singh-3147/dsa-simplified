@@ -217,4 +217,4 @@ Many good answers combine two, so that each covers the weakness of the other:
 | Top k frequent | Counter + heap | count first, then keep the k best |
 | Sliding window maximum | list + deque | the deque keeps only useful candidates |
 
-This page is your map. Arrays are covered in full on this site, and the other structures follow as topics of their own.
+This page is your map. [Arrays](#array-basics), [binary search](#binary-search) and [strings](#string-basics) are covered in full. The other structures follow as topics of their own.

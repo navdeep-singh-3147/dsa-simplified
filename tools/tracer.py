@@ -33,7 +33,7 @@ def J(v,top=True):
     if isinstance(v,dict):return {'d':[[str(k),f'{x:.4g}' if isinstance(x,float) else str(x)] for k,x in v.items()]}
     if isinstance(v,(set,frozenset)):return {'s':[str(k) for k in v]}
     return None
-def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=()):
+def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=()):
     """only: names of the functions to record (default: the one that is called). show: extra rows [(name, expression)]."""
     code,notes=split(src);ns=dict(g or {});exec(compile(code,'<t>','exec'),ns);random.seed(3)
     ev=[];only=set(only or [re.match(r'\w+',call)[0]]);mine=lambda c:c.co_filename=='<t>' and c.co_name in only
@@ -53,6 +53,10 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=()):
     for i,(e,ln,b,fid) in enumerate(ev):
         if e!='line' or ln not in notes:continue
         after=next((x[2] for x in ev[i+1:] if x[3]==fid),b)
+        L=lines[ln-1]
+        if L.lstrip().startswith('for '):        # the loop has no item left: nothing happens, so no step
+            nx=next((x for x in ev[i+1:] if x[3]==fid),None);ind=lambda t:len(t)-len(t.lstrip())
+            if nx is None or nx[0]=='return' and nx[1]==ln or ind(lines[nx[1]-1])<=ind(L):continue
         txt,star=notes[ln];env=dict(ns);env.update({k+'_':v for k,v in b.items()});env.update(after)
         m=re.match(r'\s*(?:if|elif|while)\s+(.*?):(?:\s.*)?$',lines[ln-1])
         if ' || ' in txt and m:
@@ -73,8 +77,9 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=()):
         for arr,(x,y) in win.items():
             p,q=ex(x),ex(y)
             if isinstance(p,int) and isinstance(q,int) and p<=q:W[arr]=[p,q]
-        V=[[k,J(v)] for k,v in after.items() if k not in hide and J(v) is not None]
-        V+=[[k,J(x)] for k,x in ((k,ex(y)) for k,y in show) if x is not None]
+        JC=lambda k,v:{'a':['·' if c==' ' else c for c in v]} if k in cells and isinstance(v,str) else J(v)
+        V=[[k,JC(k,v)] for k,v in after.items() if k!='_' and k not in hide and J(v) is not None]
+        V+=[[k,JC(k,x)] for k,x in ((k,ex(y)) for k,y in show) if x is not None]
         st={'l':ln,'n':note,'v':V}
         if P:st['p']=P
         if W:st['w']=W

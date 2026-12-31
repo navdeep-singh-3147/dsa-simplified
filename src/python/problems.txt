@@ -1986,3 +1986,1151 @@ def game_of_life(m):
             row[c] //= 2                           # keep only the new state
 == why
 One number holds two states: `% 2` reads the old one, `// 2` the new one. The follow-up is an endless grid. Then store only the live cells in a set.
+
+#### search_insert | Search Insert Position | 35 | Binary search | must | 8 | binary-search
+== task
+The list is sorted and has no duplicates. Return the position of `target`. If it is missing, return the position where it would have to go.
+
+```
+search_insert([1, 3, 5, 6], 5)  ->  2
+search_insert([1, 3, 5, 6], 4)  ->  2
+```
+== hints
+Both cases have the same answer: the first position with a number that is at least `target`.
+Ask "is this number at least the target?". The answers are no, no, yes, yes. Find the first yes.
+The answer can be `len(nums)`, so `hi` starts there.
+== start
+def search_insert(nums, target):
+    pass
+== tests
+search_insert([1, 3, 5, 6], 5) -> 2
+search_insert([1, 3, 5, 6], 4) -> 2
+search_insert([1, 3, 5, 6], 9) -> 4
+search_insert([1, 3, 5, 6], 0) -> 0
+search_insert([], 7) -> 0
+big: search_insert(list(range(0, 2000000, 2)), 1000001) -> 500001
+== sol
+def search_insert(nums, target):
+    lo, hi = 0, len(nums)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if nums[mid] >= target:
+            hi = mid                 # mid may be the place
+        else:
+            lo = mid + 1
+    return lo
+== why
+You do not need two cases for "found" and "missing". In Python this is `bisect_left(nums, target)`. Say so, then write it by hand if they ask.
+
+#### weighted_pick | Random Pick with Weight | 528 | Binary search | must | 20 | bisect
+== task
+Item `i` should be picked with the probability `weights[i] / sum(weights)`. To make it testable, the random number `r` is given (at least 0, below 1). Return the picked position.
+
+Lay the weights next to each other on a line. `r` tells you how far to walk along the line.
+
+```
+pick([1, 3], 0.2)  ->  0        the line is  0 1 1 1,  0.2 × 4 = 0.8 lies in item 0
+pick([1, 3], 0.6)  ->  1        0.6 × 4 = 2.4 lies in item 1
+```
+== hints
+Where does each item end on the line? For [1, 3] the ends are 1 and 4.
+The ends are running totals, so they are sorted.
+Find the first end that is larger than `r × total`.
+== start
+def pick(weights, r):
+    pass
+== tests
+pick([1, 3], 0.2) -> 0
+pick([1, 3], 0.6) -> 1
+pick([1, 3], 0.25) -> 1
+pick([2, 0, 2], 0.5) -> 2
+pick([5], 0.99) -> 0
+big: pick([1] * 200000, 0.5) -> 100000
+== sol
+from itertools import accumulate
+
+def pick(weights, r):
+    ends = list(accumulate(weights))     # where each item ends on the line
+    point = r * ends[-1]
+    lo, hi = 0, len(ends) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if ends[mid] > point:
+            hi = mid                     # the point is in item mid or before
+        else:
+            lo = mid + 1
+    return lo
+== why
+It must be `>` and not `>=`: item 0 of [1, 3] covers 0 up to, but not including, 1. With many picks you build `ends` once and pay only O(log n) for each. This is how a language model can pick the next token from its probabilities.
+
+#### time_map | Time Based Key-Value Store | 981 | Binary search | must | 22 | bisect
+== task
+Build a store that keeps every old value.
+
+- `set(key, value, time)` stores a value. The times of one key always grow.
+- `get(key, time)` returns the value that was valid at `time`: the last one stored at or before it. Return `""` if there is none.
+
+`replay` makes the object, does the calls in order and returns all results.
+
+```
+replay(TimeMap, ("set", "model", "v1", 1), ("set", "model", "v2", 5), ("get", "model", 4))
+  ->  [None, None, "v1"]
+```
+== hints
+Keep one list of times for each key. Is it sorted?
+You need the last time that is at most `time`.
+`bisect_right(times, time)` gives the place after it.
+== start
+class TimeMap:
+    def __init__(self):
+        pass
+
+    def set(self, key, value, time):
+        pass
+
+    def get(self, key, time):
+        pass
+== tests
+replay(TimeMap, ("set", "model", "v1", 1), ("set", "model", "v2", 5), ("get", "model", 4)) -> [None, None, "v1"]
+replay(TimeMap, ("set", "a", "x", 2), ("get", "a", 1), ("get", "a", 2), ("get", "a", 9)) -> [None, "", "x", "x"]
+replay(TimeMap, ("get", "missing", 3)) -> [""]
+replay(TimeMap, ("set", "a", "x", 1), ("set", "b", "y", 2), ("set", "a", "z", 3), ("get", "a", 2), ("get", "b", 2), ("get", "a", 3)) -> [None, None, None, "x", "y", "z"]
+== sol
+from bisect import bisect_right
+
+class TimeMap:
+    def __init__(self):
+        self.times = {}                      # key -> sorted times
+        self.values = {}                     # key -> values, same order
+
+    def set(self, key, value, time):
+        self.times.setdefault(key, []).append(time)
+        self.values.setdefault(key, []).append(value)
+
+    def get(self, key, time):
+        times = self.times.get(key, [])
+        i = bisect_right(times, time)        # how many are at or before time
+        return self.values[key][i - 1] if i else ""
+== why
+Without the check `if i`, position 0 − 1 = −1 would silently return the **last** value. The lists stay sorted only because the times grow. If that is not promised, ask, and use `insort`, which costs O(n).
+
+#### ship_capacity | Ship Packages in D Days | 1011 | Binary search | must | 22 | search-answer
+== task
+The packages must leave in the given order. Each day one ship leaves with a total weight up to its capacity. What is the smallest capacity that ships everything within `days` days?
+
+```
+ship([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5)  ->  15
+```
+== hints
+If capacity 15 is enough, is 16 enough too? What kind of row do the answers make?
+What is the smallest capacity that makes sense? And the largest?
+To check one capacity, load in order and count the days.
+== start
+def ship(weights, days):
+    pass
+== tests
+ship([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5) -> 15
+ship([3, 2, 2, 4, 1, 4], 3) -> 6
+ship([1, 2, 3, 1, 1], 4) -> 3
+ship([7], 1) -> 7
+ship([5, 5, 5], 1) -> 15
+big: ship([500] * 20000, 100) -> 100000
+== sol
+def ship(weights, days):
+    lo, hi = max(weights), sum(weights)      # one package, or everything
+    while lo < hi:
+        mid = (lo + hi) // 2
+        used, load = 1, 0
+        for w in weights:                    # load in order, count the days
+            if load + w > mid:
+                used += 1
+                load = 0
+            load += w
+        if used <= days:
+            hi = mid                         # enough, try smaller
+        else:
+            lo = mid + 1
+    return lo
+== why
+`lo` must be the heaviest package. With `lo = 1`, a package could be heavier than the ship, and the loop would still load it. The same code answers "split a list into k parts so that the largest part is as small as possible".
+
+#### split_largest | Split Array Largest Sum | 410 | Binary search | extra | 30 | search-answer
+== task
+Cut the list into `k` parts without changing the order. Each part has a sum. Make the largest of these sums as small as possible, and return it.
+
+```
+split_largest([7, 2, 5, 10, 8], 2)  ->  18        [7, 2, 5] and [10, 8]
+```
+== hints
+Turn the question around: "Can I do it so that no part is larger than 18?"
+If the limit 18 works, 19 works too. So search the limit.
+Fill each part as long as the limit allows. Count the parts.
+== start
+def split_largest(nums, k):
+    pass
+== tests
+split_largest([7, 2, 5, 10, 8], 2) -> 18
+split_largest([1, 2, 3, 4, 5], 2) -> 9
+split_largest([1, 4, 4], 3) -> 4
+split_largest([6], 1) -> 6
+big: split_largest([10] * 30000, 3) -> 100000
+== sol
+def split_largest(nums, k):
+    lo, hi = max(nums), sum(nums)
+    while lo < hi:
+        limit = (lo + hi) // 2
+        parts, total = 1, 0
+        for x in nums:                   # fill each part as far as possible
+            if total + x > limit:
+                parts += 1
+                total = 0
+            total += x
+        if parts <= k:
+            hi = limit                   # works, try a smaller limit
+        else:
+            lo = limit + 1
+    return lo
+== why
+If the limit needs fewer than `k` parts, that is fine: you can always cut a part again, and no sum grows. It is the same code as "Ship Packages in D Days". Saying that you see this is worth a lot in an interview.
+
+#### sqrt_int | Whole-number Square Root | 69 | Binary search | extra | 10 | search-answer
+== task
+Return the square root of `x`, rounded down, without `**` or `math`.
+
+```
+isqrt(17)  ->  4        4 × 4 = 16 is allowed, 5 × 5 = 25 is too large
+```
+== hints
+Ask "is mid × mid at most x?". The answers are yes, yes, no, no.
+You search the last yes, so `lo = mid`.
+With `lo = mid` you have to round up, or the loop never ends.
+== start
+def isqrt(x):
+    pass
+== tests
+isqrt(17) -> 4
+isqrt(16) -> 4
+isqrt(0) -> 0
+isqrt(1) -> 1
+isqrt(2147395599) -> 46339
+big: isqrt(10 ** 30) -> 10 ** 15
+== sol
+def isqrt(x):
+    lo, hi = 0, x
+    while lo < hi:
+        mid = (lo + hi + 1) // 2         # round up, because lo = mid
+        if mid * mid <= x:
+            lo = mid                     # allowed, try larger
+        else:
+            hi = mid - 1
+    return lo
+== why
+In other languages `mid * mid` can become too large for the number type. In Python whole numbers have no limit, but mention it. For decimals, repeat a fixed number of rounds and stop when the range is small enough.
+
+#### closest_k | Find K Closest Elements | 658 | Binary search | extra | 25 | search-partition
+== task
+The list is sorted. Return the `k` numbers that are closest to `x`, in sorted order. If two are equally close, the smaller one wins.
+
+```
+closest([1, 2, 3, 4, 5], 4, 3)  ->  [1, 2, 3, 4]
+```
+== hints
+The answer is always one piece of the list, without gaps. So you only search its start.
+Compare the two numbers that fight for one place: the first one of the window and the first one after it.
+If `x - nums[mid]` is larger than `nums[mid + k] - x`, the window has to move right.
+== start
+def closest(nums, k, x):
+    pass
+== tests
+closest([1, 2, 3, 4, 5], 4, 3) -> [1, 2, 3, 4]
+closest([1, 2, 3, 4, 5], 4, -1) -> [1, 2, 3, 4]
+closest([1, 2, 3, 4, 5], 2, 9) -> [4, 5]
+closest([1, 1, 1, 10, 10, 10], 1, 9) -> [10]
+closest([5], 1, 5) -> [5]
+big: closest(list(range(1000000)), 3, 700000) -> [699999, 700000, 700001]
+== sol
+def closest(nums, k, x):
+    lo, hi = 0, len(nums) - k            # possible starts of the window
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if x - nums[mid] > nums[mid + k] - x:
+            lo = mid + 1                 # the number after the window is closer
+        else:
+            hi = mid
+    return nums[lo:lo + k]
+== why
+Do not use `abs()` here. Without it, the comparison also works when `x` is outside the window. `abs()` breaks on duplicates, such as [1, 1, 1, 10] with x = 9. `mid + k` never leaves the list, because `mid < len(nums) - k`.
+
+#### kth_matrix | Kth Smallest in a Sorted Matrix | 378 | Binary search | extra | 28 | search-partition
+== task
+Every row and every column is sorted. Return the `k`-th smallest number of the whole grid. Equal numbers count one by one.
+
+```
+kth_smallest([[1, 5, 9], [10, 11, 13], [12, 13, 15]], 8)  ->  13
+```
+== hints
+Do not search a position. Search the **value**, between the smallest and the largest number.
+For a value v, count how many numbers are at most v. The count only grows when v grows.
+You can count in O(n): start at the top right and walk left and down.
+== start
+def kth_smallest(m, k):
+    pass
+== tests
+kth_smallest([[1, 5, 9], [10, 11, 13], [12, 13, 15]], 8) -> 13
+kth_smallest([[1, 5, 9], [10, 11, 13], [12, 13, 15]], 1) -> 1
+kth_smallest([[-5]], 1) -> -5
+kth_smallest([[1, 2], [1, 3]], 2) -> 1
+kth_smallest([[1, 2], [1, 3]], 4) -> 3
+big: kth_smallest([[r + c for c in range(600)] for r in range(600)], 180000) -> 599
+== sol
+def kth_smallest(m, k):
+    lo, hi = m[0][0], m[-1][-1]          # values, not positions
+    while lo < hi:
+        mid = (lo + hi) // 2
+        count, c = 0, len(m) - 1
+        for row in m:                    # how many numbers are at most mid?
+            while c >= 0 and row[c] > mid:
+                c -= 1
+            count += c + 1
+        if count >= k:
+            hi = mid                     # enough, try a smaller value
+        else:
+            lo = mid + 1
+    return lo
+== why
+Does the result always exist in the grid? Yes. `lo` stops at the smallest value with at least `k` numbers at or below it, and the count only jumps at values that are in the grid.
+
+#### median_two | Median of Two Sorted Arrays | 4 | Binary search | must | 40 | search-partition
+== task
+Both lists are sorted. Return the median of all numbers together. The **median** is the number in the middle. With an even count, it is the average of the two in the middle. Aim for O(log(m + n)).
+
+```
+median([1, 3], [2])     ->  2
+median([1, 2], [3, 4])  ->  2.5
+```
+== hints
+Joining the lists is O(m + n). You only need the middle. Which numbers belong to the left half?
+If the left half takes `i` numbers from `a`, how many must it take from `b`?
+The cut is right when the largest number on the left is not larger than the smallest on the right, for both lists.
+Search `i` in the shorter list.
+== start
+def median(a, b):
+    pass
+== tests
+median([1, 3], [2]) -> 2
+median([1, 2], [3, 4]) -> 2.5
+median([], [1]) -> 1
+median([1, 2, 3], [10, 11]) -> 3
+median([5, 6, 7, 8], [1, 2]) -> 5.5
+median([1, 1], [1, 1]) -> 1.0
+big: median(list(range(0, 1000000, 2)), list(range(1, 1000000, 2))) -> 499999.5
+== sol
+def median(a, b):
+    if len(a) > len(b):
+        a, b = b, a                                  # search in the shorter list
+    m, n = len(a), len(b)
+    half = (m + n + 1) // 2                          # size of the left half
+    lo, hi = 0, m
+    while lo <= hi:
+        i = (lo + hi) // 2                           # a gives i numbers
+        j = half - i                                 # b gives the rest
+        a_left = a[i - 1] if i > 0 else float('-inf')
+        a_right = a[i] if i < m else float('inf')
+        b_left = b[j - 1] if j > 0 else float('-inf')
+        b_right = b[j] if j < n else float('inf')
+        if a_left > b_right:
+            hi = i - 1                               # too many from a
+        elif b_left > a_right:
+            lo = i + 1                               # too few from a
+        elif (m + n) % 2:
+            return max(a_left, b_left)
+        else:
+            return (max(a_left, b_left) + min(a_right, b_right)) / 2
+== why
+Two things save you here: search in the **shorter** list, so that `j` never becomes negative, and use minus and plus infinity for "nothing there". In an interview, say the O(m + n) version first. It is a correct answer, and many interviewers accept it as a start.
+
+#### valid_anagram | Valid Anagram | 242 | Count letters | must | 8 | letter-counts
+== task
+An **anagram** uses exactly the same letters in another order. Return whether `t` is an anagram of `s`.
+
+```
+is_anagram("listen", "silent")  ->  True
+is_anagram("rat", "car")        ->  False
+```
+== hints
+Does the order of the letters matter? What does matter?
+Count the letters of `s` in a dict. Then take the letters of `t` away.
+Different lengths can never be anagrams. Check that first.
+== start
+def is_anagram(s, t):
+    pass
+== tests
+is_anagram("listen", "silent") -> True
+is_anagram("rat", "car") -> False
+is_anagram("aab", "abb") -> False
+is_anagram("", "") -> True
+is_anagram("ab", "abc") -> False
+big: is_anagram("ab" * 100000, "ba" * 100000) -> True
+== sol
+def is_anagram(s, t):
+    if len(s) != len(t):
+        return False
+    count = {}
+    for c in s:
+        count[c] = count.get(c, 0) + 1
+    for c in t:
+        if count.get(c, 0) == 0:     # t has one more of this letter
+            return False
+        count[c] -= 1
+    return True
+== why
+The length check at the start makes the end simple: if no letter of `t` was too many, all counts are 0. In daily code, `Counter(s) == Counter(t)` is enough. Ask about capital letters and spaces.
+
+#### group_anagrams | Group Anagrams | 49 | Count letters | must | 20 | letter-counts
+== task
+Put all words that are anagrams of each other into one group. The words have only small letters. The order of the groups does not matter.
+
+```
+group_anagrams(["eat", "tea", "tan", "ate", "nat", "bat"])
+  ->  [["eat", "tea", "ate"], ["tan", "nat"], ["bat"]]
+```
+== hints
+Do not compare words with each other. What could you calculate from a word that is equal for all its anagrams?
+The sorted letters are such a key: "eat" and "tea" both give "aet".
+Counting 26 letters gives a key without sorting. A list cannot be a dict key, but a tuple can.
+== start
+def group_anagrams(words):
+    pass
+== tests
+group_anagrams(["eat", "tea", "tan", "ate", "nat", "bat"]) ~> [["eat", "tea", "ate"], ["tan", "nat"], ["bat"]]
+group_anagrams([""]) ~> [[""]]
+group_anagrams([]) ~> []
+group_anagrams(["ab", "ba", "abb", "bba", "c"]) ~> [["ab", "ba"], ["abb", "bba"], ["c"]]
+== sol
+def group_anagrams(words):
+    groups = {}                               # key -> words
+    for w in words:
+        count = [0] * 26
+        for c in w:
+            count[ord(c) - ord('a')] += 1
+        groups.setdefault(tuple(count), []).append(w)
+    return list(groups.values())
+== why
+For short words, the sorted key is just as fast and easier to read. Say both and choose. With other characters than a to z, use `tuple(sorted(Counter(w).items()))` as the key.
+
+#### first_unique | First Unique Character | 387 | Count letters | extra | 10 | letter-counts
+== task
+Return the position of the first letter that appears only once, or -1.
+
+```
+first_unique("swiss")  ->  1        s appears three times, w once
+```
+== hints
+You cannot decide at the first letter. You need to know the rest of the text first.
+Go through the text twice: count, then look.
+== start
+def first_unique(s):
+    pass
+== tests
+first_unique("swiss") -> 1
+first_unique("aabb") -> -1
+first_unique("z") -> 0
+first_unique("") -> -1
+big: first_unique("a" * 200000 + "b") -> 200000
+== sol
+def first_unique(s):
+    count = {}
+    for c in s:
+        count[c] = count.get(c, 0) + 1
+    for i, c in enumerate(s):        # second pass, in the original order
+        if count[c] == 1:
+            return i
+    return -1
+== why
+Two passes one after the other are still O(n). They add up and do not multiply.
+
+#### valid_palindrome | Valid Palindrome | 125 | Palindromes | must | 12 | palindromes
+== task
+A **palindrome** reads the same forwards and backwards. Ignore everything that is not a letter or a digit, and ignore capital letters. Return whether `s` is a palindrome.
+
+```
+is_palindrome("A man, a plan, a canal: Panama")  ->  True
+is_palindrome("race a car")                      ->  False
+```
+== hints
+Compare the first character with the last one, then move both inwards.
+Skip characters that do not count. `c.isalnum()` is true for letters and digits.
+When you skip, check `l < r` again.
+== start
+def is_palindrome(s):
+    pass
+== tests
+is_palindrome("A man, a plan, a canal: Panama") -> True
+is_palindrome("race a car") -> False
+is_palindrome(" ") -> True
+is_palindrome("0P") -> False
+is_palindrome("a.") -> True
+big: is_palindrome("ab" * 100000 + "a") -> True
+== sol
+def is_palindrome(s):
+    l, r = 0, len(s) - 1
+    while l < r:
+        if not s[l].isalnum():
+            l += 1                       # does not count, skip it
+        elif not s[r].isalnum():
+            r -= 1
+        elif s[l].lower() != s[r].lower():
+            return False
+        else:
+            l += 1
+            r -= 1
+    return True
+== why
+One comparison or one skip per round keeps the loop simple. A text without any letters is a palindrome. Say that you noticed this case.
+
+#### longest_palindrome | Longest Palindromic Substring | 5 | Palindromes | must | 28 | palindromes
+== task
+Return the longest piece without gaps that is a palindrome. If several have the same length, return the first one.
+
+```
+longest_palindrome("babad")  ->  "bab"
+longest_palindrome("cbbd")   ->  "bb"
+```
+== hints
+Every palindrome has a middle. What happens if you start there and walk outwards?
+There are two kinds of middle: one letter ("aba") or two equal letters ("abba").
+After the loop, `l` and `r` are one step too far. The palindrome is `s[l + 1:r]`.
+== start
+def longest_palindrome(s):
+    pass
+== tests
+longest_palindrome("babad") -> "bab"
+longest_palindrome("cbbd") -> "bb"
+longest_palindrome("a") -> "a"
+longest_palindrome("abc") -> "a"
+longest_palindrome("") -> ""
+longest_palindrome("forgeeksskeegfor") -> "geeksskeeg"
+big: len(longest_palindrome("a" * 1500)) -> 1500
+== sol
+def longest_palindrome(s):
+    best = ''
+    for i in range(len(s)):
+        for l, r in ((i, i), (i, i + 1)):            # one letter, or two
+            while l >= 0 and r < len(s) and s[l] == s[r]:
+                l -= 1
+                r += 1
+            if r - l - 1 > len(best):                # l and r are one step too far
+                best = s[l + 1:r]
+    return best
+== why
+There is an O(n) method, called Manacher's algorithm. You can name it, but nobody expects you to write it. The usual mistake is to forget the middle with two letters.
+
+#### count_palindromes | Palindromic Substrings | 647 | Palindromes | extra | 20 | palindromes
+== task
+Count how many pieces without gaps are palindromes. Equal pieces at different places count separately.
+
+```
+count_palindromes("aaa")  ->  6        a, a, a, aa, aa, aaa
+```
+== hints
+Use the same idea as in the longest palindrome: start in the middle.
+Each successful step outwards is one more palindrome.
+== start
+def count_palindromes(s):
+    pass
+== tests
+count_palindromes("aaa") -> 6
+count_palindromes("abc") -> 3
+count_palindromes("") -> 0
+count_palindromes("abba") -> 6
+big: count_palindromes("a" * 1000) -> 500500
+== sol
+def count_palindromes(s):
+    count = 0
+    for i in range(len(s)):
+        for l, r in ((i, i), (i, i + 1)):
+            while l >= 0 and r < len(s) and s[l] == s[r]:
+                count += 1               # s[l:r + 1] is one
+                l -= 1
+                r += 1
+    return count
+== why
+The loop is the same as for the longest palindrome, only the line inside is different. Tell the interviewer that you see this.
+
+#### longest_unique | Longest Substring Without Repeating Characters | 3 | Text window | must | 20 | string-window
+== task
+Return the length of the longest piece without gaps in which no character appears twice.
+
+```
+longest_unique("abcabcbb")  ->  3        "abc"
+longest_unique("bbbb")      ->  1
+```
+== hints
+A window grows on the right. When does it break the rule?
+When the new character is already inside, the window must start after its old place.
+Keep a dict `character -> last position`. Check that this position is still inside the window.
+== start
+def longest_unique(s):
+    pass
+== tests
+longest_unique("abcabcbb") -> 3
+longest_unique("bbbb") -> 1
+longest_unique("pwwkew") -> 3
+longest_unique("abba") -> 2
+longest_unique("") -> 0
+big: longest_unique("abcdefghij" * 20000) -> 10
+== sol
+def longest_unique(s):
+    last = {}                                  # character -> last position
+    left = best = 0
+    for right, c in enumerate(s):
+        if c in last and last[c] >= left:      # it is inside the window
+            left = last[c] + 1                 # jump over the old one
+        last[c] = right
+        best = max(best, right - left + 1)
+    return best
+== why
+The test `last[c] >= left` is the trap. In "abba", the last `a` was at position 0, which has already left the window. Without the test, `left` would jump back.
+
+#### char_replacement | Longest Repeating Character Replacement | 424 | Text window | extra | 25 | string-window
+== task
+You may change at most `k` characters. Return the length of the longest piece that can then consist of one single letter.
+
+```
+char_replacement("AABABBA", 1)  ->  4        change one A in "ABBA" or "AABA"
+```
+== hints
+In a window, which letter should stay? How many must you change?
+The number of changes is the length of the window minus the count of its most frequent letter.
+Shrink from the left while the window needs more than `k` changes.
+== start
+def char_replacement(s, k):
+    pass
+== tests
+char_replacement("AABABBA", 1) -> 4
+char_replacement("ABAB", 2) -> 4
+char_replacement("ABCDE", 0) -> 1
+char_replacement("", 2) -> 0
+char_replacement("AAAB", 0) -> 3
+big: char_replacement("AB" * 100000, 5) -> 11
+== sol
+def char_replacement(s, k):
+    count = {}
+    left = most = best = 0
+    for right, c in enumerate(s):
+        count[c] = count.get(c, 0) + 1
+        most = max(most, count[c])             # most frequent letter so far
+        if right - left + 1 - most > k:        # too many changes
+            count[s[left]] -= 1
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+== why
+`most` never goes down, although it may be too large after a letter leaves. That is fine: a longer answer needs a larger `most`, so an old value can never give a wrong longer result. If this feels strange, use `max(count.values())` in each step. It costs 26 steps and is easier to explain.
+
+#### permutation_in_string | Permutation in String | 567 | Text window | must | 22 | string-window
+== task
+Return whether `text` contains any order of the letters of `word` as one piece without gaps. `word` has at least one letter.
+
+```
+contains_permutation("ab", "eidbaooo")  ->  True        "ba" is inside
+contains_permutation("ab", "eidboaoo")  ->  False
+```
+== hints
+All candidates have the same length. Which kind of window is that?
+Two pieces are anagrams when their letter counts are equal.
+You do not have to compare all counts each time. Count how many letters are still missing.
+== start
+def contains_permutation(word, text):
+    pass
+== tests
+contains_permutation("ab", "eidbaooo") -> True
+contains_permutation("ab", "eidboaoo") -> False
+contains_permutation("abc", "ab") -> False
+contains_permutation("aab", "xbaa") -> True
+contains_permutation("aa", "ab") -> False
+big: contains_permutation("ab" * 5000, "a" * 100000 + "b") -> False
+== sol
+def contains_permutation(word, text):
+    need = {}                              # letter -> how many are still needed
+    for c in word:
+        need[c] = need.get(c, 0) + 1
+    k = missing = len(word)
+    for i, c in enumerate(text):
+        if need.get(c, 0) > 0:
+            missing -= 1                   # this one was needed
+        need[c] = need.get(c, 0) - 1
+        if i >= k:
+            out = text[i - k]              # this one leaves the window
+            need[out] += 1
+            if need[out] > 0:
+                missing += 1
+        if missing == 0:
+            return True
+    return False
+== why
+`need` may become negative. That means the window has too many of this letter. Only a letter that is really needed changes `missing`. The same counter solves Minimum Window Substring.
+
+#### min_window | Minimum Window Substring | 76 | Text window | must | 35 | string-window
+== task
+Return the shortest piece of `s` that contains all letters of `t`, with duplicates. If there is none, return `""`. The tests have only one shortest answer.
+
+```
+min_window("ADOBECODEBANC", "ABC")  ->  "BANC"
+```
+== hints
+Grow on the right until the window has everything. Then make it shorter from the left.
+How do you know in O(1) that the window has everything? Count the missing letters.
+Do not build the text in each step. Remember only the start and the length.
+== start
+def min_window(s, t):
+    pass
+== tests
+min_window("ADOBECODEBANC", "ABC") -> "BANC"
+min_window("a", "a") -> "a"
+min_window("a", "aa") -> ""
+min_window("aab", "ab") -> "ab"
+min_window("bbaac", "aba") -> "baa"
+big: min_window("x" * 100000 + "ab", "ab") -> "ab"
+== sol
+def min_window(s, t):
+    need = {}                                  # letter -> how many are still needed
+    for c in t:
+        need[c] = need.get(c, 0) + 1
+    missing = len(t)
+    left, start, length = 0, 0, float('inf')
+    for right, c in enumerate(s):
+        if need.get(c, 0) > 0:
+            missing -= 1
+        need[c] = need.get(c, 0) - 1
+        while missing == 0:                    # everything is inside
+            if right - left + 1 < length:
+                start, length = left, right - left + 1
+            need[s[left]] += 1
+            if need[s[left]] > 0:              # the first letter was needed
+                missing += 1
+            left += 1
+    return '' if length == float('inf') else s[start:start + length]
+== why
+Slicing inside the loop would cost O(n) each time. So keep only two numbers and slice once at the end. The order inside the `while` is important: first measure, then remove.
+
+#### reverse_words | Reverse Words in a String | 151 | Read text | extra | 10 | parsing
+== task
+Return the words in reverse order, with exactly one space between them. The text can have extra spaces anywhere.
+
+```
+reverse_words("  the sky  is blue ")  ->  "blue is sky the"
+```
+== hints
+`split()` without an argument removes all extra spaces. `split(" ")` does not.
+Build the result with one `join`, and not with `+=` in a loop.
+== start
+def reverse_words(s):
+    pass
+== tests
+reverse_words("  the sky  is blue ") -> "blue is sky the"
+reverse_words("one") -> "one"
+reverse_words("   ") -> ""
+reverse_words("a b") -> "b a"
+== sol
+def reverse_words(s):
+    words = s.split()            # no empty words, whatever the spaces
+    words.reverse()
+    return ' '.join(words)
+== why
+A typical follow-up: "Do it without `split`." Then walk from the right, find the end and the start of each word, and collect the pieces in a list.
+
+#### my_atoi | String to Integer (atoi) | 8 | Read text | must | 22 | parsing
+== task
+Read a whole number from the start of a text:
+
+1. Skip spaces at the start.
+2. Read one `+` or `-`, if there is one.
+3. Read digits until something else comes. Without digits, the result is 0.
+4. Keep the result between −2³¹ and 2³¹ − 1.
+
+```
+my_atoi("   -42abc")  ->  -42
+my_atoi("words 987")  ->  0
+```
+== hints
+Use one index `i` that only moves forward. Every rule moves it a little.
+Check `i < n` before each `s[i]`.
+A new digit: `value = value * 10 + digit`.
+== start
+def my_atoi(s):
+    pass
+== tests
+my_atoi("   -42abc") -> -42
+my_atoi("words 987") -> 0
+my_atoi("4193 with words") -> 4193
+my_atoi("+-12") -> 0
+my_atoi("") -> 0
+my_atoi("-") -> 0
+my_atoi("-91283472332") -> -2147483648
+my_atoi("007") -> 7
+== sol
+def my_atoi(s):
+    i, n = 0, len(s)
+    while i < n and s[i] == ' ':
+        i += 1
+    sign = 1
+    if i < n and s[i] in '+-':
+        sign = -1 if s[i] == '-' else 1
+        i += 1
+    value = 0
+    while i < n and '0' <= s[i] <= '9':
+        value = value * 10 + int(s[i])
+        i += 1
+    return max(-2 ** 31, min(sign * value, 2 ** 31 - 1))
+== why
+The problem has no hard idea. It tests whether you ask about odd inputs and keep the code tidy. `isdigit()` is also true for characters such as "²", and then `int()` fails. So compare with '0' and '9'.
+
+#### compress | String Compression | 443 | Read text | extra | 18 | parsing
+== task
+`chars` is a list of characters. Replace each run of equal characters with the character and its count, in place. A run of length 1 gets no count. Return the new length.
+
+```
+["a", "a", "b", "c", "c", "c"]  becomes  ["a", "2", "b", "c", "3", ...]    return 5
+```
+
+The tests compare the first part of the list.
+== hints
+One pointer reads, one pointer writes. The result is never longer than the input.
+For each run: remember its start, move to its end, then write.
+A count such as 12 takes two places: "1" and "2".
+== start
+def compress(chars):
+    pass
+== tests
+head(compress, list("aabccc")) -> list("a2bc3")
+head(compress, list("a")) -> ["a"]
+head(compress, list("abbbbbbbbbbbb")) -> list("ab12")
+head(compress, []) -> []
+head(compress, list("abc")) -> list("abc")
+== sol
+def compress(chars):
+    read = write = 0
+    while read < len(chars):
+        start = read
+        while read < len(chars) and chars[read] == chars[start]:
+            read += 1                            # go to the end of the run
+        chars[write] = chars[start]
+        write += 1
+        if read - start > 1:
+            for d in str(read - start):          # 12 takes two places
+                chars[write] = d
+                write += 1
+    return write
+== why
+Can writing overtake reading? No. A run of 2 needs 2 places, and longer runs need fewer places than they had. This is "read and write pointers" from the arrays, now with runs.
+
+#### encode_decode | Encode and Decode Strings | 271 | Read text | must | 18 | parsing
+== task
+Turn a list of texts into one text, and back again. The texts can contain **any** character, also the one you use to separate them.
+
+```
+decode(encode(["hello", "a#b", ""]))  ->  ["hello", "a#b", ""]
+```
+== hints
+Why does joining with a comma fail?
+If the reader knows how long the next text is, it does not matter what is inside.
+Write the length, then a sign such as `#`, then the text.
+== start
+def encode(words):
+    pass
+
+def decode(text):
+    pass
+== tests
+decode(encode(["hello", "a#b", ""])) -> ["hello", "a#b", ""]
+decode(encode([])) -> []
+decode(encode([""])) -> [""]
+decode(encode(["4#x", "12", "##"])) -> ["4#x", "12", "##"]
+type(encode(["a"])) is str -> True
+== sol
+def encode(words):
+    return ''.join(f'{len(w)}#{w}' for w in words)
+
+def decode(text):
+    words, i = [], 0
+    while i < len(text):
+        j = text.index('#', i)               # the length ends here
+        size = int(text[i:j])
+        words.append(text[j + 1:j + 1 + size])
+        i = j + 1 + size                     # jump over the whole text
+    return words
+== why
+The `#` inside a text is never searched, because the reader jumps over it. Many network protocols and file formats work this way: first the length, then the content.
+
+#### roman_to_int | Roman to Integer | 13 | Read text | extra | 10 | parsing
+== task
+Return the value of a Roman number. I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000. A smaller letter before a larger one is subtracted.
+
+```
+roman_to_int("XIV")  ->  14        10 - 1 + 5
+```
+== hints
+Normally you add. When do you subtract?
+Compare each letter with the one after it.
+== start
+def roman_to_int(s):
+    pass
+== tests
+roman_to_int("XIV") -> 14
+roman_to_int("III") -> 3
+roman_to_int("MCMXCIV") -> 1994
+roman_to_int("LVIII") -> 58
+== sol
+def roman_to_int(s):
+    value = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}
+    total = 0
+    for i, c in enumerate(s):
+        if i + 1 < len(s) and value[c] < value[s[i + 1]]:
+            total -= value[c]            # a smaller one before a larger one
+        else:
+            total += value[c]
+    return total
+== why
+One rule covers all six special pairs, such as IV and CM. You do not need a list of them.
+
+#### find_word | Find a Word in a Text | 28 | Find a word | extra | 28 | matching
+== task
+Return the first position where `word` starts in `text`, or -1. Do not use `in`, `find` or `index`. Aim for O(n + m).
+
+```
+find_word("abababc", "ababc")  ->  2
+```
+== hints
+Start with the simple version: try every start, O(n · m).
+When a letter does not fit after "abab", you already know what you read. Must you really start again?
+For each beginning of the word: how long is the longest beginning that is also its end? Go back only to that length.
+== start
+def find_word(text, word):
+    pass
+== tests
+find_word("abababc", "ababc") -> 2
+find_word("hello", "ll") -> 2
+find_word("aaaa", "b") -> -1
+find_word("abc", "abcd") -> -1
+find_word("abc", "") -> 0
+find_word("aabaaabaaac", "aabaaac") -> 4
+big: find_word("a" * 100000 + "b", "a" * 5000 + "b") -> 95000
+== sol
+def find_word(text, word):
+    if not word:
+        return 0
+    back = [0] * len(word)               # where to go on after a mismatch
+    k = 0
+    for i in range(1, len(word)):
+        while k and word[i] != word[k]:
+            k = back[k - 1]
+        if word[i] == word[k]:
+            k += 1
+        back[i] = k
+    k = 0                                # letters of the word that fit now
+    for i, c in enumerate(text):
+        while k and c != word[k]:
+            k = back[k - 1]
+        if c == word[k]:
+            k += 1
+        if k == len(word):
+            return i - k + 1
+    return -1
+== why
+This is the KMP algorithm. It never moves back in the text. For most AI roles it is enough to write the simple version, say O(n · m), and explain this idea in two sentences.
+
+#### common_prefix | Longest Common Prefix | 14 | Find a word | extra | 10 | matching
+== task
+Return the longest beginning that all words share.
+
+```
+common_prefix(["flower", "flow", "flight"])  ->  "fl"
+```
+== hints
+Compare the first letters of all words, then the second letters, and so on.
+Stop at the first difference, or when one word ends.
+== start
+def common_prefix(words):
+    pass
+== tests
+common_prefix(["flower", "flow", "flight"]) -> "fl"
+common_prefix(["dog", "car"]) -> ""
+common_prefix(["same", "same"]) -> "same"
+common_prefix([]) -> ""
+common_prefix(["ab", "a"]) -> "a"
+common_prefix(["", "a"]) -> ""
+== sol
+def common_prefix(words):
+    if not words:
+        return ''
+    first = words[0]
+    for i, c in enumerate(first):
+        for w in words:
+            if i == len(w) or w[i] != c:     # w ends here, or is different
+                return first[:i]
+    return first
+== why
+The check `i == len(w)` must come first, or `w[i]` fails on a shorter word. A shared beginning is also what a prompt cache looks for.
+
+#### repeated_pattern | Repeated Substring Pattern | 459 | Find a word | extra | 15 | matching
+== task
+Return whether `s` consists of one shorter piece that is repeated at least twice.
+
+```
+repeated_pattern("abcabc")  ->  True        "abc" two times
+repeated_pattern("aba")     ->  False
+```
+== hints
+The length of the piece must divide the length of the text.
+Now a trick: write the text twice, one after the other. Where can you find the text again?
+Remove the first and the last character of the doubled text. Then the two obvious places are gone.
+== start
+def repeated_pattern(s):
+    pass
+== tests
+repeated_pattern("abcabc") -> True
+repeated_pattern("aba") -> False
+repeated_pattern("aaaa") -> True
+repeated_pattern("a") -> False
+repeated_pattern("abaababaab") -> True
+== sol
+def repeated_pattern(s):
+    doubled = (s + s)[1:-1]          # without the two obvious places
+    return s in doubled
+== why
+If `s` repeats a piece of length p, then moving it by p gives the same text. In the doubled text you find it again at position p. The search inside `in` is fast in practice. With KMP it is O(n) for certain.
+
+#### bpe_merges | Learn BPE Merges | - | Text for AI | ml | 25 | text-ai
+== task
+Byte pair encoding (BPE) builds the vocabulary of most language models. Start with single characters. Repeat `steps` times: find the most frequent pair of neighbours and join it everywhere. If two pairs are equally frequent, take the one that appears first. Stop early if no pair appears at least twice.
+
+Return the tokens at the end.
+
+```
+bpe("aaabdaaabac", 1)  ->  ["aa", "a", "b", "d", "aa", "a", "b", "a", "c"]
+```
+== hints
+Keep the text as a list of tokens.
+Count all neighbour pairs with one pass and a dict. `max(count, key=count.get)` returns the first of the most frequent ones.
+Join from left to right into a new list. After a match, move two places.
+== start
+def bpe(text, steps):
+    pass
+== tests
+bpe("aaabdaaabac", 1) -> ["aa", "a", "b", "d", "aa", "a", "b", "a", "c"]
+bpe("aaabdaaabac", 3) -> ["aaab", "d", "aaab", "a", "c"]
+bpe("abc", 5) -> ["a", "b", "c"]
+bpe("", 2) -> []
+bpe("abab", 1) -> ["ab", "ab"]
+== sol
+def bpe(text, steps):
+    tokens = list(text)
+    for _ in range(steps):
+        count = {}
+        for pair in zip(tokens, tokens[1:]):         # all neighbours
+            count[pair] = count.get(pair, 0) + 1
+        if not count:
+            break
+        best = max(count, key=count.get)             # the first of the most frequent
+        if count[best] < 2:
+            break
+        out, i = [], 0
+        while i < len(tokens):
+            if tuple(tokens[i:i + 2]) == best:
+                out.append(best[0] + best[1])
+                i += 2                               # both are used
+            else:
+                out.append(tokens[i])
+                i += 1
+        tokens = out
+    return tokens
+== why
+In "aaa" the pair "aa" fits twice, but the two places share a letter. Moving two places after a match handles that. Real tokenizers count each different word once, together with its frequency, and update only the pairs that changed.
+
+#### wordpiece | Split a Word into Known Pieces | - | Text for AI | ml | 20 | text-ai
+== task
+The WordPiece tokenizer of BERT splits a word into pieces from a vocabulary. From the left, it always takes the **longest** piece it knows. Pieces that do not start the word have `##` in front. If no piece fits, the whole word becomes `["[UNK]"]`.
+
+```
+wordpiece("unaffable", {"un", "##aff", "##able"})  ->  ["un", "##aff", "##able"]
+```
+== hints
+From the current position, try the longest piece first and make it shorter.
+Add `##` before you look it up, if the position is not 0.
+No piece in the vocabulary is longer than the longest one. Use that as a limit.
+== start
+def wordpiece(word, vocab):
+    pass
+== tests
+wordpiece("unaffable", {"un", "##aff", "##able"}) -> ["un", "##aff", "##able"]
+wordpiece("play", {"play", "pl", "##ay"}) -> ["play"]
+wordpiece("playing", {"play", "##ing", "##i", "##ng"}) -> ["play", "##ing"]
+wordpiece("xyz", {"x", "##y"}) -> ["[UNK]"]
+wordpiece("", {"a"}) -> []
+big: len(wordpiece("ab" * 20000, {"ab", "##ab"})) -> 20000
+== sol
+def wordpiece(word, vocab):
+    longest = max(len(v) for v in vocab)
+    pieces, start = [], 0
+    while start < len(word):
+        for end in range(min(len(word), start + longest), start, -1):   # longest first
+            piece = ('##' if start else '') + word[start:end]
+            if piece in vocab:
+                pieces.append(piece)
+                start = end
+                break
+        else:                                # no break: nothing fits
+            return ['[UNK]']
+    return pieces
+== why
+Taking the longest piece first is simple and fast, but it can end in a dead end although another split exists. BERT accepts this. The vocabulary must be a set, so that each lookup is O(1).
+
+#### stop_stream | Stop Text in a Stream | - | Text for AI | ml | 25 | text-ai
+== task
+A model sends its answer in small chunks. You show each chunk at once, but you must stop at the text `stop`, and never show any part of it. The stop text can be split over several chunks.
+
+Return the list of pieces that you show, in order. Do not show empty pieces.
+
+```
+stream(["Hel", "lo<", "en", "d>bye"], "<end>")  ->  ["Hel", "lo"]
+stream(["a <", "b"], "<end>")                   ->  ["a ", "<b"]
+```
+== hints
+After "lo<" you cannot show the "<" yet. Why?
+Hold back the end of the text if it could be the beginning of the stop text.
+When the next chunk comes, put the held part in front of it. At the end of the stream, show what is left.
+== start
+def stream(chunks, stop):
+    pass
+== tests
+stream(["Hel", "lo<", "en", "d>bye"], "<end>") -> ["Hel", "lo"]
+stream(["a <", "b"], "<end>") -> ["a ", "<b"]
+stream(["all ", "good"], "<end>") -> ["all ", "good"]
+stream(["x<end>y"], "<end>") -> ["x"]
+stream(["ab", "ab", "c"], "abc") -> ["ab"]
+stream(["<e"], "<end>") -> ["<e"]
+stream([], "<end>") -> []
+== sol
+def stream(chunks, stop):
+    shown, held = [], ''
+    for chunk in chunks:
+        held += chunk
+        at = held.find(stop)
+        if at >= 0:                              # the stop text is complete
+            if at > 0:
+                shown.append(held[:at])
+            return shown
+        keep = 0                                 # could the end be a beginning of stop?
+        for k in range(1, min(len(stop), len(held) + 1)):
+            if held.endswith(stop[:k]):
+                keep = k
+        safe = held[:len(held) - keep]
+        if safe:
+            shown.append(safe)
+        held = held[len(held) - keep:]
+    if held:                                     # the stream ended without a stop
+        shown.append(held)
+    return shown
+== why
+Every chat server needs this. The held part is always shorter than the stop text, so the reader waits for at most a few characters. With several stop texts, hold back the longest possible beginning of any of them.

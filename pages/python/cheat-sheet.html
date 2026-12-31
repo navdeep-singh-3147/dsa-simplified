@@ -1,4 +1,4 @@
-<header class="ph"><div class="eb">Arrays · Revise</div><h1>All tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<header class="ph"><div class="eb">Arrays · Revise</div><h1>All tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it. [Binary search](#bs-tricks) and [Strings](#str-tricks) have their own page.</p><div class="meta"><span>Code in Python</span></div></header>
 <h2>Patterns in one line each</h2>
 <table class="stack">
 <thead>
@@ -33,16 +33,6 @@
 <td><a href="#kadane">Running best</a></td>
 <td>Continue or start again, start with nums[0]</td>
 <td>O(n), O(1)</td>
-</tr>
-<tr>
-<td><a href="#binary-search">Binary search</a></td>
-<td>Drop the half that cannot hold the answer</td>
-<td>O(log n), O(1)</td>
-</tr>
-<tr>
-<td><a href="#search-answer">Search the answer</a></td>
-<td>Smallest value that is enough: find the first yes</td>
-<td>O(check × log range)</td>
 </tr>
 <tr>
 <td><a href="#intervals">Intervals</a></td>
@@ -167,20 +157,6 @@
 <li><strong>Python does not warn about m[-1].</strong> In many languages index −1 is an error. In Python it is the last row, so a missing check gives a wrong answer and no message. Always write <code>0 &lt;= nr &lt; rows</code>. <a href="#matrix">Open</a></li>
 <li><strong>Start where one step up and one step down are different.</strong> In the top left corner, both directions get larger, so a comparison tells you nothing. In the top right (or bottom left), one gets smaller and one larger. It is two pointers on a grid. <a href="#matrix">Open</a></li>
 <li><strong>max(0, w) and max(0, h) separately.</strong> Two boxes that are apart in both directions have a negative <code>w</code> and a negative <code>h</code>. Their product is positive, so without the two <code>max</code> calls you report a false overlap. <a href="#matrix">Open</a></li>
-</ul>
-<h3>The idea and two templates</h3>
-<ul>
-<li><strong>One pair of rules, never mixed.</strong> Template 1 is <code>lo &lt;= hi</code> with <code>mid + 1</code> and <code>mid - 1</code>. Template 2 is <code>lo &lt; hi</code> with <code>mid + 1</code> and <code>hi = mid</code>. Most endless loops come from mixing the two. <a href="#binary-search">Open</a></li>
-<li><strong>Python has this built in.</strong> <code>bisect_left(a, x)</code> is exactly <code>first_at_least</code>. <code>bisect_right(a, x)</code> gives the place after the last <code>x</code>. So <code>bisect_right - bisect_left</code> counts how often <code>x</code> occurs, in O(log n). Since Python 3.10 both also accept <code>key=</code>. <a href="#binary-search">Open</a></li>
-</ul>
-<h3>Rotated lists and peaks</h3>
-<ul>
-<li><strong>Compare with the right end.</strong> For the minimum, <code>nums[mid] &gt; nums[hi]</code> gives a clear answer in every case. The left end does not: in <code>[1, 2, 3]</code> and in <code>[2, 3, 1]</code> the middle is larger than the left end, but the minimum is on different sides. <a href="#search-rotated">Open</a></li>
-</ul>
-<h3>Search the answer</h3>
-<ul>
-<li><strong>"Smallest that is enough" or "largest that is allowed".</strong> These words mean: search the answer. Write a function that checks one candidate, then find the border. The check is often a simple O(n) loop. <a href="#search-answer">Open</a></li>
-<li><strong>Searching the LAST yes: round up.</strong> When the code says <code>lo = mid</code>, use <code>mid = (lo + hi + 1) // 2</code>. With normal rounding and two values left, <code>mid</code> equals <code>lo</code>, and the loop never ends. <a href="#search-answer">Open</a></li>
 </ul>
 <h3>NumPy arrays</h3>
 <ul>

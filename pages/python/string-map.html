@@ -1,0 +1,108 @@
+<header class="ph"><div class="eb">Strings · Basics</div><h1>Which pattern do I use?</h1><p class="lead">Most string problems are array problems in other clothes. Four questions lead you to the right tool.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Ask these questions, from top to bottom</h2>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>Does only the number of letters matter?</b><span>The order of the letters is not important.</span></div><ul><li><a href="#letter-counts"><b>Count the letters</b><span>Anagrams, first unique letter</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>Is it about a piece without gaps?</b><span>"Longest", "shortest" or "contains".</span></div><ul><li><a href="#string-window"><b>Sliding window</b><span>Longest or shortest piece with a rule</span></a></li><li><a href="#palindromes"><b>Grow from the middle</b><span>The piece reads the same backwards</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>Do you compare both ends?</b><span>First with last, second with second to last.</span></div><ul><li><a href="#palindromes"><b>Two pointers</b><span>Is it a palindrome?</span></a></li></ul></section><section class="k3"><div class="ch-q"><b>Do you read or build text?</b><span>From left to right, one character after the other.</span></div><ul><li><a href="#parsing"><b>Read step by step</b><span>Numbers, words, runs of letters</span></a></li><li><a href="#matching"><b>Find a word</b><span>Search a word in a long text</span></a></li><li><a href="#text-ai"><b>Text for AI</b><span>Tokenizer, stop words</span></a></li></ul></section></figure>
+<h2>Clue words</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Words in the question</th>
+<th>First idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"anagram", "same letters", "rearrange"</td>
+<td><a href="#letter-counts">Count the letters</a></td>
+</tr>
+<tr>
+<td>"group words that ..."</td>
+<td>A dict with a <a href="#letter-counts">key for each group</a></td>
+</tr>
+<tr>
+<td>"longest <button type="button" class="tm" data-n="Substring" data-x="A piece of a text with no gaps, such as &quot;bcd&quot; in &quot;abcde&quot;. It is the same as a subarray, but for text.">substring</button> without / with at most"</td>
+<td><a href="#string-window">Window that grows and shrinks</a></td>
+</tr>
+<tr>
+<td>"shortest substring that contains"</td>
+<td><a href="#string-window">Window that shrinks while it is complete</a></td>
+</tr>
+<tr>
+<td>"contains a permutation of"</td>
+<td><a href="#string-window">Window with a fixed size</a></td>
+</tr>
+<tr>
+<td>"palindrome", yes or no</td>
+<td><a href="#palindromes">Two pointers</a></td>
+</tr>
+<tr>
+<td>"longest palindrome", "how many palindromes"</td>
+<td><a href="#palindromes">Grow from the middle</a></td>
+</tr>
+<tr>
+<td>"convert", "parse", "compress", "encode"</td>
+<td><a href="#parsing">Read step by step</a></td>
+</tr>
+<tr>
+<td>"find the first occurrence", "<button type="button" class="tm" data-n="Prefix" data-x="The beginning of a text or list, such as &quot;to&quot; in &quot;token&quot;.">prefix</button>"</td>
+<td><a href="#matching">Find a word</a></td>
+</tr>
+<tr>
+<td>"tokenize", "stop sequence", "n-grams"</td>
+<td><a href="#text-ai">Text code for AI roles</a></td>
+</tr>
+</tbody>
+</table>
+<h2>Substring or subsequence?</h2>
+<p>One word in the question decides the whole solution.</p>
+<pre data-lang="text" data-file="In &quot;abcde&quot;"><code>bcd   substring     a piece without gaps
+ace   subsequence   gaps are allowed, but the order stays
+eca   neither       the order is different</code></pre>
+<ul>
+<li><strong>Substring:</strong> think of a window or of a middle.</li>
+<li><strong><button type="button" class="tm" data-n="Subsequence" data-x="Some elements in their original order. Gaps are allowed: [1, 3] is a subsequence of [1, 2, 3, 4].">Subsequence</button>:</strong> think of two pointers. For "longest common subsequence" you need dynamic programming, which is a later topic.</li>
+</ul>
+<div class="io"><pre data-lang="python" data-file="Is s a subsequence of t?"><code>def is_subsequence(s, t):
+    i = 0
+    for c in t:
+        if i &lt; len(s) and c == s[i]:
+            i += 1                # found the next letter that we need
+    return i == len(s)
+
+print(is_subsequence("ace", "abcde"), is_subsequence("eca", "abcde"))</code></pre><pre data-lang="out" data-file="Output"><code>True False</code></pre></div>
+<h2>Ask the interviewer</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Ask</th>
+<th>Because</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Which characters can appear?</td>
+<td>For a to z, a list of 26 numbers is enough, and the space is O(1)</td>
+</tr>
+<tr>
+<td>Are capital and small letters different?</td>
+<td>You may have to call <code>lower()</code> first</td>
+</tr>
+<tr>
+<td>Do spaces and signs count?</td>
+<td>You may have to skip them</td>
+</tr>
+<tr>
+<td>Can the text be empty?</td>
+<td><code>s[0]</code> would fail</td>
+</tr>
+<tr>
+<td>How long can it be?</td>
+<td>For 1,000 characters O(n²) is fine, for a million it is not</td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: "Only small letters" makes the space O(1)</h4><p>A dict of letters has at most 26 entries, however long the text is. So its space is O(1). Say the reason, because many people answer O(n) here.</p></div>
+<h2>Two pairs that people mix up</h2>
+<h3>Window or count?</h3>
+<p>Both use letter counts. If the letters may stand anywhere, count once. If they must stand next to each other, move a window.</p>
+<h3>Window or middle?</h3>
+<p>A window works when a longer piece cannot repair a broken rule. "No repeated letter" is such a rule. "Is a palindrome" is not: "ab" is none, but "aba" is one. So palindromes need the middle.</p>

@@ -1,0 +1,125 @@
+<header class="ph"><div class="eb">Strings · Basics</div><h1>Python tricks for text</h1><p class="lead">Short tools that save minutes in an interview, each with the trap that belongs to it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Clean and split</h2>
+<div class="io"><pre data-lang="python" data-file="Split, strip and join"><code>line = "  user_42 ,  click , 2027-01-01  "
+print(line.split(","))
+print([p.strip() for p in line.split(",")])
+print("a  b   c".split(), "a  b".split(" "))
+print("key=value=more".split("=", 1))            # split only once
+print("one\ntwo\n".splitlines())
+print(" | ".join(["a", "b", "c"]))</code></pre><pre data-lang="out" data-file="Output"><code>['  user_42 ', '  click ', ' 2027-01-01  ']
+['user_42', 'click', '2027-01-01']
+['a', 'b', 'c'] ['a', '', 'b']
+['key', 'value=more']
+['one', 'two']
+a | b | c</code></pre></div>
+<div class="trick" ><h4>Trick: split() and split(" ") are different</h4><p>Without an argument, <code>split()</code> cuts at any run of spaces and drops the empty parts. <code>split(" ")</code> cuts at each single space and keeps empty strings.</p></div>
+<p><code>join</code> needs strings. For numbers, write <code>",".join(map(str, nums))</code>.</p>
+<h2>Turn around</h2>
+<div class="io"><pre data-lang="python" data-file="Three ways to reverse"><code>s = "stream"
+print(s[::-1])
+print("".join(reversed(s)))
+print(s == s[::-1])              # palindrome test in one line</code></pre><pre data-lang="out" data-file="Output"><code>maerts
+maerts
+False</code></pre></div>
+<p><code>s[::-1]</code> builds a new string, so it needs O(n) space. Say this before the interviewer asks for O(1) space.</p>
+<h2>Count letters</h2>
+<div class="io"><pre data-lang="python" data-file="Counter"><code>from collections import Counter
+c = Counter("mississippi")
+print(c.most_common(2))
+print(c["z"])                                 # 0, no error
+print(Counter("listen") == Counter("silent"))
+print(Counter("aabbc") - Counter("ab"))       # what is left
+print(not Counter("ab") - Counter("aabbc"))   # is "ab" contained?</code></pre><pre data-lang="out" data-file="Output"><code>[('i', 4), ('s', 4)]
+0
+True
+Counter({'a': 1, 'b': 1, 'c': 1})
+True</code></pre></div>
+<div class="trick" ><h4>Trick: Is one text contained in the letters of another?</h4><p><code>not Counter(small) - Counter(large)</code> is true when nothing of <code>small</code> is missing. Subtracting drops zero and negative counts.</p></div>
+<h2>What kind of character is it?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Test</th>
+<th>True for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>c.isalpha()</code></td>
+<td>Letters, also é and ß</td>
+</tr>
+<tr>
+<td><code>c.isdigit()</code></td>
+<td>Digits, also ²</td>
+</tr>
+<tr>
+<td><code>c.isalnum()</code></td>
+<td>Letters and digits</td>
+</tr>
+<tr>
+<td><code>c.isspace()</code></td>
+<td>Space, tab, new line</td>
+</tr>
+<tr>
+<td><code>c.isupper()</code></td>
+<td>Capital letters</td>
+</tr>
+<tr>
+<td><code>c in "aeiou"</code></td>
+<td>Vowels. Fast, because the text is short</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="A trap with digits"><code>print("²".isdigit(), "²".isdecimal())
+print("0" &lt;= "7" &lt;= "9", "0" &lt;= "²" &lt;= "9")</code></pre><pre data-lang="out" data-file="Output"><code>True False
+True False</code></pre></div>
+<p>If you call <code>int(c)</code> afterwards, use <code>isdecimal()</code> or compare with <code>"0"</code> and <code>"9"</code>.</p>
+<h2>Find</h2>
+<div class="io"><pre data-lang="python" data-file="find, index, startswith"><code>s = "error: disk full, error: retry"
+print(s.find("error"), s.find("error", 1), s.find("warn"))
+print(s.count("error"))
+print(s.startswith(("error", "fatal")))         # a tuple means "one of these"
+print(s.partition(": "))</code></pre><pre data-lang="out" data-file="Output"><code>0 18 -1
+2
+True
+('error', ': ', 'disk full, error: retry')</code></pre></div>
+<div class="trick" ><h4>Trick: find returns -1, and -1 is true</h4><p><code>if s.find("x"):</code> is wrong twice: it fails when <code>x</code> is at position 0, and it succeeds when <code>x</code> is missing. Write <code>if "x" in s:</code>.</p></div>
+<p><code>index</code> does the same as <code>find</code>, but raises an error when nothing is found.</p>
+<h2>Replace many characters at once</h2>
+<div class="io"><pre data-lang="python" data-file="translate"><code>table = str.maketrans("0OIl", "ooll", ".,!?")        # from, to, delete
+print("Hell0, W0rId!".translate(table))
+
+s = "a-b_c d"
+print("".join(c for c in s if c.isalnum()))</code></pre><pre data-lang="out" data-file="Output"><code>Hello World
+abcd</code></pre></div>
+<p><code>translate</code> goes through the text once, however many characters you replace. A chain of <code>replace</code> calls goes through it each time.</p>
+<h2>Format</h2>
+<div class="io"><pre data-lang="python" data-file="f-strings"><code>name, score, n = "recall@5", 0.87654, 7
+print(f"{name:&gt;10} {score:.2f} {score:.0%} {n:03d} {1234567:,}")
+print(f"{n=}, {n:b}")                 # name and value, binary</code></pre><pre data-lang="out" data-file="Output"><code>  recall@5 0.88 88% 007 1,234,567
+n=7, 111</code></pre></div>
+<h2>Regular expressions, the five you need</h2>
+<div class="io"><pre data-lang="python" data-file="re in five lines"><code>import re
+t = "Order 66 shipped on 2027-01-15, order 7 is late."
+print(re.findall(r"\d+", t))
+print(re.search(r"(\d{4})-(\d{2})-(\d{2})", t).groups())
+print(re.sub(r"\s+", " ", "too   many    spaces"))
+print(re.split(r"[,;]\s*", "a, b;c"))
+print(re.findall(r"[a-z]+|\d+", "abc12de3"))</code></pre><pre data-lang="out" data-file="Output"><code>['66', '2027', '01', '15', '7']
+('2027', '01', '15')
+too many spaces
+['a', 'b', 'c']
+['abc', '12', 'de', '3']</code></pre></div>
+<div class="trick" ><h4>Trick: Show the pattern, then offer the loop</h4><p>In a practical round, a regular expression is often the right tool. In a classic round, the interviewer usually wants to see the loop. Ask: "May I use re, or shall I read it step by step?"</p></div>
+<p><code>re.match</code> looks only at the start of the text, <code>re.search</code> everywhere.</p>
+<h2>Sort words</h2>
+<div class="io"><pre data-lang="python" data-file="Keys for sorting"><code>words = ["pear", "fig", "apple", "kiwi"]
+print(sorted(words, key=len))
+print(sorted(words, key=lambda w: (-len(w), w)))      # long first, then a to z
+print("".join(sorted("banana")))
+print(["file10", "file2"] == sorted(["file10", "file2"]))    # as text, 10 comes before 2</code></pre><pre data-lang="out" data-file="Output"><code>['fig', 'pear', 'kiwi', 'apple']
+['apple', 'kiwi', 'pear', 'fig']
+aaabnn
+True</code></pre></div>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="valid_anagram">Valid Anagram</a> <a class="solve" href="#problems" data-lab="first_unique">First Unique Character</a> <a class="solve" href="#problems" data-lab="reverse_words">Reverse Words in a String</a></p>

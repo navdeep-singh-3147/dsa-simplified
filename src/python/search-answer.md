@@ -79,21 +79,18 @@ When the code says `lo = mid`, use `mid = (lo + hi + 1) // 2`. With normal round
 ## Worked example 3: numbers instead of lists
 **Task.** Return the whole-number square root of x. Ask "is mid × mid ≤ x?" and find the last yes.
 
-```python run Whole-number square root
-def isqrt(x):
-    lo, hi = 0, x
-    while lo < hi:
-        mid = (lo + hi + 1) // 2
-        if mid * mid <= x:
-            lo = mid
-        else:
-            hi = mid - 1
-    return lo
+@ladder sqrt_int
 
-print(isqrt(17), isqrt(16), isqrt(0))
-```
+@dry sqrt_int
 
 For **decimals**, there is no next number. So repeat a fixed number of rounds, such as `for _ in range(60)`, and set `lo = mid` or `hi = mid`.
+
+## Worked example 4: the smallest ship
+**Task.** Packages leave in a fixed order. What is the smallest ship that carries all of them within `days` days?
+
+@ladder ship_capacity
+
+@dry ship_capacity
 
 ## The same code, other stories
 Only the check changes:
@@ -104,28 +101,14 @@ Only the check changes:
 | Fewest GPUs that finish in time | 1 to number of jobs | Assign the jobs and compare the hours |
 | Smallest largest part when you split a list into k parts | largest number to total sum | Fill parts in order and count them |
 
-```python run Smallest ship for d days
-def ship(weights, days):
-    def enough(capacity):
-        used, load = 1, 0
-        for w in weights:
-            if load + w > capacity:      # next day
-                used += 1
-                load = 0
-            load += w
-        return used <= days
+### Make the largest part as small as possible
+**Task.** Cut a list into `k` parts. Make the largest sum of a part as small as possible.
 
-    lo, hi = max(weights), sum(weights)
-    while lo < hi:
-        mid = (lo + hi) // 2
-        if enough(mid):
-            hi = mid
-        else:
-            lo = mid + 1
-    return lo
+Read the ship problem again: days are parts, and the capacity is the limit for one part. It is the same problem.
 
-print(ship([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5))
-```
+@ladder split_largest
+
+@dry split_largest
 
 ## Common mistakes
 - **`lo` starts too low.** A ship must carry at least the heaviest package. With `lo = 1` the check may give a wrong yes.
@@ -133,4 +116,4 @@ print(ship([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5))
 - **`lo = mid` with normal rounding.** Endless loop. Round up for the last yes.
 
 ## Practise
-{{eating_speed}}
+{{eating_speed}} {{ship_capacity}} {{sqrt_int}} {{split_largest}}

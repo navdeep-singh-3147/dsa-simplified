@@ -1,5 +1,5 @@
 title: How to solve a problem in 35 minutes
-lead: Six steps that work for every array problem. They stop you from coding too early, and they show the interviewer how you think.
+lead: Six steps that work for every coding problem. They stop you from coding too early, and they show the interviewer how you think.
 ---
 ## Why you need a method
 Most people who fail a coding round know the algorithm. They misread the question, start typing after one minute, or go silent for ten. A fixed order of steps prevents all three.

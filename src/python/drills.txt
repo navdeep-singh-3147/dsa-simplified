@@ -510,7 +510,7 @@ O(n²)
 ---why
 `pop(0)` moves all other items: n − 1, then n − 2, and so on. The sum is n(n − 1) / 2. A `deque` with `popleft()` makes it O(n).
 
-## cost | Half of it each time
+## cost | Half of it each time | Binary search
 def steps(n):
     count = 0
     while n > 1:
@@ -604,7 +604,7 @@ O(N × M × D)
 ---why
 `diff` has the shape (N, M, D). For 10,000 × 1,000 × 768 numbers that is about 61 GB. The formula a² + b² − 2ab needs only N × M.
 
-## predict | bisect on duplicates
+## predict | bisect on duplicates | Binary search
 from bisect import bisect_left, bisect_right
 a = [10, 20, 20, 30]
 print(bisect_left(a, 20), bisect_right(a, 20), bisect_left(a, 25))
@@ -629,7 +629,7 @@ f(3)
 ---why
 The first `print` runs on the way down: 3 2 1. The second runs when the calls return, in the opposite order: 1 2 3.
 
-## bug | Binary search that never ends
+## bug | Binary search that never ends | Binary search
 def search(nums, target):
     lo, hi, rounds = 0, len(nums) - 1, 0
     while lo <= hi:
@@ -701,7 +701,7 @@ def total(nums):
 ---why
 Every recursion needs a base case, an input that is answered without another call. Here it is the empty list.
 
-## fill | First position that is large enough
+## fill | First position that is large enough | Binary search
 def first_at_least(nums, x):
     lo, hi = 0, len(nums)
     while lo < hi:
@@ -759,3 +759,527 @@ O(n) ; O(n log n) ; O(n²) ; O(2ⁿ)
 O(n log n)
 ---why
 Halving gives log n levels, and each level joins n numbers in total. n × log n.
+
+## predict | Between two duplicates | Binary search
+from bisect import bisect_left, bisect_right
+a = [1, 4, 4, 4, 9]
+print(bisect_right(a, 4) - bisect_left(a, 4), bisect_left(a, 5))
+---why
+There are three 4s. For 5, which is missing, `bisect_left` gives its place: 4 numbers are smaller, so index 4.
+
+## predict | One index before nothing | Binary search
+from bisect import bisect_right
+a = [10, 20, 30]
+print(a[bisect_right(a, 5) - 1])
+---why
+No number is at most 5, so `bisect_right` is 0 and the index is −1. That is the last item. Check for 0 first.
+
+## predict | How many rounds? | Binary search
+lo, hi, rounds = 0, 1000, 0
+while lo < hi:
+    mid = (lo + hi) // 2
+    lo = mid + 1
+    rounds += 1
+print(rounds)
+---why
+Each round leaves less than half of the range: 1000, 499, 249, 124, 61, 30, 14, 6, 2, 0. That is 9 rounds, close to log₂(1000).
+
+## bug | The rotated list with two numbers | Binary search
+def search(nums, target):
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[lo] < nums[mid]:
+            if nums[lo] <= target < nums[mid]:
+                hi = mid - 1
+            else:
+                lo = mid + 1
+        else:
+            if nums[mid] < target <= nums[hi]:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+    return -1
+---tests
+search([4, 5, 6, 0, 1], 0) -> 3
+search([3, 1], 1) -> 1
+search([5, 1, 3], 3) -> 2
+---fix
+def search(nums, target):
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[lo] <= nums[mid]:
+            if nums[lo] <= target < nums[mid]:
+                hi = mid - 1
+            else:
+                lo = mid + 1
+        else:
+            if nums[mid] < target <= nums[hi]:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+    return -1
+---why
+With two numbers left, `lo` and `mid` are the same place, and one number alone is sorted. So the comparison needs `<=`.
+
+## bug | A ship that is too small | Binary search
+def ship(weights, days):
+    lo, hi = 1, sum(weights)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        used, load = 1, 0
+        for w in weights:
+            if load + w > mid:
+                used += 1
+                load = 0
+            load += w
+        if used <= days:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+---tests
+ship([3, 2, 2, 4, 1, 4], 3) -> 6
+ship([9], 2) -> 9
+ship([1, 8, 1], 5) -> 8
+---fix
+def ship(weights, days):
+    lo, hi = max(weights), sum(weights)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        used, load = 1, 0
+        for w in weights:
+            if load + w > mid:
+                used += 1
+                load = 0
+            load += w
+        if used <= days:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+---why
+A package that is heavier than the ship is still loaded by this loop. So capacities below the heaviest package must not be tried at all.
+
+## bug | The last yes never comes | Binary search
+def isqrt(x):
+    lo, hi = 0, x
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if mid * mid <= x:
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+---tests
+isqrt(17) -> 4
+isqrt(1) -> 1
+isqrt(8) -> 2
+---fix
+def isqrt(x):
+    lo, hi = 0, x
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if mid * mid <= x:
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+---why
+With `lo = 4` and `hi = 5`, normal rounding gives 4 again, and nothing changes. When the code says `lo = mid`, round up.
+
+## fill | Look at the right neighbour | Binary search
+def find_peak(nums):
+    lo, hi = 0, len(nums) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if ____:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
+---tests
+find_peak([1, 2, 5, 3, 1]) -> 2
+find_peak([1, 2, 3]) -> 2
+find_peak([3, 2, 1]) -> 0
+---answer
+nums[mid] < nums[mid + 1]
+---why
+If the right neighbour is larger, you walk uphill, and there is a peak on the right.
+
+## fill | How many lie in a range? | Binary search
+from bisect import bisect_left, bisect_right
+
+def count_between(a, low, high):
+    """How many numbers are at least low and at most high?"""
+    return ____
+---tests
+count_between([1, 3, 3, 5, 8], 3, 5) -> 3
+count_between([1, 3, 3, 5, 8], 6, 7) -> 0
+count_between([], 1, 2) -> 0
+---answer
+bisect_right(a, high) - bisect_left(a, low)
+---why
+`bisect_right(a, high)` counts everything up to `high`. `bisect_left(a, low)` counts what is too small.
+
+## fill | Hours for one pile | Binary search
+def hours(piles, speed):
+    """One pile per hour at most. A rest of a pile costs a full hour."""
+    return sum(____ for p in piles)
+---tests
+hours([3, 6, 7, 11], 4) -> 8
+hours([5], 5) -> 1
+hours([6], 5) -> 2
+---answer
+(p + speed - 1) // speed
+---why
+This rounds up with whole numbers. `math.ceil(p / speed)` can be wrong for very large numbers, because it goes through decimals.
+
+## cost | Search the answer | Binary search
+def smallest(piles, h):
+    lo, hi = 1, max(piles)                       # m is the largest pile
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if sum(-(-p // mid) for p in piles) <= h:    # n piles
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+---options
+O(log n) ; O(n) ; O(n log m) ; O(n · m)
+---answer
+O(n log m)
+---why
+The range 1 to m is halved log m times. Each time the sum reads all n piles.
+
+## cost | A slice in every round | Binary search
+def found(nums, target):
+    if not nums:
+        return False
+    mid = len(nums) // 2
+    if nums[mid] == target:
+        return True
+    if nums[mid] < target:
+        return found(nums[mid + 1:], target)
+    return found(nums[:mid], target)
+---options
+O(log n) ; O(n) ; O(n log n) ; O(n²)
+---answer
+O(n)
+---why
+Each call copies half of the rest: n/2 + n/4 + n/8 + ... = n. So the slices destroy the logarithm. Pass `lo` and `hi` instead.
+
+## cost | Keep a list sorted | Binary search
+from bisect import insort
+
+def sorted_copy(nums):
+    out = []
+    for x in nums:        # n numbers
+        insort(out, x)
+    return out
+---options
+O(log n) ; O(n) ; O(n log n) ; O(n²)
+---answer
+O(n²)
+---why
+Finding the place costs O(log n), but making room moves up to n items. This happens n times.
+
+## predict | Strings do not change | Strings
+s = "data"
+s.upper()
+t = s.replace("a", "o", 1)
+print(s, t)
+---why
+Methods return a new string and leave `s` as it is. The result of `upper()` is thrown away. The third argument of `replace` limits it to one replacement.
+
+## predict | Two kinds of split | Strings
+s = "a  b "
+print(len(s.split()), len(s.split(" ")))
+---why
+`split()` gives `['a', 'b']`. `split(" ")` cuts at each space: `['a', '', 'b', '']`, so 4 parts.
+
+## predict | Numbers as text | Strings
+print(max("9", "10", "2"), sorted(["10", "9", "2"], key=int)[0])
+---why
+As text, "9" is the largest, because only the first character decides. With `key=int` the values are compared, and the smallest is "2".
+
+## predict | find and the truth | Strings
+s = "abc"
+print(bool(s.find("a")), bool(s.find("z")))
+---why
+"a" is at position 0, which counts as false. "z" is missing, so `find` gives −1, which counts as true. Use `"a" in s`.
+
+## predict | Subtract two Counters | Strings
+from collections import Counter
+print(sorted((Counter("banana") - Counter("ab")).items()))
+---why
+b: 1 − 1 = 0 disappears, a: 3 − 1 = 2, n stays 2. Only positive counts are kept.
+
+## bug | The window jumps back | Strings
+def longest_unique(s):
+    last, left, best = {}, 0, 0
+    for right, c in enumerate(s):
+        if c in last:
+            left = last[c] + 1
+        last[c] = right
+        best = max(best, right - left + 1)
+    return best
+---tests
+longest_unique("abba") -> 2
+longest_unique("tmmzuxt") -> 5
+longest_unique("abc") -> 3
+---fix
+def longest_unique(s):
+    last, left, best = {}, 0, 0
+    for right, c in enumerate(s):
+        if c in last and last[c] >= left:
+            left = last[c] + 1
+        last[c] = right
+        best = max(best, right - left + 1)
+    return best
+---why
+In "abba", the first `a` is no longer in the window when the last `a` comes. Without the check, `left` goes back from 2 to 1.
+
+## bug | Even palindromes are missing | Strings
+def longest_palindrome(s):
+    best = ''
+    for i in range(len(s)):
+        l = r = i
+        while l >= 0 and r < len(s) and s[l] == s[r]:
+            l -= 1
+            r += 1
+        if r - l - 1 > len(best):
+            best = s[l + 1:r]
+    return best
+---tests
+longest_palindrome("abba") -> "abba"
+longest_palindrome("aba") -> "aba"
+longest_palindrome("xaay") -> "aa"
+---fix
+def longest_palindrome(s):
+    best = ''
+    for i in range(len(s)):
+        for l, r in ((i, i), (i, i + 1)):
+            while l >= 0 and r < len(s) and s[l] == s[r]:
+                l -= 1
+                r += 1
+            if r - l - 1 > len(best):
+                best = s[l + 1:r]
+    return best
+---why
+"abba" has its middle between two letters. Start also with `(i, i + 1)`.
+
+## bug | The last run is lost | Strings
+def runs(s):
+    out, count = [], 1
+    for i in range(1, len(s)):
+        if s[i] == s[i - 1]:
+            count += 1
+        else:
+            out.append(s[i - 1] + str(count))
+            count = 1
+    return ''.join(out)
+---tests
+runs("aab") -> "a2b1"
+runs("aaa") -> "a3"
+runs("abc") -> "a1b1c1"
+---fix
+def runs(s):
+    out, count = [], 1
+    for i in range(1, len(s)):
+        if s[i] == s[i - 1]:
+            count += 1
+        else:
+            out.append(s[i - 1] + str(count))
+            count = 1
+    if s:
+        out.append(s[-1] + str(count))
+    return ''.join(out)
+---why
+A run is written only when a different letter comes. After the last run, no letter comes. So add it after the loop, but only if the text is not empty.
+
+## bug | Too short a search | Strings
+def find_word(text, word):
+    for i in range(len(text) - len(word)):
+        if text[i:i + len(word)] == word:
+            return i
+    return -1
+---tests
+find_word("hello", "lo") -> 3
+find_word("abc", "abc") -> 0
+find_word("abc", "x") -> -1
+---fix
+def find_word(text, word):
+    for i in range(len(text) - len(word) + 1):
+        if text[i:i + len(word)] == word:
+            return i
+    return -1
+---why
+The last possible start is `len(text) - len(word)`, and `range` leaves out its end. So add 1.
+
+## bug | Spaces after the end | Strings
+def skip_spaces(s):
+    i = 0
+    while s[i] == ' ' and i < len(s):
+        i += 1
+    return i
+---tests
+skip_spaces("  a") -> 2
+skip_spaces("   ") -> 3
+skip_spaces("") -> 0
+---fix
+def skip_spaces(s):
+    i = 0
+    while i < len(s) and s[i] == ' ':
+        i += 1
+    return i
+---why
+`s[i]` is read before the check, so it fails after the end. Put `i < len(s)` first.
+
+## fill | Read a digit | Strings
+def to_number(s):
+    value = 0
+    for c in s:
+        value = ____
+    return value
+---tests
+to_number("407") -> 407
+to_number("0") -> 0
+to_number("0012") -> 12
+---answer
+value * 10 + int(c)
+---why
+Multiplying by 10 moves the old digits one place to the left. Then the new digit is added.
+
+## fill | A key for anagrams | Strings
+def groups(words):
+    g = {}
+    for w in words:
+        g.setdefault(____, []).append(w)
+    return sorted(len(v) for v in g.values())
+---tests
+groups(["eat", "tea", "tan"]) -> [1, 2]
+groups(["ab", "ba", "ab"]) -> [3]
+groups([]) -> []
+---answer
+''.join(sorted(w))
+---why
+All anagrams give the same text after sorting. `sorted(w)` alone is a list, and a list cannot be a key.
+
+## fill | Place in the alphabet | Strings
+def counts(s):
+    out = [0] * 26
+    for c in s:
+        out[____] += 1
+    return out[:4]
+---tests
+counts("abca") -> [2, 1, 1, 0]
+counts("ddd") -> [0, 0, 0, 3]
+counts("") -> [0, 0, 0, 0]
+---answer
+ord(c) - ord('a')
+---why
+The numbers of a to z follow each other. So the distance to "a" is the place, from 0 to 25.
+
+## fill | Skip what does not count | Strings
+def clean(s):
+    return ''.join(c.lower() for c in s if ____)
+---tests
+clean("A man, a plan!") -> "amanaplan"
+clean("R2-D2") -> "r2d2"
+clean("?!") -> ""
+---answer
+c.isalnum()
+---why
+`isalnum()` is true for letters and digits, and false for spaces and signs.
+
+## fill | Take the text after the sign | Strings
+def first_text(data):
+    """data looks like '5#hello3#abc'. Return the first text."""
+    j = data.index('#')
+    size = int(data[:j])
+    return data[____]
+---tests
+first_text("5#hello3#abc") -> "hello"
+first_text("3#a#b1#x") -> "a#b"
+first_text("0#2#ok") -> ""
+---answer
+j + 1:j + 1 + size
+---why
+The text starts one place after the `#` and has exactly `size` characters.
+
+## cost | Add letters in a loop | Strings
+def copy(s):
+    out = ''
+    for c in s:          # n letters
+        out = c + out    # builds a new text
+    return out
+---options
+O(n) ; O(n log n) ; O(n²) ; O(n³)
+---answer
+O(n²)
+---why
+Each step copies the whole text so far: 1 + 2 + ... + n. Collect in a list and join once for O(n).
+
+## cost | Space of letter counts | Strings
+def counts(s):           # only letters a to z. What is the space?
+    count = {}
+    for c in s:
+        count[c] = count.get(c, 0) + 1
+    return count
+---options
+O(1) ; O(log n) ; O(n) ; O(n²)
+---answer
+O(1)
+---why
+The dict has at most 26 entries, however long the text is.
+
+## cost | Two loops in a window | Strings
+def window(s):
+    inside, left, best = set(), 0, 0
+    for right, c in enumerate(s):
+        while c in inside:
+            inside.remove(s[left])
+            left += 1
+        inside.add(c)
+        best = max(best, right - left + 1)
+    return best
+---options
+O(log n) ; O(n) ; O(n log n) ; O(n²)
+---answer
+O(n)
+---why
+`left` never goes back. Each letter enters once and leaves at most once, so there are at most 2n steps.
+
+## cost | Reverse every piece | Strings
+def count(s):
+    total = 0
+    for i in range(len(s)):
+        for j in range(i, len(s)):
+            piece = s[i:j + 1]
+            total += piece == piece[::-1]
+    return total
+---options
+O(n) ; O(n²) ; O(n² log n) ; O(n³)
+---answer
+O(n³)
+---why
+There are about n² / 2 pieces. The slice and the reversal cost up to n each. Growing from the middle needs only O(n²).
+
+## cost | Join once | Strings
+def numbers(n):
+    parts = []
+    for i in range(n):
+        parts.append("x")
+    return "".join(parts)
+---options
+O(log n) ; O(n) ; O(n log n) ; O(n²)
+---answer
+O(n)
+---why
+`append` costs O(1) on average, and `join` copies each piece once.

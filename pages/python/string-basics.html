@@ -1,0 +1,144 @@
+<header class="ph"><div class="eb">Strings · Basics</div><h1>How Python strings work</h1><p class="lead">A string is a list of characters that can never change. This one rule explains the slow loops, the need for join, and why strings are good dict keys.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>A string is an array that cannot change</h2>
+<p>You can read a string like a list: <code>s[0]</code>, <code>s[-1]</code>, <code>s[2:5]</code>, <code>len(s)</code>, <code>for c in s</code>. But you cannot write into it.</p>
+<div class="io"><pre data-lang="python" data-file="Reading works, writing does not"><code>s = "token"
+print(s[0], s[-1], s[1:4], len(s), "ok" in s)
+
+try:
+    s[0] = "T"
+except TypeError as e:
+    print("error:", e)
+
+print("T" + s[1:])          # build a new string instead</code></pre><pre data-lang="out" data-file="Output"><code>t n oke 5 True
+error: 'str' object does not support item assignment
+Token</code></pre></div>
+<p>This is called <strong><button type="button" class="tm" data-n="Immutable" data-x="It cannot be changed after it was made. Every change builds a new one.">immutable</button></strong>: every "change" builds a new string. So a method such as <code>s.upper()</code> returns a new one, and <code>s</code> stays as it was.</p>
+<div class="trick" ><h4>Trick: The result of a string method must be stored</h4><p><code>s.strip()</code> alone does nothing visible. Write <code>s = s.strip()</code>. The same holds for <code>replace</code>, <code>lower</code> and <code>upper</code>.</p></div>
+<h2>What each operation costs</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Operation</th>
+<th>Example</th>
+<th>Cost</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read one character</td>
+<td><code>s[i]</code></td>
+<td>O(1)</td>
+<td>The place is calculated</td>
+</tr>
+<tr>
+<td>Length</td>
+<td><code>len(s)</code></td>
+<td>O(1)</td>
+<td>Python stores it</td>
+</tr>
+<tr>
+<td>Slice</td>
+<td><code>s[i:j]</code></td>
+<td>O(j − i)</td>
+<td>Copies that part</td>
+</tr>
+<tr>
+<td>Join two strings</td>
+<td><code>s + t</code></td>
+<td>O(n + m)</td>
+<td>Copies both</td>
+</tr>
+<tr>
+<td>Join many pieces</td>
+<td><code>''.join(parts)</code></td>
+<td>O(total length)</td>
+<td>Copies each piece once</td>
+</tr>
+<tr>
+<td>Compare</td>
+<td><code>s == t</code></td>
+<td>O(n)</td>
+<td>Up to the first difference</td>
+</tr>
+<tr>
+<td>Search</td>
+<td><code>t in s</code>, <code>s.find(t)</code></td>
+<td>O(n) in normal text</td>
+<td>Reads from the left</td>
+</tr>
+<tr>
+<td>Split, replace, lower</td>
+<td><code>s.split()</code></td>
+<td>O(n)</td>
+<td>Reads everything once</td>
+</tr>
+<tr>
+<td>Use as a dict key</td>
+<td><code>d[s]</code></td>
+<td>O(n) the first time</td>
+<td>The hash reads the whole string, then it is remembered</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Slices are the hidden cost.</strong> A slice inside a loop turns O(n) into O(n²).</p>
+<h2>Never build a string with += in a loop</h2>
+<p>Each <code>+=</code> may copy everything that you have so far: 1 + 2 + 3 + ... + n characters, which is O(n²). Collect the pieces in a list and join them once.</p>
+<div class="io"><pre data-lang="python" data-file="Collect, then join"><code>def squares(n):
+    parts = []
+    for i in range(n):
+        parts.append(str(i * i))
+    return ",".join(parts)          # one copy at the end
+
+print(squares(6))</code></pre><pre data-lang="out" data-file="Output"><code>0,1,4,9,16,25</code></pre></div>
+<p>Standard Python can sometimes make <code>+=</code> fast behind the scenes. Do not rely on it. In an interview, say "I collect in a list, because strings cannot change".</p>
+<div class="say"><h4>If they ask "Why not just add to the string?"</h4><p>"A string cannot change, so each addition copies the whole text so far. That is O(n²) in the worst case. With a list and one join at the end it is O(n)."</p></div>
+<h2>Change characters: go through a list</h2>
+<div class="io"><pre data-lang="python" data-file="Change in place, then go back"><code>chars = list("hello")
+chars[0] = "J"
+chars[1], chars[4] = chars[4], chars[1]
+print("".join(chars))</code></pre><pre data-lang="out" data-file="Output"><code>Jolle</code></pre></div>
+<p>When a problem says "<button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button>" for text, it gives you a <strong>list of characters</strong>, because a string cannot be changed at all.</p>
+<h2>Characters are numbers</h2>
+<p>Every character has a number. <code>ord</code> gives it, <code>chr</code> turns it back. The letters a to z follow each other, so you can calculate with them.</p>
+<div class="io"><pre data-lang="python" data-file="ord and chr"><code>print(ord("a"), ord("b"), chr(99))
+print(ord("e") - ord("a"))                       # place in the alphabet, from 0
+print(chr((ord("z") - ord("a") + 1) % 26 + ord("a")))     # after z comes a
+
+count = [0] * 26                                  # one place for each letter
+for c in "banana":
+    count[ord(c) - ord("a")] += 1
+print(count[:3], count[13])</code></pre><pre data-lang="out" data-file="Output"><code>97 98 c
+4
+a
+[3, 1, 0] 2</code></pre></div>
+<p>A list of 26 numbers is a small table with O(1) access. It works only for a to z. For other characters, use a dict.</p>
+<h2>Compare strings</h2>
+<p>Strings are compared letter by letter, as in a dictionary, but by the <strong>number</strong> of each character. All capital letters come before all small ones.</p>
+<div class="io"><pre data-lang="python" data-file="Order of strings"><code>print("apple" &lt; "banana", "Zebra" &lt; "apple", "10" &lt; "9")
+print(sorted(["b", "B", "a"]), sorted(["b", "B", "a"], key=str.lower))</code></pre><pre data-lang="out" data-file="Output"><code>True True True
+['B', 'a', 'b'] ['a', 'b', 'B']</code></pre></div>
+<p><code>"10" &lt; "9"</code> is true, because <code>"1"</code> comes before <code>"9"</code>. To sort numbers that are stored as text, use <code>key=int</code>.</p>
+<h2>Characters, bytes and tokens</h2>
+<p>A language model does not see characters. This matters in AI interviews:</p>
+<div class="io"><pre data-lang="python" data-file="One text, three lengths"><code>s = "naïve 🙂"
+print(len(s), "characters")
+print(len(s.encode("utf-8")), "bytes")
+print(list("ï".encode("utf-8")))</code></pre><pre data-lang="out" data-file="Output"><code>7 characters
+11 bytes
+[195, 175]</code></pre></div>
+<ul>
+<li><strong>Characters</strong> are what <code>len(s)</code> counts.</li>
+<li><strong>Bytes</strong> are what a file or network sends. Simple English letters need 1 byte, others 2 to 4.</li>
+<li><strong>Tokens</strong> are the pieces that a tokenizer makes. <a href="#text-ai">Text code for AI roles</a> builds one.</li>
+</ul>
+<p>If you cut bytes at a fixed length, you can cut a character in half. Then <code>decode</code> fails.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>s[0] = 'x'</code>.</strong> Strings cannot change. Use a list.</li>
+<li><strong>Forgetting the result.</strong> <code>s.lower()</code> returns a new string.</li>
+<li><strong><code>is</code> in place of <code>==</code>.</strong> <code>is</code> asks for the same object, <code>==</code> for the same text.</li>
+<li><strong><code>s.split(" ")</code> with double spaces.</strong> It returns empty strings. <code>s.split()</code> does not.</li>
+</ul>
+<h2>Check yourself</h2>
+<p>Open the <a href="#str-drills">code drills for strings</a> and do the kind "Predict".</p>

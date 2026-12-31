@@ -82,5 +82,6 @@ figure.chz{border-radius:0!important;hyphens:manual}figure.chz li>*{display:flex
 .art figure.ml figcaption{font-size:13.5px;margin-top:14px;text-align:left}
 /* tables stand on their own panel too */
 .art .tbl{background:var(--card);border-radius:14px}.tt.tbl,.tt .tbl{border-radius:0}
+.pl-top select{width:auto;min-height:36px;padding:5px 10px;font:14px var(--ui);margin-left:auto}@media(max-width:640px){.pl-top select{font-size:16px;margin-left:0}}
 /* code blocks and their outputs use the same panel colour as diagrams and tables */
 .art>pre,.art>.io,.art>.io pre,.art .io pre+pre,.art details.qa pre,.art #drillUI pre{background:var(--card)}

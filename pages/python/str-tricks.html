@@ -1,0 +1,117 @@
+<header class="ph"><div class="eb">Strings · Revise</div><h1>All string tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Patterns in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Pattern</th>
+<th>One line</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#letter-counts">Count letters</a></td>
+<td>Equal counts mean equal letters. Counts as a tuple are a key</td>
+<td>O(n), O(1) for a to z</td>
+</tr>
+<tr>
+<td><a href="#palindromes">Palindrome, yes or no</a></td>
+<td>Two pointers inwards</td>
+<td>O(n), O(1)</td>
+</tr>
+<tr>
+<td><a href="#palindromes">Palindrome inside</a></td>
+<td>Grow from 2n − 1 middles</td>
+<td>O(n²), O(1)</td>
+</tr>
+<tr>
+<td><a href="#string-window">Longest window</a></td>
+<td>Shrink while the rule is broken, then measure</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><a href="#string-window">Shortest window</a></td>
+<td>While it is complete: measure, then shrink</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><a href="#parsing">Read step by step</a></td>
+<td>One index that only moves forward</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><a href="#matching">Find a word</a></td>
+<td>Simple O(n · m), KMP O(n + m)</td>
+<td>see left</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How Python strings work</h3>
+<ul>
+<li><strong>The result of a string method must be stored.</strong> <code>s.strip()</code> alone does nothing visible. Write <code>s = s.strip()</code>. The same holds for <code>replace</code>, <code>lower</code> and <code>upper</code>. <a href="#string-basics">Open</a></li>
+</ul>
+<h3>Python tricks for text</h3>
+<ul>
+<li><strong>split() and split(" ") are different.</strong> Without an argument, <code>split()</code> cuts at any run of spaces and drops the empty parts. <code>split(" ")</code> cuts at each single space and keeps empty strings. <a href="#string-tricks">Open</a></li>
+<li><strong>Is one text contained in the letters of another?</strong> <code>not Counter(small) - Counter(large)</code> is true when nothing of <code>small</code> is missing. Subtracting drops zero and negative counts. <a href="#string-tricks">Open</a></li>
+<li><strong>find returns -1, and -1 is true.</strong> <code>if s.find("x"):</code> is wrong twice: it fails when <code>x</code> is at position 0, and it succeeds when <code>x</code> is missing. Write <code>if "x" in s:</code>. <a href="#string-tricks">Open</a></li>
+<li><strong>Show the pattern, then offer the loop.</strong> In a practical round, a regular expression is often the right tool. In a classic round, the interviewer usually wants to see the loop. Ask: "May I use re, or shall I read it step by step?" <a href="#string-tricks">Open</a></li>
+</ul>
+<h3>Which pattern do I use?</h3>
+<ul>
+<li><strong>"Only small letters" makes the space O(1).</strong> A dict of letters has at most 26 entries, however long the text is. So its space is O(1). Say the reason, because many people answer O(n) here. <a href="#string-map">Open</a></li>
+</ul>
+<h3>Count the letters</h3>
+<ul>
+<li><strong>One table, up and down.</strong> You do not need two tables. Count up for the first text and down for the second. If a count would go below zero, the texts are different. With equal lengths, no other check is needed. <a href="#letter-counts">Open</a></li>
+<li><strong>A key for each group.</strong> "Group things that are equal in some way" always has the same shape: calculate a key, then <code>groups.setdefault(key, []).append(x)</code>. The only question is which key. A list cannot be a key, so turn it into a tuple. <a href="#letter-counts">Open</a></li>
+</ul>
+<h3>Palindromes</h3>
+<ul>
+<li><strong>Two kinds of middle.</strong> A palindrome with an odd length has a letter in the middle, one with an even length has a gap. Start with <code>(i, i)</code> and with <code>(i, i + 1)</code>. Forgetting the second one is the most common mistake here. <a href="#palindromes">Open</a></li>
+<li><strong>One step too far.</strong> When the loop stops, <code>l</code> and <code>r</code> stand on letters that do not fit. So the palindrome is <code>s[l + 1:r]</code> and its length is <code>r - l - 1</code>. <a href="#palindromes">Open</a></li>
+</ul>
+<h3>Sliding window on text</h3>
+<ul>
+<li><strong>When do you measure?</strong> For the longest piece, measure when the window is allowed again, so <strong>after</strong> the inner loop. For the shortest piece, measure while it is still complete, so <strong>inside</strong> the inner loop, before you remove a letter. <a href="#string-window">Open</a></li>
+<li><strong>Jump, but never back.</strong> <code>left = last[c] + 1</code> skips many steps at once. But the old position can lie before the window. So jump only if <code>last[c] &gt;= left</code>, or write <code>left = max(left, last[c] + 1)</code>. <a href="#string-window">Open</a></li>
+<li><strong>One number says if everything is there.</strong> Keep <code>missing</code>: how many needed letters are not in the window. It changes only when a count crosses zero. So you never compare whole tables. <a href="#string-window">Open</a></li>
+<li><strong>Exactly k = at most k minus at most k − 1.</strong> "How many pieces have <strong>exactly</strong> k different characters?" A window cannot answer that directly. Count the pieces with at most <code>k</code>, then take away those with at most <code>k - 1</code>. <a href="#string-window">Open</a></li>
+</ul>
+<h3>Read text step by step</h3>
+<ul>
+<li><strong>Check i &lt; n first.</strong> In <code>while i &lt; n and s[i] == ' '</code>, the order matters. Python stops at the first false part, so <code>s[i]</code> is never read after the end. <a href="#parsing">Open</a></li>
+<li><strong>Build a number digit by digit.</strong> <code>value = value * 10 + digit</code> moves all old digits one place to the left and adds the new one. For another base, use that base: 2 for binary, 26 for the column names of a spreadsheet. <a href="#parsing">Open</a></li>
+<li><strong>First the length, then the content.</strong> When the reader knows the length, the content can be anything. A separator such as a comma always fails as soon as it appears inside a text. <a href="#parsing">Open</a></li>
+<li><strong>Read a run with two loops.</strong> The outer loop starts a run, the inner loop goes to its end. Both use the same <code>i</code>, so together they are still O(n). This also avoids the bug that the <strong>last</strong> run gets lost. <a href="#parsing">Open</a></li>
+</ul>
+<h3>Find a word in a text</h3>
+<ul>
+<li><strong>Beginning that is also the end.</strong> This table solves more than searching. If the last value is <code>v</code>, and <code>n - v</code> divides <code>n</code>, then the text repeats a piece of length <code>n - v</code>. <a href="#matching">Open</a></li>
+<li><strong>Only the first and the last after sorting.</strong> After sorting, the first and the last word are the most different ones. So the common beginning of these two is the common beginning of all. Sorting costs more, but it is a neat second answer. <a href="#matching">Open</a></li>
+<li><strong>Double the text.</strong> <code>s in (s + s)[1:-1]</code> tests for a repeated piece. And <code>t in s + s</code> with equal lengths tests whether <code>t</code> is <code>s</code>, only rotated: "erbottlewat" is a rotation of "waterbottle". <a href="#matching">Open</a></li>
+</ul>
+<h3>Text code for AI roles</h3>
+<ul>
+<li><strong>Neighbour pairs in one line.</strong> <code>zip(tokens, tokens[1:])</code> gives all pairs of neighbours. With <code>Counter(zip(tokens, tokens[1:]))</code> you count them. The same line counts pairs of words. <a href="#text-ai">Open</a></li>
+<li><strong>for with else.</strong> The <code>else</code> after a <code>for</code> loop runs only when no <code>break</code> happened. It is the shortest way to say "nothing was found". Explain it aloud, because many people do not know it. <a href="#text-ai">Open</a></li>
+<li><strong>Hold back the end that could be a beginning.</strong> When a text arrives in pieces, something you search for can be cut in two. So keep the last <code>len(stop) - 1</code> characters or fewer, and put them in front of the next chunk. This also works for searching a word in a file that you read in blocks. <a href="#text-ai">Open</a></li>
+</ul>
+<h2>Code to write without thinking</h2>
+<pre data-lang="python" data-file="Lines that save time"><code>count[c] = count.get(c, 0) + 1                # count a letter
+place = ord(c) - ord('a')                     # 0 to 25
+parts.append(x); result = ''.join(parts)      # build a text
+words = s.split()                             # no empty words
+clean = [c.lower() for c in s if c.isalnum()] # only what counts
+value = value * 10 + int(c)                   # read a number
+groups.setdefault(key, []).append(word)       # group by a key
+for a, b in zip(s, s[1:]): ...                # neighbours</code></pre>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Does it work with an empty text and with one character?</li>
+<li>Did you ask about capital letters, spaces and signs?</li>
+<li>Is there a slice or a <code>+=</code> inside a loop?</li>
+<li>Is the last word, run or number included?</li>
+<li>Did you say the space, and that 26 letters are O(1)?</li>
+</ol>

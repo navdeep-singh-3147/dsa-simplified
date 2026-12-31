@@ -1,0 +1,94 @@
+<header class="ph"><div class="eb">Binary search · Revise</div><h1>All binary search tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>One line for each kind</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Kind</th>
+<th>One line</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#binary-search">Exact value</a></td>
+<td><code>lo &lt;= hi</code>, both ends move past <code>mid</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><a href="#binary-search">Border</a></td>
+<td><code>lo &lt; hi</code>, keep <code>mid</code> when it is a yes</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><a href="#bisect">bisect</a></td>
+<td>Left counts smaller ones, right counts smaller and equal</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><a href="#search-rotated">Rotated</a></td>
+<td>One half is always sorted. Find out which one</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><a href="#search-rotated">Peak</a></td>
+<td>Go to the larger neighbour</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><a href="#search-answer">Search the answer</a></td>
+<td>Smallest that is enough: first yes of a check</td>
+<td>O(check × log range)</td>
+</tr>
+<tr>
+<td><a href="#search-partition">Two lists</a></td>
+<td>Search how many numbers one list gives</td>
+<td>O(log of the shorter one)</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>The idea and two templates</h3>
+<ul>
+<li><strong>One pair of rules, never mixed.</strong> Template 1 is <code>lo &lt;= hi</code> with <code>mid + 1</code> and <code>mid - 1</code>. Template 2 is <code>lo &lt; hi</code> with <code>mid + 1</code> and <code>hi = mid</code>. Most endless loops come from mixing the two. <a href="#binary-search">Open</a></li>
+<li><strong>Python has this built in.</strong> <code>bisect_left(a, x)</code> is exactly <code>first_at_least</code>. <code>bisect_right(a, x)</code> gives the place after the last <code>x</code>. So <code>bisect_right - bisect_left</code> counts how often <code>x</code> occurs, in O(log n). The page <a href="#bisect">bisect</a> shows more uses. <a href="#binary-search">Open</a></li>
+</ul>
+<h3>bisect, the built-in search</h3>
+<ul>
+<li><strong>Read bisect as a count.</strong> <code>bisect_left</code> counts the smaller numbers, <code>bisect_right</code> counts the smaller and equal ones. So "how many numbers lie between 10 and 20" is <code>bisect_right(a, 20) - bisect_left(a, 10)</code>. <a href="#bisect">Open</a></li>
+<li><strong>Random choice with weights.</strong> Running totals plus <code>bisect_right(ends, random() * ends[-1])</code>. Language models use the same idea to pick the next token from its probabilities. <a href="#bisect">Open</a></li>
+</ul>
+<h3>Which search do I use?</h3>
+<ul>
+<li><strong>"Minimise the maximum" means: search the answer.</strong> Questions such as "make the largest part as small as possible" sound hard. Turn them around: "Can I do it so that no part is larger than x?" That check is usually an easy loop. <a href="#search-map">Open</a></li>
+</ul>
+<h3>Rotated lists and peaks</h3>
+<ul>
+<li><strong>Compare with the right end.</strong> For the minimum, <code>nums[mid] &gt; nums[hi]</code> gives a clear answer in every case. The left end does not: in <code>[1, 2, 3]</code> and in <code>[2, 3, 1]</code> the middle is larger than the left end, but the minimum is on different sides. <a href="#search-rotated">Open</a></li>
+</ul>
+<h3>Search the answer</h3>
+<ul>
+<li><strong>"Smallest that is enough" or "largest that is allowed".</strong> These words mean: search the answer. Write a function that checks one candidate, then find the border. The check is often a simple O(n) loop. <a href="#search-answer">Open</a></li>
+<li><strong>Searching the LAST yes: round up.</strong> When the code says <code>lo = mid</code>, use <code>mid = (lo + hi + 1) // 2</code>. With normal rounding and two values left, <code>mid</code> equals <code>lo</code>, and the loop never ends. <a href="#search-answer">Open</a></li>
+</ul>
+<h3>Two sorted lists</h3>
+<ul>
+<li><strong>Infinity for the missing neighbour.</strong> At the edge of a list there is no number next to the cut. Use minus infinity on the left and plus infinity on the right. Then the four comparisons work without special cases. <a href="#search-partition">Open</a></li>
+<li><strong>Search the value, not the position.</strong> When you can count "how many are at most v" quickly, search <code>v</code>. This also solves "k-th smallest distance of a pair" and "k-th number in a multiplication table". <a href="#search-partition">Open</a></li>
+</ul>
+<h2>Code to write without thinking</h2>
+<pre data-lang="python" data-file="First yes, the one template that solves most of them"><code>def first_yes(lo, hi, yes):          # hi means: there is none
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if yes(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo</code></pre>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Does it work with an empty list, one element and two elements?</li>
+<li>Does the range become smaller in <strong>every</strong> branch?</li>
+<li>What do you return when there is no answer?</li>
+<li>Does the check change only once, and can you say why?</li>
+<li>Is the range right? For a ship, <code>lo</code> is the heaviest package and not 1.</li>
+</ol>

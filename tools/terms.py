@@ -2,6 +2,9 @@
 T=[
 (r'subarrays?','Subarray','A piece of the array with no gaps, such as [2, 3] in [1, 2, 3, 4]. [1, 3] is not a subarray, because it skips 2.'),
 (r'subsequences?','Subsequence','Some elements in their original order. Gaps are allowed: [1, 3] is a subsequence of [1, 2, 3, 4].'),
+(r'substrings?','Substring','A piece of a text with no gaps, such as "bcd" in "abcde". It is the same as a subarray, but for text.'),
+(r'immutable','Immutable','It cannot be changed after it was made. Every change builds a new one.'),
+(r'prefix(?:es)?(?! sum)','Prefix','The beginning of a text or list, such as "to" in "token".'),
 (r'in[- ]place','In place','Change the given array itself, and do not build a second array.'),
 (r'hash maps?','Hash map','A dict in Python. It finds a key in about the same short time, however many keys it holds.'),
 (r'amorti[sz]ed','Amortised','The average cost per operation over many operations. One may be slow, but it is rare enough that the average stays small.'),

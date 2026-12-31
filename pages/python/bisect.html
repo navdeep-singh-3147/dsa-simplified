@@ -1,0 +1,116 @@
+<header class="ph"><div class="eb">Binary search · Basics</div><h1>bisect, the built-in search</h1><p class="lead">Python has binary search in its standard library. It finds the place of a number in a sorted list, and with one small idea it also picks random items and reads old versions.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p><code>bisect</code> does not say "found" or "missing". It says <strong>where a number belongs</strong> in a sorted list. With duplicates there are two possible places: before the equal numbers, or after them.</p>
+<pre data-lang="text" data-file="Where does 7 belong?"><code>index     0   1   2   3   4   5
+nums      5   7   7   7   9   12
+              ^           ^
+              1           4
+         bisect_left   bisect_right</code></pre>
+<ul>
+<li><code>bisect_left(nums, 7)</code> is 1: how many numbers are <strong>smaller</strong> than 7.</li>
+<li><code>bisect_right(nums, 7)</code> is 4: how many numbers are <strong>at most</strong> 7.</li>
+</ul>
+<p>Read the result as a count, and you never have to guess between the two.</p>
+<h2>Four questions, one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Question</th>
+<th>Code</th>
+<th>If there is none</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First number that is at least x</td>
+<td><code>i = bisect_left(a, x)</code></td>
+<td><code>i == len(a)</code></td>
+</tr>
+<tr>
+<td>First number that is larger than x</td>
+<td><code>i = bisect_right(a, x)</code></td>
+<td><code>i == len(a)</code></td>
+</tr>
+<tr>
+<td>Last number that is at most x</td>
+<td><code>i = bisect_right(a, x) - 1</code></td>
+<td><code>i == -1</code></td>
+</tr>
+<tr>
+<td>Last number that is smaller than x</td>
+<td><code>i = bisect_left(a, x) - 1</code></td>
+<td><code>i == -1</code></td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="All four on one list"><code>from bisect import bisect_left, bisect_right
+a = [5, 7, 7, 7, 9, 12]
+x = 7
+print("at least 7:   index", bisect_left(a, x))
+print("larger than 7: index", bisect_right(a, x))
+print("at most 7:    index", bisect_right(a, x) - 1)
+print("smaller than 7: index", bisect_left(a, x) - 1)
+print("how many 7s:  ", bisect_right(a, x) - bisect_left(a, x))
+print("is 8 there?   ", (i := bisect_left(a, 8)) &lt; len(a) and a[i] == 8)</code></pre><pre data-lang="out" data-file="Output"><code>at least 7:   index 1
+larger than 7: index 4
+at most 7:    index 3
+smaller than 7: index 0
+how many 7s:   3
+is 8 there?    False</code></pre></div>
+<div class="trick" ><h4>Trick: Read bisect as a count</h4><p><code>bisect_left</code> counts the smaller numbers, <code>bisect_right</code> counts the smaller and equal ones. So "how many numbers lie between 10 and 20" is <code>bisect_right(a, 20) - bisect_left(a, 10)</code>.</p></div>
+<h2>The closest number</h2>
+<p>The closest number is one of two: the last one before x or the first one after it. So search once and compare two.</p>
+<div class="io"><pre data-lang="python" data-file="Closest number in O(log n)"><code>from bisect import bisect_left
+
+def closest(a, x):
+    i = bisect_left(a, x)
+    around = a[max(0, i - 1):i + 1]          # at most two numbers
+    return min(around, key=lambda v: abs(v - x))
+
+print(closest([10, 20, 30], 24), closest([10, 20, 30], 1), closest([10, 20, 30], 99))</code></pre><pre data-lang="out" data-file="Output"><code>20 10 30</code></pre></div>
+<p><code>max(0, i - 1)</code> keeps the slice right when <code>x</code> is smaller than everything. At the other end, the slice simply stops.</p>
+<h2>Worked example 1: pick a random item with weights</h2>
+<p><strong>Task.</strong> Item <code>i</code> should come out with the probability <code>weights[i] / sum(weights)</code>.</p>
+<p>Lay the weights next to each other on a line. A random point falls into a long piece more often than into a short one. The ends of the pieces are running totals, so they are sorted.</p>
+<pre data-lang="text" data-file="Weights 1, 3, 2, 4 on a line of length 10"><code>item      0 | 1  1  1 | 2  2 | 3  3  3  3 |
+ends        1         4      6            10
+point 5.5                 ^ the first end after 5.5 is 6, so item 2</code></pre>
+<div class="lad" data-id="weighted_pick"><script type="application/json">{"id": "weighted_pick", "t": "Random Pick with Weight", "app": [{"n": "Brute force: write every item often", "t": "O(S)", "s": "O(S)", "i": "<p>Put item <code>i<\/code> into a list <code>weights[i]<\/code> times. Then every place in the list is equally likely. S is the sum of the weights.<\/p>", "c": "def pick(weights, r):\n    line = []\n    for i, w in enumerate(weights):\n        line += [i] * w\n    return line[int(r * len(line))]\n", "k": ["The list has one place for each unit of weight, so S places: O(S) time and space.", "With weights such as 1,000,000 the list becomes huge, and decimals such as 0.3 do not work at all."], "q": "You only need to know where each item ends. Can you walk along without building the line?"}, {"n": "Better: walk along the line", "t": "O(n) per pick", "s": "O(1)", "i": "<p>Take away one weight after the other until the point lies inside an item.<\/p>", "c": "def pick(weights, r):\n    point = r * sum(weights)\n    for i, w in enumerate(weights):\n        if point < w:\n            return i\n        point -= w\n", "k": ["In the worst case the point lies in the last item: n steps, O(n).", "For a million picks from a million items that is far too slow.", "Space: O(1)."], "q": "You make many picks from the same weights. What can you prepare once?"}, {"n": "Best: running totals and binary search", "t": "O(log n) per pick", "s": "O(n)", "i": "<p>The running totals say where each item ends. They only grow, so they are sorted. Find the first end after the point.<\/p>", "c": "from itertools import accumulate\n\ndef pick(weights, r):\n    ends = list(accumulate(weights))     # where each item ends on the line\n    point = r * ends[-1]\n    lo, hi = 0, len(ends) - 1\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if ends[mid] > point:\n            hi = mid                     # the point is in item mid or before\n        else:\n            lo = mid + 1\n    return lo\n", "k": ["The running totals cost O(n), but only once for all picks.", "Each pick is one binary search: O(log n).", "Space: one end for each item, so O(n)."], "q": ""}], "why": "<p>It must be <code>&gt;<\/code> and not <code>&gt;=<\/code>: item 0 of [1, 3] covers 0 up to, but not including, 1. With many picks you build <code>ends<\/code> once and pay only O(log n) for each. This is how a language model can pick the next token from its probabilities.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Random Pick with Weight<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Random Pick with Weight","file":"weighted_pick.py","code":"from itertools import accumulate\n\ndef pick(weights, r):\n    ends = list(accumulate(weights))\n    point = r * ends[-1]\n    lo, hi = 0, len(ends) - 1\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if ends[mid] > point:\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo","runs":[{"steps":[{"l":4,"n":"Item 0 ends at 1, the last one at 10. An item with a large weight covers a long piece of the line.","v":[["weights",{"a":["1","3","2","4"]}],["r",{"x":"0.55"}],["ends",{"a":["1","4","6","10"]}]]},{"l":5,"n":"Walk 0.55 of the whole line: 0.55 × 10 = 5.5.","v":[["weights",{"a":["1","3","2","4"]}],["r",{"x":"0.55"}],["ends",{"a":["1","4","6","10"]}],["point",{"x":"5.5"}]]},{"l":9,"n":"Item 1 ends at 4, not after the point 5.5. So the point is in a later item.","v":[["weights",{"a":["1","3","2","4"]}],["r",{"x":"0.55"}],["ends",{"a":["1","4","6","10"]}],["point",{"x":"5.5"}],["lo",{"x":"0"}],["hi",{"x":"3"}],["mid",{"x":"1"}]],"p":{"ends":[["lo",0],["mid",1],["hi",3]]}},{"l":9,"n":"Item 2 ends at 6, after the point 5.5. So the point is in item 2 or before.","v":[["weights",{"a":["1","3","2","4"]}],["r",{"x":"0.55"}],["ends",{"a":["1","4","6","10"]}],["point",{"x":"5.5"}],["lo",{"x":"2"}],["hi",{"x":"3"}],["mid",{"x":"2"}]],"p":{"ends":[["lo",2],["mid",2],["hi",3]]}},{"l":13,"n":"The point lies in item 2.","v":[["weights",{"a":["1","3","2","4"]}],["r",{"x":"0.55"}],["ends",{"a":["1","4","6","10"]}],["point",{"x":"5.5"}],["lo",{"x":"2"}],["hi",{"x":"2"}],["mid",{"x":"2"}]],"p":{"ends":[["lo",2],["mid",2],["hi",2]]}}],"res":"2","tab":null,"call":"pick([1, 3, 2, 4], 0.55)","label":"In the middle"},{"steps":[{"l":4,"n":"Item 0 ends at 2, the last one at 4. An item with a large weight covers a long piece of the line.","v":[["weights",{"a":["2","0","2"]}],["r",{"x":"0.5"}],["ends",{"a":["2","2","4"]}]]},{"l":5,"n":"Walk 0.5 of the whole line: 0.5 × 4 = 2.0.","v":[["weights",{"a":["2","0","2"]}],["r",{"x":"0.5"}],["ends",{"a":["2","2","4"]}],["point",{"x":"2"}]]},{"l":9,"n":"Item 1 ends at 2, not after the point 2.0. So the point is in a later item.","v":[["weights",{"a":["2","0","2"]}],["r",{"x":"0.5"}],["ends",{"a":["2","2","4"]}],["point",{"x":"2"}],["lo",{"x":"0"}],["hi",{"x":"2"}],["mid",{"x":"1"}]],"p":{"ends":[["lo",0],["mid",1],["hi",2]]}},{"l":13,"n":"The point lies in item 2.","v":[["weights",{"a":["2","0","2"]}],["r",{"x":"0.5"}],["ends",{"a":["2","2","4"]}],["point",{"x":"2"}],["lo",{"x":"2"}],["hi",{"x":"2"}],["mid",{"x":"1"}]],"p":{"ends":[["lo",2],["mid",1],["hi",2]]}}],"res":"2","tab":null,"call":"pick([2, 0, 2], 0.5)","label":"An item with weight 0"},{"steps":[{"l":4,"n":"Item 0 ends at 5, the last one at 5. An item with a large weight covers a long piece of the line.","v":[["weights",{"a":["5"]}],["r",{"x":"0.99"}],["ends",{"a":["5"]}]]},{"l":5,"n":"Walk 0.99 of the whole line: 0.99 × 5 = 4.95.","v":[["weights",{"a":["5"]}],["r",{"x":"0.99"}],["ends",{"a":["5"]}],["point",{"x":"4.95"}]]},{"l":13,"n":"The point lies in item 0.","v":[["weights",{"a":["5"]}],["r",{"x":"0.99"}],["ends",{"a":["5"]}],["point",{"x":"4.95"}],["lo",{"x":"0"}],["hi",{"x":"0"}]],"p":{"ends":[["lo",0],["hi",0]]}}],"res":"0","tab":null,"call":"pick([5], 0.99)","label":"One item"}]}</script></div>
+<div class="trick" ><h4>Trick: Random choice with weights</h4><p>Running totals plus <code>bisect_right(ends, random() * ends[-1])</code>. Language models use the same idea to pick the next token from its probabilities.</p></div>
+<h2>Worked example 2: a store that remembers</h2>
+<p><strong>Task.</strong> Save values with a time. Later, read the value that was valid at any time.</p>
+<div class="lad" data-id="time_map"><script type="application/json">{"id": "time_map", "t": "Time Based Key-Value Store", "app": [{"n": "Brute force: one long list", "t": "O(N) per get", "s": "O(N)", "i": "<p>Store every call in one list. To read, go backwards until key and time fit. N is the number of all stored values.<\/p>", "c": "class TimeMap:\n    def __init__(self):\n        self.log = []\n\n    def set(self, key, value, time):\n        self.log.append((key, value, time))\n\n    def get(self, key, time):\n        for k, v, t in reversed(self.log):\n            if k == key and t <= time:\n                return v\n        return \"\"\n", "k": ["<code>set<\/code>: one append, O(1).", "<code>get<\/code>: in the worst case it reads all N entries, also those of other keys: O(N)."], "q": "Why do you read the entries of other keys?"}, {"n": "Better: one list for each key", "t": "O(m) per get", "s": "O(N)", "i": "<p>A dict leads to the list of this key. Walk back in that list only. It holds m values.<\/p>", "c": "class TimeMap:\n    def __init__(self):\n        self.data = {}\n\n    def set(self, key, value, time):\n        self.data.setdefault(key, []).append((time, value))\n\n    def get(self, key, time):\n        for t, v in reversed(self.data.get(key, [])):\n            if t <= time:\n                return v\n        return \"\"\n", "k": ["The dict finds the list in O(1). Walking back reads up to m entries: O(m).", "If one key gets a million values, that is still slow."], "q": "The times of one key only grow. What does that allow?"}, {"n": "Best: binary search in the times", "t": "O(log m) per get", "s": "O(N)", "i": "<p>Keep times and values in two lists with the same order. Find the last time that is not too late.<\/p>", "c": "from bisect import bisect_right\n\nclass TimeMap:\n    def __init__(self):\n        self.times = {}                      # key -> sorted times\n        self.values = {}                     # key -> values, same order\n\n    def set(self, key, value, time):\n        self.times.setdefault(key, []).append(time)\n        self.values.setdefault(key, []).append(value)\n\n    def get(self, key, time):\n        times = self.times.get(key, [])\n        i = bisect_right(times, time)        # how many are at or before time\n        return self.values[key][i - 1] if i else \"\"\n", "k": ["<code>set<\/code>: two appends, O(1).", "<code>get<\/code>: one binary search in m times, O(log m).", "Space: every value stays, so O(N)."], "q": ""}], "why": "<p>Without the check <code>if i<\/code>, position 0 − 1 = −1 would silently return the <strong>last<\/strong> value. The lists stay sorted only because the times grow. If that is not promised, ask, and use <code>insort<\/code>, which costs O(n).<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Time Based Key-Value Store<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Time Based Key-Value Store","file":"time_map.py","code":"from bisect import bisect_right\n\nclass TimeMap:\n    def __init__(self):\n        self.times = {}\n        self.values = {}\n\n    def set(self, key, value, time):\n        self.times.setdefault(key, []).append(time)\n        self.values.setdefault(key, []).append(value)\n\n    def get(self, key, time):\n        times = self.times.get(key, [])\n        i = bisect_right(times, time)\n        return self.values[key][i - 1] if i else \"\"","runs":[{"steps":[{"l":10,"n":"Store `v1` for `model` at time 1. Both lists grow at the end, so the times stay sorted.","v":[["key",{"x":"'model'"}],["value",{"x":"'v1'"}],["time",{"x":"1"}],["self.times",{"d":[["model","[1]"]]}],["self.values",{"d":[["model","['v1']"]]}]]},{"l":10,"n":"Store `v2` for `model` at time 5. Both lists grow at the end, so the times stay sorted.","v":[["key",{"x":"'model'"}],["value",{"x":"'v2'"}],["time",{"x":"5"}],["self.times",{"d":[["model","[1, 5]"]]}],["self.values",{"d":[["model","['v1', 'v2']"]]}]]},{"l":13,"n":"Which value did `model` have at time 4? Its times are [1, 5].","v":[["key",{"x":"'model'"}],["time",{"x":"4"}],["times",{"a":["1","5"]}],["self.times",{"d":[["model","[1, 5]"]]}],["self.values",{"d":[["model","['v1', 'v2']"]]}]]},{"l":14,"n":"1 of them are at or before 4.","v":[["key",{"x":"'model'"}],["time",{"x":"4"}],["times",{"a":["1","5"]}],["i",{"x":"1"}],["self.times",{"d":[["model","[1, 5]"]]}],["self.values",{"d":[["model","['v1', 'v2']"]]}]],"p":{"times":[["i",1]]}},{"l":15,"n":"The last of these is at index 0: `v1`.","v":[["key",{"x":"'model'"}],["time",{"x":"4"}],["times",{"a":["1","5"]}],["i",{"x":"1"}],["self.times",{"d":[["model","[1, 5]"]]}],["self.values",{"d":[["model","['v1', 'v2']"]]}]],"p":{"times":[["i",1]]}}],"res":"[None, None, 'v1']","tab":null,"call":"replay(TimeMap, (\"set\", \"model\", \"v1\", 1), (\"set\", \"model\", \"v2\", 5), (\"get\", \"model\", 4))","label":"An old version"},{"steps":[{"l":10,"n":"Store `x` for `a` at time 2. Both lists grow at the end, so the times stay sorted.","v":[["key",{"x":"'a'"}],["value",{"x":"'x'"}],["time",{"x":"2"}],["self.times",{"d":[["a","[2]"]]}],["self.values",{"d":[["a","['x']"]]}]]},{"l":13,"n":"Which value did `a` have at time 1? Its times are [2].","v":[["key",{"x":"'a'"}],["time",{"x":"1"}],["times",{"a":["2"]}],["self.times",{"d":[["a","[2]"]]}],["self.values",{"d":[["a","['x']"]]}]]},{"l":14,"n":"0 of them are at or before 1.","v":[["key",{"x":"'a'"}],["time",{"x":"1"}],["times",{"a":["2"]}],["i",{"x":"0"}],["self.times",{"d":[["a","[2]"]]}],["self.values",{"d":[["a","['x']"]]}]],"p":{"times":[["i",0]]}},{"l":15,"n":"None, so there was no value yet. Return an empty text.","v":[["key",{"x":"'a'"}],["time",{"x":"1"}],["times",{"a":["2"]}],["i",{"x":"0"}],["self.times",{"d":[["a","[2]"]]}],["self.values",{"d":[["a","['x']"]]}]],"p":{"times":[["i",0]]}},{"l":13,"n":"Which value did `b` have at time 3? Its times are [].","v":[["key",{"x":"'b'"}],["time",{"x":"3"}],["times",{"a":[]}],["self.times",{"d":[["a","[2]"]]}],["self.values",{"d":[["a","['x']"]]}]]},{"l":14,"n":"0 of them are at or before 3.","v":[["key",{"x":"'b'"}],["time",{"x":"3"}],["times",{"a":[]}],["i",{"x":"0"}],["self.times",{"d":[["a","[2]"]]}],["self.values",{"d":[["a","['x']"]]}]],"p":{"times":[["i",0]]}},{"l":15,"n":"None, so there was no value yet. Return an empty text.","v":[["key",{"x":"'b'"}],["time",{"x":"3"}],["times",{"a":[]}],["i",{"x":"0"}],["self.times",{"d":[["a","[2]"]]}],["self.values",{"d":[["a","['x']"]]}]],"p":{"times":[["i",0]]}}],"res":"[None, '', '']","tab":null,"call":"replay(TimeMap, (\"set\", \"a\", \"x\", 2), (\"get\", \"a\", 1), (\"get\", \"b\", 3))","label":"Nothing there yet"}]}</script></div>
+<p>This is how feature stores for machine learning read data "as of" a date, so that a model never trains on values from the future.</p>
+<h2>Search by a part of each item</h2>
+<p>Since Python 3.10, <code>key=</code> tells <code>bisect</code> what to compare. The list must be sorted by the same key. Give the search <strong>the key value</strong>, not a whole item.</p>
+<div class="io"><pre data-lang="python" data-file="Find the first run that costs at least 50"><code>from bisect import bisect_left
+runs = [("small", 10), ("medium", 45), ("large", 80)]
+i = bisect_left(runs, 50, key=lambda r: r[1])
+print(i, runs[i])</code></pre><pre data-lang="out" data-file="Output"><code>2 ('large', 80)</code></pre></div>
+<p>In an older version, build a list of the keys first: <code>costs = [r[1] for r in runs]</code>.</p>
+<p><code>key=</code> also turns <code>bisect</code> into template 2. <code>range</code> acts as a sorted list that needs no memory:</p>
+<div class="io"><pre data-lang="python" data-file="Search the answer in one line"><code>from bisect import bisect_left
+
+piles, h = [3, 6, 7, 11], 8
+fast_enough = lambda s: sum((p + s - 1) // s for p in piles) &lt;= h
+print(1 + bisect_left(range(1, max(piles) + 1), True, key=fast_enough))</code></pre><pre data-lang="out" data-file="Output"><code>4</code></pre></div>
+<p><code>False</code> counts as smaller than <code>True</code>, so the row no, no, yes, yes is sorted. In an interview, write the loop by hand first and mention this version afterwards.</p>
+<h2>Keep a list sorted</h2>
+<p><code>insort(a, x)</code> finds the place in O(log n), but then it moves everything after it: O(n).</p>
+<div class="io"><pre data-lang="python" data-file="insort"><code>from bisect import insort
+a = [10, 20, 40]
+insort(a, 30)
+print(a)</code></pre><pre data-lang="out" data-file="Output"><code>[10, 20, 30, 40]</code></pre></div>
+<p>It is fine for some thousand items. If you add and remove all the time, say "I would use a heap" or "a balanced tree", and explain why.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Searching an unsorted list.</strong> There is no error, only a wrong result.</li>
+<li><strong>Reading <code>a[i]</code> without a check.</strong> <code>i</code> can be <code>len(a)</code>.</li>
+<li><strong>Forgetting that −1 is a valid index.</strong> <code>a[bisect_right(a, x) - 1]</code> returns the <strong>last</strong> item when nothing is small enough.</li>
+<li><strong>Passing an item together with <code>key=</code>.</strong> The search value must already be the key.</li>
+</ul>
+<div class="say"><h4>If they ask "May I use bisect?"</h4><p>"In real code I would use bisect_left. I can also write the loop, it is six lines. Which one do you want to see?"</p></div>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="weighted_pick">Random Pick with Weight</a> <a class="solve" href="#problems" data-lab="time_map">Time Based Key-Value Store</a> <a class="solve" href="#problems" data-lab="search_insert">Search Insert Position</a></p>

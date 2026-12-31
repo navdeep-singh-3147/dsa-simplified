@@ -3,7 +3,7 @@ To add a language: write src/<id>/, add its tree to NAVS, and set ready to True 
 Use the same page ids in every language: the switcher then stays on the page that is open."""
 LANGS=[dict(id='python',name='Python',ab='Py',ready=True),dict(id='java',name='Java',ab='Ja',ready=False),dict(id='cpp',name='C++',ab='C+',ready=False),dict(id='javascript',name='JavaScript',ab='JS',ready=False)]
 # in learning order: each topic uses only what came before it
-NEXT=['Strings','Linked lists','Stacks and queues','Trees','Heaps','Tries','Graphs','Backtracking','Dynamic programming','Design a data structure']
+NEXT=['Linked lists','Stacks and queues','Trees','Heaps','Tries','Graphs','Backtracking','Dynamic programming','Design a data structure']
 NAVS={'python':{
  'pins':[['intro','Introduction','home'],['problems','Problems','code'],['mock','Mock interview','chat']],
  'sections':[
@@ -14,8 +14,13 @@ NAVS={'python':{
       ['Patterns',[['hash-lookup','Hash map lookup'],['two-pointers','Two pointers'],['sliding-window','Sliding window'],['prefix-sums','Prefix sums'],['kadane','Running best (Kadane)'],['sort-first','Sort first'],['intervals','Intervals'],['in-place','In-place tricks'],['matrix','Matrix problems']]],
       ['Revise',[['drills','Code drills'],['cheat-sheet','All tricks on one page']]]]},
     {'t':'Binary search','g':[
-      ['Basics',[['binary-search','The idea and two templates']]],
-      ['Patterns',[['search-rotated','Rotated lists and peaks'],['search-answer','Search the answer']]]]}],
+      ['Basics',[['binary-search','The idea and two templates'],['bisect','bisect, the built-in search'],['search-map','Which search do I use?']]],
+      ['Patterns',[['search-rotated','Rotated lists and peaks'],['search-answer','Search the answer'],['search-partition','Two sorted lists']]],
+      ['Revise',[['bs-drills','Code drills'],['bs-tricks','All tricks on one page']]]]},
+    {'t':'Strings','g':[
+      ['Basics',[['string-basics','How Python strings work'],['string-tricks','Python tricks for text'],['string-map','Which pattern do I use?']]],
+      ['Patterns',[['letter-counts','Count the letters'],['palindromes','Palindromes'],['string-window','Sliding window on text'],['parsing','Read text step by step'],['matching','Find a word in a text'],['text-ai','Text code for AI roles']]],
+      ['Revise',[['str-drills','Code drills'],['str-tricks','All tricks on one page']]]]}],
    'next':NEXT},
   {'t':'AI and ML coding','p':[['numpy','NumPy arrays'],['practical','Build small AI tools']]}]}}
 def pages(lang):

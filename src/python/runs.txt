@@ -526,3 +526,615 @@ def game_of_life(m):
     for row in m:
         for c in range(C):
             row[c] //= 2                           #: {f"Divide every cell by 2. Only the new state stays: {[v // 2 if n > c else v for n, v in enumerate(row)]}" if c == C - 1 else ""}
+
+#### search_insert
+ptr nums: lo, mid, hi
+hide: target
+tab: lo; hi; mid; nums[mid]
+run: search_insert([1, 3, 5, 6], 4) | Missing
+run: search_insert([1, 3, 5, 6], 5) | Found
+run: search_insert([1, 3], 9) | Goes to the end
+---
+def search_insert(nums, target):
+    lo, hi = 0, len(nums)            #: The place can be index 0 up to {hi}. {hi} means: after everything.
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if nums[mid] >= target:      #:* Index {mid} holds {nums[mid]} ≥ {target}. This may be the place, so keep it. || Index {mid} holds {nums[mid]} < {target}. The place is after it.
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo                        #: `lo` and `hi` have met. The place is index {lo}.
+
+#### weighted_pick
+ptr ends: lo, mid, hi
+run: pick([1, 3, 2, 4], 0.55) | In the middle
+run: pick([2, 0, 2], 0.5) | An item with weight 0
+run: pick([5], 0.99) | One item
+---
+from itertools import accumulate
+
+def pick(weights, r):
+    ends = list(accumulate(weights))     #: Item 0 ends at {ends[0]}, the last one at {ends[-1]}. An item with a large weight covers a long piece of the line.
+    point = r * ends[-1]                 #: Walk {r} of the whole line: {r} × {ends[-1]} = {round(point, 2)}.
+    lo, hi = 0, len(ends) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if ends[mid] > point:            #:* Item {mid} ends at {ends[mid]}, after the point {round(point, 2)}. So the point is in item {mid} or before. || Item {mid} ends at {ends[mid]}, not after the point {round(point, 2)}. So the point is in a later item.
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo                            #: The point lies in item {lo}.
+
+#### time_map
+trace: set, get
+show: self.times=dict(self.times) ;; self.values=dict(self.values)
+ptr times: i
+run: replay(TimeMap, ("set", "model", "v1", 1), ("set", "model", "v2", 5), ("get", "model", 4)) | An old version
+run: replay(TimeMap, ("set", "a", "x", 2), ("get", "a", 1), ("get", "b", 3)) | Nothing there yet
+---
+from bisect import bisect_right
+
+class TimeMap:
+    def __init__(self):
+        self.times = {}
+        self.values = {}
+
+    def set(self, key, value, time):
+        self.times.setdefault(key, []).append(time)
+        self.values.setdefault(key, []).append(value)     #: Store `{value}` for `{key}` at time {time}. Both lists grow at the end, so the times stay sorted.
+
+    def get(self, key, time):
+        times = self.times.get(key, [])      #: Which value did `{key}` have at time {time}? Its times are {times}.
+        i = bisect_right(times, time)        #: {i} of them are at or before {time}.
+        return self.values[key][i - 1] if i else ""     #: {f"The last of these is at index {i - 1}: `{self.values[key][i - 1]}`." if i else "None, so there was no value yet. Return an empty text."}
+
+#### ship_capacity
+hide: load, w
+tab: lo; hi; mid; days needed=used
+run: ship([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5) | Normal case
+run: ship([3, 2, 2, 4, 1, 4], 3) | Three days
+run: ship([7], 1) | One package
+---
+def ship(weights, days):
+    lo, hi = max(weights), sum(weights)      #: The ship must carry the heaviest package, {lo}. With {hi} it carries everything at once.
+    while lo < hi:
+        mid = (lo + hi) // 2                 #: Try the capacity {mid}.
+        used, load = 1, 0
+        for w in weights:
+            if load + w > mid:
+                used += 1
+                load = 0
+            load += w
+        if used <= days:                     #:* With {mid} it takes {used} day(s), and {days} are allowed. Enough. Keep {mid} and try smaller ships. || With {mid} it takes {used} days, but only {days} are allowed. Too small. Drop {mid} and everything below.
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo                                #: The smallest capacity is {lo}.
+
+#### split_largest
+hide: total, x
+tab: lo; hi; limit; parts
+run: split_largest([7, 2, 5, 10, 8], 2) | Two parts
+run: split_largest([1, 4, 4], 3) | One number per part
+---
+def split_largest(nums, k):
+    lo, hi = max(nums), sum(nums)        #: No part can be smaller than the largest number, {lo}. One single part has the sum {hi}.
+    while lo < hi:
+        limit = (lo + hi) // 2           #: Is it possible with no part above {limit}?
+        parts, total = 1, 0
+        for x in nums:
+            if total + x > limit:
+                parts += 1
+                total = 0
+            total += x
+        if parts <= k:                   #:* It needs {parts} part(s), and {k} are allowed. Yes. Try a smaller limit. || It needs {parts} parts, but only {k} are allowed. No. The limit must be larger.
+            hi = limit
+        else:
+            lo = limit + 1
+    return lo                            #: The smallest possible limit is {lo}.
+
+#### sqrt_int
+tab: lo; hi; mid; mid × mid=mid * mid
+run: isqrt(17) | Not a square
+run: isqrt(16) | A square
+run: isqrt(0) | Zero
+---
+def isqrt(x):
+    lo, hi = 0, x                        #: The root lies between 0 and {x}.
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if mid * mid <= x:               #:* {mid} × {mid} = {mid * mid}, which is at most {x}. Allowed. Keep {mid} and try larger numbers. || {mid} × {mid} = {mid * mid}, which is more than {x}. Too large. Drop {mid} and everything above.
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo                            #: Only {lo} is left.
+
+#### closest_k
+ptr nums: mid, mid + k=mid + k
+win nums: lo .. hi + k - 1
+hide: k, x
+tab: lo; hi; mid; left distance=x - nums[mid]; right distance=nums[mid + k] - x
+run: closest([1, 2, 3, 5, 8, 9], 3, 6) | Normal case
+run: closest([1, 2, 3, 4, 5], 2, 9) | x is after the list
+---
+def closest(nums, k, x):
+    lo, hi = 0, len(nums) - k            #: The answer is a window with {k} numbers. It can start at index 0 to {hi}.
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if x - nums[mid] > nums[mid + k] - x:   #:* A window from index {mid} has {nums[mid]} but not {nums[mid + k]}. The distances to {x} are {x - nums[mid]} and {nums[mid + k] - x}. {nums[mid + k]} is closer, so start further right. || A window from index {mid} has {nums[mid]} but not {nums[mid + k]}. The distances to {x} are {x - nums[mid]} and {nums[mid + k] - x}. {nums[mid]} may stay, so start here or further left.
+            lo = mid + 1
+        else:
+            hi = mid
+    return nums[lo:lo + k]               #: The window starts at index {lo}.
+
+#### kth_matrix
+hide: row, c
+tab: lo; hi; mid; numbers up to mid=count
+run: kth_smallest([[1, 5, 9], [10, 11, 13], [12, 13, 15]], 8) | Normal case
+run: kth_smallest([[1, 2], [1, 3]], 2) | Equal numbers
+---
+def kth_smallest(m, k):
+    lo, hi = m[0][0], m[-1][-1]          #: Search a value between {lo} and {hi}, not a position.
+    while lo < hi:
+        mid = (lo + hi) // 2
+        count, c = 0, len(m) - 1         #: How many numbers are at most {mid}? Start in the last column.
+        for row in m:
+            while c >= 0 and row[c] > mid:
+                c -= 1
+            count += c + 1               #: In the row {row}, {c + 1} number(s) are at most {mid}. Together {count}.
+        if count >= k:                   #:* {count} is at least {k}. So the answer is {mid} or smaller. || {count} is less than {k}. So the answer is larger than {mid}.
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo                            #: {lo} is the smallest value with at least {k} numbers up to it.
+
+#### median_two
+ptr a: i
+ptr b: j
+hide: a_left, a_right, b_left, b_right
+tab: i; j; a: left | right=str(a_left) + ' | ' + str(a_right); b: left | right=str(b_left) + ' | ' + str(b_right)
+run: median([1, 3, 8], [2, 4, 6, 9]) | Odd count
+run: median([1, 2], [3, 4]) | Even count
+run: median([], [1, 5]) | One list is empty
+---
+def median(a, b):
+    if len(a) > len(b):
+        a, b = b, a
+    m, n = len(a), len(b)
+    half = (m + n + 1) // 2              #: There are {m + n} numbers. The left half gets {half} of them.
+    lo, hi = 0, m
+    while lo <= hi:
+        i = (lo + hi) // 2
+        j = half - i                     #: Take {i} number(s) from `a` and {j} from `b`: left side {a[:i] + b[:j]}, right side {a[i:] + b[j:]}.
+        a_left = a[i - 1] if i > 0 else float('-inf')
+        a_right = a[i] if i < m else float('inf')
+        b_left = b[j - 1] if j > 0 else float('-inf')
+        b_right = b[j] if j < n else float('inf')
+        if a_left > b_right:             #: {a_left} from `a` is on the left, but {b_right} from `b` is on the right and smaller. Too many from `a`. || {""}
+            hi = i - 1
+        elif b_left > a_right:           #: {b_left} from `b` is on the left, but {a_right} from `a` is on the right and smaller. Too few from `a`. || Nothing on the left is larger than anything on the right. The cut is correct.
+            lo = i + 1
+        elif (m + n) % 2:
+            return max(a_left, b_left)   #: Odd count: the median is the largest number on the left, {max(a_left, b_left)}.
+        else:
+            return (max(a_left, b_left) + min(a_right, b_right)) / 2     #: Even count: the average of the largest on the left, {max(a_left, b_left)}, and the smallest on the right, {min(a_right, b_right)}.
+
+#### valid_anagram
+cells: s, t
+run: is_anagram("care", "race") | Yes
+run: is_anagram("aab", "abb") | One letter too many
+run: is_anagram("ab", "abc") | Different lengths
+---
+def is_anagram(s, t):
+    if len(s) != len(t):             #: The lengths are {len(s)} and {len(t)}. Different, so it cannot be an anagram. || Both have {len(s)} letters. Go on.
+        return False
+    count = {}
+    for c in s:
+        count[c] = count.get(c, 0) + 1   #: Count `{c}` from the first text. There are now {count[c]}.
+    for c in t:
+        if count.get(c, 0) == 0:     #: `{c}` from the second text: there is none left. Stop. || `{c}` from the second text: {count[c]} left. Take one away.
+            return False
+        count[c] -= 1
+    return True                      #: No letter was missing, and the lengths are equal. So nothing is left.
+
+#### group_anagrams
+hide: groups, count, c, words
+show: letters=dict((chr(97 + n), v) for n, v in enumerate(count) if v) ;; groups=[' '.join(g) for g in groups.values()]
+run: group_anagrams(["eat", "tan", "tea", "nat"]) | Two groups
+run: group_anagrams(["ab", "abb", "ba"]) | Different lengths
+run: group_anagrams([]) | No words
+---
+def group_anagrams(words):
+    groups = {}                      #: No groups yet.
+    for w in words:
+        count = [0] * 26
+        for c in w:
+            count[ord(c) - ord('a')] += 1
+        groups.setdefault(tuple(count), []).append(w)     #: `{w}` has the letters {dict((chr(97 + n), v) for n, v in enumerate(count) if v)}. {"This key is new, so a new group starts." if len(groups[tuple(count)]) == 1 else "This key exists already, so it joins that group."}
+    return list(groups.values())     #: Every word is in its group.
+
+#### first_unique
+cells: s
+ptr s: i
+run: first_unique("swiss") | Normal case
+run: first_unique("aabb") | None
+---
+def first_unique(s):
+    count = {}
+    for c in s:
+        count[c] = count.get(c, 0) + 1   #: First pass: count `{c}`. Now {count[c]}.
+    for i, c in enumerate(s):
+        if count[c] == 1:            #: Second pass, index {i}: `{c}` appears once. This is the first one. || Second pass, index {i}: `{c}` appears {count[c]} times.
+            return i
+    return -1                        #: No letter appears only once.
+
+#### valid_palindrome
+cells: s
+ptr s: l, r
+run: is_palindrome("Was it a cat?") | Not one
+run: is_palindrome("No, on!") | With signs and spaces
+run: is_palindrome(" ") | Nothing counts
+---
+def is_palindrome(s):
+    l, r = 0, len(s) - 1             #: Start at both ends.
+    while l < r:
+        if not s[l].isalnum():       #: {"A space" if s[l] == " " else f"`{s[l]}`"} on the left does not count. Skip it. || {""}
+            l += 1
+        elif not s[r].isalnum():     #: {"A space" if s[r] == " " else f"`{s[r]}`"} on the right does not count. Skip it. || {""}
+            r -= 1
+        elif s[l].lower() != s[r].lower():   #: `{s[l]}` and `{s[r]}` are different. Not a palindrome. || `{s[l]}` and `{s[r]}` are equal. Move both inwards.
+            return False
+        else:
+            l += 1
+            r -= 1
+    return True                      #: The pointers have met without a difference.
+
+#### longest_palindrome
+cells: s
+ptr s: l, r
+win s: l + 1 .. r - 1
+tab: middle=i; l; r; best
+run: longest_palindrome("babad") | Odd length
+run: longest_palindrome("cbbd") | Even length
+---
+def longest_palindrome(s):
+    best = ''                        #: Nothing found yet.
+    for i in range(len(s)):
+        for l, r in ((i, i), (i, i + 1)):    #: {f"The middle is the letter `{s[i]}` at index {i}." if l == r else f"The middle is between index {i} and {i + 1}."}
+            while l >= 0 and r < len(s) and s[l] == s[r]:   #: `{s[l]}` = `{s[r]}`, so `{s[l:r + 1]}` is a palindrome. Go one step outwards. || {"The text ends here." if l < 0 or r >= len(s) else f"`{s[l]}` and `{s[r]}` are different. Stop."}
+                l -= 1
+                r += 1
+            if r - l - 1 > len(best):
+                best = s[l + 1:r]    #:* A new best: `{best}`.
+    return best                      #: Every middle was tried.
+
+#### count_palindromes
+cells: s
+ptr s: l, r
+run: count_palindromes("aaa") | All equal
+run: count_palindromes("aba") | Odd
+---
+def count_palindromes(s):
+    count = 0
+    for i in range(len(s)):
+        for l, r in ((i, i), (i, i + 1)):    #: {f"The middle is the letter `{s[i]}` at index {i}." if l == r else f"The middle is between index {i} and {i + 1}."}
+            while l >= 0 and r < len(s) and s[l] == s[r]:
+                count += 1           #: `{s[l:r + 1]}` is a palindrome. That makes {count}.
+                l -= 1
+                r += 1
+    return count                     #: Every middle was tried.
+
+#### longest_unique
+cells: s
+ptr s: left, right
+win s: left .. right
+tab: right; c; left; length=right - left + 1; best
+run: longest_unique("abcabcbb") | Normal case
+run: longest_unique("abba") | The old one is outside
+run: longest_unique("") | Empty text
+---
+def longest_unique(s):
+    last = {}
+    left = best = 0                          #: An empty window.
+    for right, c in enumerate(s):
+        if c in last and last[c] >= left:    #: `{c}` is already in the window, at index {last[c]}. Start the window right after it. || {f"`{c}` was at index {last[c]}, but that is before the window. It does not matter." if c in last else f"`{c}` is new."}
+            left = last[c] + 1
+        last[c] = right
+        best = max(best, right - left + 1)   #:* The window is `{s[left:right + 1]}` with the length {right - left + 1}. The best is {best}.
+    return best                              #: The end of the text.
+
+#### char_replacement
+cells: s
+ptr s: left, right
+win s: left .. right
+hide: k
+tab: left; right; most; changes=right - left + 1 - most; best
+run: char_replacement("AABABBA", 1) | One change
+run: char_replacement("ABAB", 2) | Two changes
+---
+def char_replacement(s, k):
+    count = {}
+    left = most = best = 0
+    for right, c in enumerate(s):
+        count[c] = count.get(c, 0) + 1
+        most = max(most, count[c])       #: `{c}` enters. The highest count of one letter so far is {most}.
+        if right - left + 1 - most > k:  #: The window has {right - left + 1} letter(s), so {right - left + 1 - most} would have to change. Only {k} allowed. Move the left side by one. || The window has {right - left + 1} letter(s), so {right - left + 1 - most} must change. That is allowed.
+            count[s[left]] -= 1
+            left += 1
+        best = max(best, right - left + 1)   #:* The window is `{s[left:right + 1]}`, length {right - left + 1}. The best is {best}.
+    return best                          #: The end of the text.
+
+#### permutation_in_string
+cells: text
+ptr text: i
+win text: max(0, i - k + 1) .. i
+hide: out, c, k
+tab: i; letter=c; missing
+run: contains_permutation("ab", "eidbaooo") | Found
+run: contains_permutation("aab", "xbab") | One A too few
+---
+def contains_permutation(word, text):
+    need = {}
+    for c in word:
+        need[c] = need.get(c, 0) + 1
+    k = missing = len(word)                #: The window needs {need}. {missing} letters are missing.
+    for i, c in enumerate(text):
+        if need.get(c, 0) > 0:             #: `{c}` enters, and it is needed. || `{c}` enters. It is not needed.
+            missing -= 1
+        need[c] = need.get(c, 0) - 1
+        if i >= k:
+            out = text[i - k]
+            need[out] += 1
+            if need[out] > 0:              #: `{out}` leaves, and it was needed. It is missing again. || `{out}` leaves. That does not matter.
+                missing += 1
+        if missing == 0:                   #:* Nothing is missing. The window `{text[max(0, i - k + 1):i + 1]}` is an order of `{word}`. || Still missing: {missing}.
+            return True
+    return False                           #: No window had all letters.
+
+#### min_window
+cells: s
+ptr s: left, right
+win s: left .. right
+hide: c, t
+tab: left; right; missing; start; length
+run: min_window("ADOBECBANC", "ABC") | Normal case
+run: min_window("aab", "ab") | Shrink from the left
+run: min_window("a", "aa") | Not possible
+---
+def min_window(s, t):
+    need = {}
+    for c in t:
+        need[c] = need.get(c, 0) + 1
+    missing = len(t)                           #: The window needs {need}. {missing} letters are missing.
+    left, start, length = 0, 0, float('inf')
+    for right, c in enumerate(s):
+        if need.get(c, 0) > 0:                 #: `{c}` enters, and it is needed. || `{c}` enters. It is not needed.
+            missing -= 1
+        need[c] = need.get(c, 0) - 1
+        while missing == 0:                    #: Nothing is missing in `{s[left:right + 1]}`. || {""}
+            if right - left + 1 < length:      #:* Its length {right - left + 1} is a new best. Remember it, then try without `{s[left]}`. || Its length {right - left + 1} is not better than {length}. Try without `{s[left]}`.
+                start, length = left, right - left + 1
+            need[s[left]] += 1
+            if need[s[left]] > 0:              #: `{s[left]}` was needed. Now it is missing, so go on to the right. || `{s[left]}` was not needed. The window is still complete.
+                missing += 1
+            left += 1
+    return '' if length == float('inf') else s[start:start + length]     #: {"There was no complete window." if length == float("inf") else f"The best window starts at index {start} and has {length} letters."}
+
+#### reverse_words
+run: reverse_words("  the sky  is blue ") | Extra spaces
+run: reverse_words("   ") | Only spaces
+---
+def reverse_words(s):
+    words = s.split()            #: `split()` without an argument drops all extra spaces: {words}
+    words.reverse()              #: Reverse the list: {words}
+    return ' '.join(words)       #: Join once, with one space between two words.
+
+#### my_atoi
+cells: s
+ptr s: i
+hide: n
+run: my_atoi("  -42ab") | Spaces, sign, letters
+run: my_atoi("ab 7") | No number at the start
+run: my_atoi("99999999999") | Too large
+---
+def my_atoi(s):
+    i, n = 0, len(s)
+    while i < n and s[i] == ' ':     #: A space. Skip it. || {"No more spaces." if i < n else "The text is finished."}
+        i += 1
+    sign = 1
+    if i < n and s[i] in '+-':       #: A sign: `{s[i]}`. Remember it and go on. || No sign, so the number is positive.
+        sign = -1 if s[i] == '-' else 1
+        i += 1
+    value = 0
+    while i < n and '0' <= s[i] <= '9':     #: The digit `{s[i]}`: {value} × 10 + {s[i]} = {value * 10 + int(s[i])}. || {f"`{s[i]}` is not a digit. Stop reading." if i < n else "The text is finished."}
+        value = value * 10 + int(s[i])
+        i += 1
+    return max(-2 ** 31, min(sign * value, 2 ** 31 - 1))     #: The number is {sign * value}. {"That is outside the limits, so it is cut." if not -2 ** 31 <= sign * value < 2 ** 31 else "It is within the limits."}
+
+#### compress
+ptr chars: write, read
+hide: d
+run: compress(list("aabccc")) | Normal case
+run: compress(list("abbbbbbbbbbbb")) | A count with two digits
+---
+def compress(chars):
+    read = write = 0                             #: Both pointers start at the front.
+    while read < len(chars):
+        start = read
+        while read < len(chars) and chars[read] == chars[start]:
+            read += 1
+        chars[write] = chars[start]              #: The run of `{chars[start]}` goes from index {start} to {read - 1}, so its length is {read - start}. Write the letter at index {write}.
+        write += 1
+        if read - start > 1:                     #: Now write the count {read - start}. || A run of length 1 gets no count.
+            for d in str(read - start):
+                chars[write] = d                 #: Write `{d}` at index {write}.
+                write += 1
+    return write                                 #: The first {write} places are the answer: `{"".join(chars[:write])}`.
+
+#### encode_decode
+trace: encode, decode
+cells: text
+ptr text: i, j
+run: decode(encode(["hi", "a#b", ""])) | A # inside
+run: decode(encode([])) | Empty list
+---
+def encode(words):
+    return ''.join(f'{len(w)}#{w}' for w in words)     #: For each text, write its length, a `#`, and the text itself: `{"".join(f"{len(w)}#{w}" for w in words)}`
+
+def decode(text):
+    words, i = [], 0                         #: Start reading at the front.
+    while i < len(text):
+        j = text.index('#', i)               #: The next `#` from index {i} on is at index {j}.
+        size = int(text[i:j])                #: In front of it stands {size}. So the next text has {size} character(s).
+        words.append(text[j + 1:j + 1 + size])     #: Take exactly {size}: `{text[j + 1:j + 1 + size]}`. {"The # inside is just a character." if "#" in text[j + 1:j + 1 + size] else ""}
+        i = j + 1 + size
+    return words                             #: The end of the text.
+
+#### roman_to_int
+cells: s
+ptr s: i
+hide: value
+tab: i; letter=c; total
+run: roman_to_int("XIV") | One subtraction
+run: roman_to_int("MCMX") | A larger number
+---
+def roman_to_int(s):
+    value = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}
+    total = 0
+    for i, c in enumerate(s):
+        if i + 1 < len(s) and value[c] < value[s[i + 1]]:   #: `{c}` = {value[c]} stands before the larger `{s[i + 1]}`. Subtract it. || `{c}` = {value[c]}. {"It is the last letter" if i + 1 == len(s) else f"The next one, `{s[i + 1]}`, is not larger"}. Add it.
+            total -= value[c]        #:* The total is {total}.
+        else:
+            total += value[c]        #:* The total is {total}.
+    return total                     #: All letters are read.
+
+#### find_word
+cells: text, word
+ptr text: i
+ptr word: k
+win text: i - k .. i - 1
+run: find_word("abababc", "ababc") | Normal case
+run: find_word("aab", "b") | A word with one letter
+---
+def find_word(text, word):
+    if not word:
+        return 0
+    back = [0] * len(word)               #: First prepare the word. `back` says how many letters can stay after a mismatch.
+    k = 0
+    for i in range(1, len(word)):
+        while k and word[i] != word[k]:
+            k = back[k - 1]
+        if word[i] == word[k]:
+            k += 1
+        back[i] = k                      #: `{word[:i + 1]}`: its longest beginning that is also its end has {k} letter(s){f": `{word[:k]}`" if k else ""}.
+    k = 0                                #: Now read the text. `k` counts how many letters of the word fit.
+    for i, c in enumerate(text):
+        while k and c != word[k]:        #: `{c}` does not fit after `{word[:k]}`. But the last {back[k - 1]} letter(s) can stay. Do not go back in the text. || {""}
+            k = back[k - 1]
+        if c == word[k]:                 #: `{c}` fits. That makes {k + 1} of {len(word)}. || `{c}` does not fit as a first letter.
+            k += 1
+        if k == len(word):
+            return i - k + 1             #: The whole word fits. It starts at {i} − {k} + 1 = {i - k + 1}.
+    return -1                            #: The end of the text, and the word was not there.
+
+#### common_prefix
+hide: w
+run: common_prefix(["flower", "flow", "flight"]) | Normal case
+run: common_prefix(["ab", "a"]) | One word ends
+run: common_prefix(["dog", "car"]) | Nothing in common
+---
+def common_prefix(words):
+    if not words:
+        return ''
+    first = words[0]                     #: Compare everything with the first word, `{first}`.
+    for i, c in enumerate(first):        #: Column {i}: does every word have `{c}` here?
+        for w in words:
+            if i == len(w) or w[i] != c:     #: `{w}` {"ends here" if i == len(w) else f"has `{w[i]}` here"}. Stop. The answer is what fitted before. || {""}
+                return first[:i]
+    return first                         #: Every column fitted, so the whole first word is the answer.
+
+#### repeated_pattern
+cells: s, doubled
+win doubled: doubled.find(s) .. doubled.find(s) + len(s) - 1 if s in doubled else -9
+run: repeated_pattern("abab") | Yes
+run: repeated_pattern("aba") | No
+---
+def repeated_pattern(s):
+    doubled = (s + s)[1:-1]          #: Write the text twice, then remove the first and the last character. So the two obvious places are gone.
+    return s in doubled              #: {f"`{s}` is inside, at index {doubled.find(s)}. So the text repeats a piece of length {doubled.find(s) + 1}." if s in doubled else f"`{s}` is not inside. So no shorter piece repeats."}
+
+#### bpe_merges
+hide: text, out, i, pair, count
+show: pairs=dict((a + ' ' + b, n) for (a, b), n in sorted(count.items(), key=lambda q: -q[1])[:4])
+run: bpe("aaabdaaabac", 3) | Three steps
+run: bpe("abc", 5) | No pair appears twice
+---
+def bpe(text, steps):
+    tokens = list(text)                              #: Start with single characters.
+    for _ in range(steps):
+        count = {}
+        for pair in zip(tokens, tokens[1:]):
+            count[pair] = count.get(pair, 0) + 1
+        if not count:
+            break
+        best = max(count, key=count.get)             #: Count all neighbours. The most frequent pair is `{best[0]}` + `{best[1]}`, {count[best]} time(s).
+        if count[best] < 2:                          #: No pair appears twice, so joining does not help. Stop. || {""}
+            break
+        out, i = [], 0
+        while i < len(tokens):
+            if tuple(tokens[i:i + 2]) == best:
+                out.append(best[0] + best[1])
+                i += 2
+            else:
+                out.append(tokens[i])
+                i += 1
+        tokens = out                                 #: Join this pair everywhere. `{best[0] + best[1]}` is now one token. {len(tokens)} tokens are left.
+    return tokens                                    #: These are the tokens.
+
+#### wordpiece
+cells: word
+ptr word: start
+win word: start .. end - 1 if end > start else start
+hide: vocab, longest
+run: wordpiece("unaffable", {"un", "##aff", "##able"}) | Three pieces
+run: wordpiece("xyz", {"x", "##y"}) | The end is unknown
+---
+def wordpiece(word, vocab):
+    longest = max(len(v) for v in vocab)     #: The longest known piece has {longest} characters. Nothing longer has to be tried.
+    pieces, start = [], 0
+    while start < len(word):
+        for end in range(min(len(word), start + longest), start, -1):
+            piece = ('##' if start else '') + word[start:end]
+            if piece in vocab:               #: `{piece}` is known. Take it and go on at index {end}. || `{piece}` is not known. Try one letter less.
+                pieces.append(piece)
+                start = end
+                break
+        else:
+            return ['[UNK]']                 #: Nothing fits at index {start}. So the whole word is unknown.
+    return pieces                            #: The word is used up.
+
+#### stop_stream
+hide: chunks, k, at, stop
+run: stream(["Hel", "lo<", "en", "d>bye"], "<end>") | Split over three chunks
+run: stream(["a <", "b"], "<end>") | A false alarm
+---
+def stream(chunks, stop):
+    shown, held = [], ''                     #: Nothing is held back yet.
+    for chunk in chunks:
+        held += chunk                        #: The chunk `{chunk}` arrives. Together with the held part: `{held}`.
+        at = held.find(stop)
+        if at >= 0:                          #: The stop text is complete. {"Show what stands before it, then stop." if at else "Nothing stands before it. Stop."} || {""}
+            if at > 0:
+                shown.append(held[:at])
+            return shown
+        keep = 0
+        for k in range(1, min(len(stop), len(held) + 1)):
+            if held.endswith(stop[:k]):
+                keep = k
+        safe = held[:len(held) - keep]       #: {f"The end `{held[len(held) - keep:]}` could be the beginning of `{stop}`. Hold it back." if keep else "The end cannot be the beginning of a stop."} {f"Show `{safe}`." if safe else "There is nothing to show yet."}
+        if safe:
+            shown.append(safe)
+        held = held[len(held) - keep:]
+    if held:                                 #: The stream has ended without a stop. So `{held}` was normal text. Show it. || {""}
+        shown.append(held)
+    return shown

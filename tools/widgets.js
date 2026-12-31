@@ -41,7 +41,10 @@ def _go():
     return x
 def head(f, x, *a):
     k = f(x, *a)
-    return x[:k]''', ns)
+    return x[:k]
+def replay(cls, *calls):
+    obj = cls()
+    return [getattr(obj, name)(*args) for name, *args in calls]''', ns)
     def err():
         t, e, tb = sys.exc_info(); ln = [f.lineno for f in traceback.extract_tb(tb) if f.filename == 'solution.py']
         if isinstance(e, SyntaxError) and not ln: ln = [e.lineno]
@@ -85,12 +88,13 @@ const d=()=>{const n=Math.round(10**+$('gN').value);r.querySelector('label b').t
 
 /* code drills */
 let DR=null;const drillUI=async()=>{const r=$('drillUI');r.innerHTML='<p class="cap">Loading drills…</p>';if(!DR){try{DR=await(await fetch(`pages/${LANG}/drills.json`)).json()}catch(e){r.innerHTML='<p class="cap">The drills could not be loaded. Reload the page to try again.</p>';return}}
-if(!document.contains(r))return;const N={predict:'Predict',bug:'Fix the bug',fill:'Fill in',cost:'Count the cost'},TK={predict:'What does this print? Type the exact output.',bug:'This code has a mistake. Change it until all tests pass.',fill:'Write the code that belongs in the gap.',cost:'How much, in the worst case? n is the length of the list.'};
-const key='pcd-drill'+LK,M=lsObj(key);let f=lsGet('pcd-drk')||'predict',at=null;if(!N[f]&&f!=='again')f='predict';
-const list=()=>f==='again'?DR.filter(d=>M[d.id]==='no'):DR.filter(d=>d.k===f);
+if(!document.contains(r))return;const N={predict:'Predict',bug:'Fix the bug',fill:'Fill in',cost:'Count the cost'},TK={predict:'What does this print? Type the exact output.',bug:'This code has a mistake. Change it until all tests pass.',fill:'Write the code that belongs in the gap.',cost:'How much, in the worst case? n is the length of the input.'};
+const TP=r.dataset.topic,ALL=DR;const key='pcd-drill'+LK,M=lsObj(key);let f=lsGet('pcd-drk')||'predict',at=null;if(!N[f]&&f!=='again')f='predict';
+const DT=ALL.filter(d=>d.tp===TP);
+const list=()=>f==='again'?DT.filter(d=>M[d.id]==='no'):DT.filter(d=>d.k===f);
 const mark=(d,ok)=>{if(ok||M[d.id]!=='ok')M[d.id]=ok?'ok':'no';lsSet(key,JSON.stringify(M))};
 const norm=s=>s.trim().split('\n').map(l=>l.trim().replace(/\s*,\s*/g,', ').replace(/\s+/g,' ').replace(/"/g,"'")).join('\n');
-const tabs=()=>`<div class="dr-t" role="tablist">${Object.entries(N).map(([k,n])=>{const L=DR.filter(d=>d.k===k);return `<button type="button" role="tab" data-f="${k}" aria-selected="${k===f}"><b>${n}</b><span>${L.filter(d=>M[d.id]==='ok').length} of ${L.length}</span></button>`}).join('')}<button type="button" role="tab" data-f="again" aria-selected="${f==='again'}"><b>To repeat</b><span>${DR.filter(d=>M[d.id]==='no').length}</span></button></div>`;
+const tabs=()=>`<div class="dr-t" role="tablist">${Object.entries(N).map(([k,n])=>{const L=DT.filter(d=>d.k===k);return `<button type="button" role="tab" data-f="${k}" aria-selected="${k===f}"><b>${n}</b><span>${L.filter(d=>M[d.id]==='ok').length} of ${L.length}</span></button>`}).join('')}<button type="button" role="tab" data-f="again" aria-selected="${f==='again'}"><b>To repeat</b><span>${DT.filter(d=>M[d.id]==='no').length}</span></button></div>`;
 const show=()=>{const L=list();if(!L.length){r.innerHTML=tabs()+'<p class="cap" style="padding:14px 0">Nothing to repeat. Drills you miss will appear here.</p>';return}
 let d=L.find(q=>q.id===at)||L.find(q=>M[q.id]!=='ok')||L[0];at=d.id;const n=L.indexOf(d),code=`<pre data-lang="python"><code>${hl(d.c,'python').replace('____','<mark>____</mark>')}</code></pre>`;
 r.innerHTML=tabs()+`<div class="drt"><b>${esc(d.t)}</b><span>${n+1} of ${L.length}${M[d.id]==='ok'?' · solved':''}</span></div><p class="cap" style="margin:0 0 8px">${TK[d.k]}</p>`+(d.k==='bug'?`<div id="drM"></div>`:code)+(d.k==='predict'?`<label class="ivl" for="drA">Output</label><textarea class="ed one" id="drA" spellcheck="false" autocapitalize="off" rows="1"></textarea>`:d.k==='fill'?`<label class="ivl" for="drA">Your code for the gap</label><textarea class="ed one" id="drA" spellcheck="false" autocapitalize="off" rows="1"></textarea>`:d.k==='cost'?`<div class="opts">${d.o.map(o=>`<button type="button" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`:'')+`<div class="ctl" style="margin-top:12px">${d.k==='cost'?'':`<button class="btn on" type="button" data-a="chk">${d.k==='bug'?'Run tests':'Check'}</button><button class="btn" type="button" data-a="give">Show the answer</button>`}<button class="btn" type="button" data-a="nxt">${n===L.length-1?'Back to the first':'Next drill'}</button></div><div id="drR" aria-live="polite"></div>`;

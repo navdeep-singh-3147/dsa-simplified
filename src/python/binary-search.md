@@ -112,8 +112,17 @@ def first_at_least(nums, x):
 The last 8 is one place before the first number that is at least 9.
 
 @trick Python has this built in
-`bisect_left(a, x)` is exactly `first_at_least`. `bisect_right(a, x)` gives the place after the last `x`. So `bisect_right - bisect_left` counts how often `x` occurs, in O(log n). Since Python 3.10 both also accept `key=`.
+`bisect_left(a, x)` is exactly `first_at_least`. `bisect_right(a, x)` gives the place after the last `x`. So `bisect_right - bisect_left` counts how often `x` occurs, in O(log n). The page [bisect](#bisect) shows more uses.
 @end
+
+## Worked example 3: where does it belong?
+**Task.** Return the position of `target`. If it is missing, return the place where it would go.
+
+Both cases ask the same: the first position with a number that is at least `target`. So template 2 solves them without a special case.
+
+@ladder search_insert
+
+@dry search_insert
 
 ## Common mistakes
 - **`lo = mid` with normal rounding.** Endless loop.
@@ -122,4 +131,4 @@ The last 8 is one place before the first number that is at least 9.
 - **Copying slices.** `search(nums[mid:])` copies half of the list each time, which makes it O(n).
 
 ## Practise
-{{binary_search}} {{first_last}} {{search_matrix}}
+{{binary_search}} {{search_insert}} {{first_last}} {{search_matrix}}

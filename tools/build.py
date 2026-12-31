@@ -82,7 +82,7 @@ def names(s):
     for x in [q.strip() for q in s.split(',')]:
         a,_,b=x.partition('=');o.append((a.strip(),(b or a).strip()))
     return o
-BYFILE={};RUNS={}
+BYFILE={};RUNS={};HNS={}
 def bestruns():
     """runs.txt: one dry run for the best solution of every problem."""
     import ast
@@ -94,7 +94,7 @@ def bestruns():
         for r in d['runs']:assert r['steps'],(i,r['call'])
     miss=set(LABS)-set(RUNS);assert not miss,('no dry run',miss)
 def dorun(pid,head,body):
-    f,_,title=head.partition('|');conf,code=body.split('\n---\n',1);ptr={};win={};hide=set();tab=[];runs=[];only=None;show=[]
+    f,_,title=head.partition('|');conf,code=body.split('\n---\n',1);ptr={};win={};hide=set();tab=[];runs=[];only=None;show=[];cells=[]
     for l in conf.strip().splitlines():
         k,_,v=l.partition(': ')
         if k.startswith('ptr '):ptr[k[4:]]=names(v)
@@ -102,12 +102,13 @@ def dorun(pid,head,body):
         elif k=='hide':hide|={x.strip() for x in v.split(',')}
         elif k=='tab':tab=[(a.strip(),(b or a).strip()) for a,_,b in (x.partition('=') for x in v.split(';'))]
         elif k=='trace':only=[x.strip() for x in v.split(',')]
+        elif k=='cells':cells=[x.strip() for x in v.split(',')]
         elif k=='show':show=[tuple(y.strip() for y in x.split('=',1)) for x in v.split(' ;; ')]
         elif k=='run':runs.append([x.strip() for x in v.split(' | ')])
         else:raise SystemExit(f'{pid}: {l}')
     R=[];clean=''
     for call,lab in runs:
-        clean,t=trace(code,call,ptr,win,hide,tab,None,only,show);t.update(call=call,label=lab);R.append(t)
+        clean,t=trace(code,call,ptr,win,hide,tab,HNS,only,show,cells);t.update(call=call,label=lab);R.append(t)
         if len(t['steps'])>70:print('LONG',pid,call,len(t['steps']))
     ntr[0]+=len(R)
     d={'title':title.strip(),'file':f.strip(),'code':clean,'runs':R}
@@ -119,6 +120,10 @@ def page(p):
     t=p.read_text();pid=p.stem;hold=[];k=[0]
     def H(s):hold.append(s);return f'\n\nHOLD{len(hold)-1}X\n\n'
     meta,t=t.split('\n---\n',1);M=dict(l.split(': ',1) for l in meta.strip().splitlines())
+    N=lambda l:[x for x in LABS.values() if x['lvl']==l]
+    for l in('must','ml','extra'):
+        t=t.replace(f'@@N {l}@@',str(len(N(l)))).replace(f'@@H {l}@@',str(round(sum(x['m'] for x in N(l))/60)))
+    t=t.replace('@@DRILLS@@',str(len(DRILLS)))
     t=re.sub(r'^@trace ([^\n]*)\n(.*?)^@end$',lambda m:H(dorun(pid,m[1],m[2])),t,flags=re.S|re.M)
     def code(m):
         lang,rn,f,c=m[1],m[2],(m[3] or '').strip(),m[4].rstrip('\n')
@@ -157,13 +162,15 @@ def page(p):
         if c=='more':return H(f'<details class="qa more"><summary><span>{esc(h)}</span></summary><div>{md(b)}</div></details>')
         return H(f'<div class="{c}"><h4>{mi(h or "Say it in the interview")}</h4>{md(b)}</div>')
     t=re.sub(r'^@(q|say|note|warn|keys|tip|trick|steps|refs|more|live|interview)(?: ([^\n]*))?\n(.*?)^@end$',box,t,flags=re.S|re.M)
-    if '@@TRICKS@@' in t:
+    m=re.search(r'@@TRICKS (.+?)@@',t)
+    if m:
         o='';last=None
-        for a,h,b in sorted(TRICKS,key=lambda x:list(TITLES).index(x[0])):
+        for a,h,x in sorted(TRICKS,key=lambda x:list(TITLES).index(x[0])):
+            if topic(a)!=m[1] and not (m[1]==TOPICS[0] and topic(a)=='AI and ML'):continue
             if a!=last:o+=f'\n\n### {TITLES[a]}\n\n';last=a
-            b=re.sub(r'HOLD(\d+)X','',b).replace('\n',' ').strip()
-            o+=f'- **{h}{"" if h[-1] in ".?!" else "."}** {b} [Open](#{a})\n'
-        t=t.replace('@@TRICKS@@',o)
+            x=re.sub(r'HOLD(\d+)X','',x).replace('\n',' ').strip()
+            o+=f'- **{h}{"" if h[-1] in ".?!" else "."}** {x} [Open](#{a})\n'
+        t=t.replace(m[0],o)
     h=md(t).replace('<table>','<table class="stack">')
     for _ in range(4):h=re.sub(r'<p>HOLD(\d+)X</p>|HOLD(\d+)X',lambda m:hold[int(m[1] or m[2])],h)
     h=terms(h)
@@ -183,7 +190,13 @@ def inplace(f, x, *a):
 def head(f, x, *a):
     k = f(x, *a)
     return x[:k]
+def replay(cls, *calls):
+    obj = cls()
+    return [getattr(obj, name)(*args) for name, *args in calls]
 '''
+TOPICS=[t['t'] for s in __import__('nav').NAVS['python']['sections'] for t in s.get('topics',[])]
+def topic(pid):
+    w=WHERE.get(pid,'').split(' / ')[0];return w if w in TOPICS else 'AI and ML' if w=='AI and ML coding' else TOPICS[0]
 def labs():
     """problems.txt -> LABS. Every reference solution must pass its own tests, and every starter must fail them."""
     raw=(SRC/'problems.txt').read_text()
@@ -200,7 +213,7 @@ def labs():
             if op=='~>':N=lambda v:sorted(sorted(q) if isinstance(q,(list,tuple)) else q for q in v);g,w=N(g),N(w)
             if g!=w:raise SystemExit(f'{i}: {e} gave {str(g)[:200]}, wanted {str(w)[:200]}')
         assert pg in TITLES,pg
-        LABS[i]=dict(id=i,t=t,lc=lc,pat=pat,lvl=lvl,m=int(mins),pg=pg,task=markdown.markdown(S['task'],extensions=['fenced_code','tables']),hints=[mi(x) for x in S['hints'].strip().split('\n')],start=S['start'].strip('\n')+'\n',tests=tests,sol=S['sol'].strip('\n')+'\n',why=md(S.get('why','')),np=int('numpy' in S['sol']))
+        LABS[i]=dict(id=i,t=t,lc=lc,pat=pat,lvl=lvl,tp=topic(pg),m=int(mins),pg=pg,task=markdown.markdown(S['task'],extensions=['fenced_code','tables']),hints=[mi(x) for x in S['hints'].strip().split('\n')],start=S['start'].strip('\n')+'\n',tests=tests,sol=S['sol'].strip('\n')+'\n',why=md(S.get('why','')),np=int('numpy' in S['sol']))
 APP={};DRILLS=[]
 def check(code,tests,big=True):
     ns={};exec(HELP+code,ns)
@@ -228,8 +241,8 @@ def approaches():
 def drills():
     import io,contextlib
     for part in re.split(r'^## ',(SRC/'drills.txt').read_text(),flags=re.M)[1:]:
-        h,b=part.split('\n',1);k,t=[x.strip() for x in h.split(' | ')];code,*r=re.split(r'^---(\w+)\n',b,flags=re.M);D={a:v.strip('\n') for a,v in zip(r[::2],r[1::2])};code=code.strip('\n')
-        d=dict(id=k+'-'+re.sub(r'\W+','-',t.lower()).strip('-'),k=k,t=t,c=code,why=md(D['why']))
+        h,b=part.split('\n',1);k,t,*tp=[x.strip() for x in h.split(' | ')];code,*r=re.split(r'^---(\w+)\n',b,flags=re.M);D={a:v.strip('\n') for a,v in zip(r[::2],r[1::2])};code=code.strip('\n')
+        d=dict(id=k+'-'+re.sub(r'\W+','-',t.lower()).strip('-'),k=k,t=t,tp=tp[0] if tp else TOPICS[0],c=code,why=md(D['why']));assert d['tp'] in TOPICS,t
         if k=='predict':
             f=io.StringIO()
             with contextlib.redirect_stdout(f):exec(code,{})
@@ -240,16 +253,20 @@ def drills():
             good=D['fix'] if k=='bug' else code.replace('____',D['answer']);e=check(good,d['tests']);assert not e,(t,e)
             d['a']=D['fix'] if k=='bug' else D['answer']
             if k=='bug':
+                import signal
+                def late(*_):raise TimeoutError
+                signal.signal(signal.SIGALRM,late);signal.alarm(2)      # a bug may be an endless loop
                 try:e=check(code,d['tests'])
                 except Exception as x:e=repr(x)
+                finally:signal.alarm(0)
                 assert e,('no bug',t)
         DRILLS.append(d)
 def ladder(i):
     L=LABS[i];d=dict(id=i,t=L['t'],app=L['app'],why=L['why'])
     return f'<div class="lad" data-id="{i}"><script type="application/json">'+json.dumps(d,ensure_ascii=False).replace('</','<\\/')+'</script></div>'
 if __name__=='__main__':
-    labs();approaches();drills();bestruns();heads={};links={};tot=0
-    order=sorted(SRC.glob('*.md'),key=lambda p:p.stem=='cheat-sheet')
+    exec(HELP,HNS);labs();approaches();drills();bestruns();heads={};links={};tot=0
+    order=sorted(SRC.glob('*.md'),key=lambda p:p.stem in('cheat-sheet','bs-tricks','str-tricks'))
     for p in order:
         assert p.stem in TITLES,p
         a,b,w=page(p);heads[p.stem]=a;links[p.stem]=b;tot+=w;print(f'{p.stem:16}{w}')

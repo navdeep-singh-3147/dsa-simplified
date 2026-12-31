@@ -1,6 +1,6 @@
 # Coding interview docs
 
-Data structures, algorithms and practical coding for AI and ML interviews. Ready so far: arrays, in Python.
+Data structures, algorithms and practical coding for AI and ML interviews. Ready so far, in Python: arrays, binary search and strings.
 
 - `src/<language>/*.md` are the pages. `src/<language>/problems.txt` holds the problems, tests and solutions.
 - `src/<language>/runs.txt` holds the dry run of the best solution for every problem. The build fails if one is missing or shows other code.

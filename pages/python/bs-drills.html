@@ -1,0 +1,31 @@
+<header class="ph"><div class="eb">Binary search · Revise</div><h1>Code drills for binary search</h1><p class="lead">Sixteen short exercises. Most mistakes in binary search are one character long, so train your eye for them.</p><div class="meta"><span>Code in Python</span></div></header>
+<div id="drillUI" data-topic="Binary search"></div>
+
+<h2>What to look for</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>In the code</th>
+<th>Ask yourself</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The loop line</td>
+<td><code>&lt;=</code> or <code>&lt;</code>? Does it fit the updates?</td>
+</tr>
+<tr>
+<td><code>lo = mid</code></td>
+<td>Is <code>mid</code> rounded up? If not, two candidates never end.</td>
+</tr>
+<tr>
+<td><code>hi = len(nums)</code></td>
+<td>Can the code read <code>nums[hi]</code>?</td>
+</tr>
+<tr>
+<td>The return line</td>
+<td>Can the result be "none"?</td>
+</tr>
+</tbody>
+</table>
+<p>Do these after <a href="#binary-search">the two templates</a>, and again the evening before an interview.</p>

@@ -2333,3 +2333,1109 @@ The old state stays in the last bit, the new one goes into the second bit.
 ---count
 Two passes over the grid, 8 neighbours per cell: O(R·C).
 Space: O(1).
+
+#### search_insert
+ask: Can there be duplicates? | No.
+ask: What if the target is larger than everything? | Then it goes to the end.
+=== Brute force | O(n) | O(1)
+Walk from the left and stop at the first number that is at least the target.
+---code
+def search_insert(nums, target):
+    for i, x in enumerate(nums):
+        if x >= target:
+            return i
+    return len(nums)
+---count
+In the worst case you read all n numbers: O(n).
+Space: only `i` and `x`, so O(1).
+---next
+The list is sorted. Do you have to look at every number?
+=== Best: find the first yes | O(log n) | O(1)
+Ask "is this number at least the target?". The answers are no, no, yes, yes. Search the border.
+---code
+@sol
+---count
+Each round halves the range from `lo` to `hi`: O(log n). For a million numbers that is 20 rounds.
+Space: three numbers, so O(1).
+
+#### weighted_pick
+ask: How many picks from the same weights? | Many. The weights do not change.
+ask: Are the weights whole numbers? | Yes, and 0 is possible.
+ask: Is there always a weight above 0? | Yes.
+=== Brute force: write every item often | O(S) | O(S)
+Put item `i` into a list `weights[i]` times. Then every place in the list is equally likely. S is the sum of the weights.
+---code
+def pick(weights, r):
+    line = []
+    for i, w in enumerate(weights):
+        line += [i] * w
+    return line[int(r * len(line))]
+---count
+The list has one place for each unit of weight, so S places: O(S) time and space.
+With weights such as 1,000,000 the list becomes huge, and decimals such as 0.3 do not work at all.
+---next
+You only need to know where each item ends. Can you walk along without building the line?
+=== Better: walk along the line | O(n) per pick | O(1)
+Take away one weight after the other until the point lies inside an item.
+---code
+def pick(weights, r):
+    point = r * sum(weights)
+    for i, w in enumerate(weights):
+        if point < w:
+            return i
+        point -= w
+---count
+In the worst case the point lies in the last item: n steps, O(n).
+For a million picks from a million items that is far too slow.
+Space: O(1).
+---next
+You make many picks from the same weights. What can you prepare once?
+=== Best: running totals and binary search | O(log n) per pick | O(n)
+The running totals say where each item ends. They only grow, so they are sorted. Find the first end after the point.
+---code
+@sol
+---count
+The running totals cost O(n), but only once for all picks.
+Each pick is one binary search: O(log n).
+Space: one end for each item, so O(n).
+
+#### time_map
+ask: Do the times always grow? | Yes, for each key.
+ask: What if I ask for a time before the first value? | Return an empty string.
+ask: More writes or more reads? | Both must be fast.
+=== Brute force: one long list | O(N) per get | O(N)
+Store every call in one list. To read, go backwards until key and time fit. N is the number of all stored values.
+---code
+class TimeMap:
+    def __init__(self):
+        self.log = []
+
+    def set(self, key, value, time):
+        self.log.append((key, value, time))
+
+    def get(self, key, time):
+        for k, v, t in reversed(self.log):
+            if k == key and t <= time:
+                return v
+        return ""
+---count
+`set`: one append, O(1).
+`get`: in the worst case it reads all N entries, also those of other keys: O(N).
+---next
+Why do you read the entries of other keys?
+=== Better: one list for each key | O(m) per get | O(N)
+A dict leads to the list of this key. Walk back in that list only. It holds m values.
+---code
+class TimeMap:
+    def __init__(self):
+        self.data = {}
+
+    def set(self, key, value, time):
+        self.data.setdefault(key, []).append((time, value))
+
+    def get(self, key, time):
+        for t, v in reversed(self.data.get(key, [])):
+            if t <= time:
+                return v
+        return ""
+---count
+The dict finds the list in O(1). Walking back reads up to m entries: O(m).
+If one key gets a million values, that is still slow.
+---next
+The times of one key only grow. What does that allow?
+=== Best: binary search in the times | O(log m) per get | O(N)
+Keep times and values in two lists with the same order. Find the last time that is not too late.
+---code
+@sol
+---count
+`set`: two appends, O(1).
+`get`: one binary search in m times, O(log m).
+Space: every value stays, so O(N).
+
+#### ship_capacity
+ask: May I change the order? | No.
+ask: Can I split a package? | No.
+ask: Is there always an answer? | Yes. A ship that carries everything needs one day.
+=== Brute force: try every capacity | O(n · S) | O(1)
+Start with the heaviest package and go up one by one. For each capacity, load in order and count the days. S is the total weight.
+---code
+def ship(weights, days):
+    capacity = max(weights)
+    while True:
+        used, load = 1, 0
+        for w in weights:
+            if load + w > capacity:
+                used += 1
+                load = 0
+            load += w
+        if used <= days:
+            return capacity
+        capacity += 1
+---count
+One check reads all n packages: O(n).
+There can be almost S capacities to try: O(n · S).
+For 50,000 packages of weight 500, that is up to 25 million × 50,000 steps.
+---next
+Capacity 14 fails and 15 works. What do you know about 16, 17 and 18?
+=== Best: binary search on the capacity | O(n log S) | O(1)
+A larger ship never needs more days. So the answers are no, no, yes, yes. Search the first yes.
+---code
+@sol
+---count
+The range from the heaviest package to S is halved each time: log S rounds.
+Each round loads all n packages: O(n log S).
+Space: O(1).
+
+#### split_largest
+ask: Can numbers be negative? | No, all are 0 or more.
+ask: Can a part be empty? | No, and k is never larger than the list.
+=== Brute force: try every cut | O(nᵏ) | O(n)
+Choose where the first part ends. The rest is the same problem with one part less.
+---code
+def split_largest(nums, k):
+    if k == 1:
+        return sum(nums)
+    best, left = float('inf'), 0
+    for i in range(1, len(nums) - k + 2):
+        left += nums[i - 1]
+        best = min(best, max(left, split_largest(nums[i:], k - 1)))
+    return best
+---count
+There are about n choices for each of the k − 1 cuts, and the last sum costs up to n: O(nᵏ).
+For n = 1,000 and k = 5 it never ends.
+---next
+You solve the same rest again and again. Can you store the results?
+=== Better: store the best for each length | O(k · n²) | O(n)
+`best[i]` is the answer for the first `i` numbers. For one part more, try every place for the last cut. This is dynamic programming.
+---code
+from itertools import accumulate
+
+def split_largest(nums, k):
+    total = [0] + list(accumulate(nums))
+    n = len(nums)
+    best = total[:]                          # one part: just the sum
+    for parts in range(2, k + 1):
+        new = [float('inf')] * (n + 1)
+        for i in range(parts, n + 1):
+            new[i] = min(max(best[j], total[i] - total[j]) for j in range(parts - 1, i))
+        best = new
+    return best[n]
+---count
+k rounds, n lengths, and up to n cuts for each: O(k · n²).
+Space: two lists with n + 1 numbers, O(n).
+For n = 30,000 this is still too slow.
+---next
+Is it easier to check whether a given limit works?
+=== Best: search the limit | O(n log S) | O(1)
+Choose a limit and fill the parts as far as it allows. If you need at most `k` parts, the limit works. Then try a smaller one.
+---code
+@sol
+---count
+The limit lies between the largest number and the sum S: log S rounds.
+Each check is one pass over the list: O(n log S).
+Space: O(1).
+
+#### sqrt_int
+ask: Can x be negative? | No.
+ask: Rounded down? | Yes.
+=== Brute force: count up | O(√x) | O(1)
+Try 0, 1, 2, 3 until the next square is too large.
+---code
+def isqrt(x):
+    r = 0
+    while (r + 1) * (r + 1) <= x:
+        r += 1
+    return r
+---count
+You count up to the answer, which is √x: O(√x).
+For x = 10³⁰ that is 10¹⁵ steps.
+---next
+If 1,000 is too large, do you have to try 1,001?
+=== Best: search the last yes | O(log x) | O(1)
+Ask "is mid × mid at most x?". The answers are yes, yes, no, no. Search the last yes.
+---code
+@sol
+---count
+The range from 0 to x is halved each time: O(log x). For 10³⁰ that is about 100 rounds.
+Space: O(1).
+
+#### closest_k
+ask: Must the result be sorted? | Yes.
+ask: Who wins if two are equally close? | The smaller one.
+=== Brute force: sort by distance | O(n log n) | O(n)
+Sort all numbers by their distance to `x`. Take the first `k` and sort them again.
+---code
+def closest(nums, k, x):
+    near = sorted(nums, key=lambda v: (abs(v - x), v))
+    return sorted(near[:k])
+---count
+Sorting all n numbers: O(n log n). Space: a second list, O(n).
+It ignores that the list is already sorted.
+---next
+The list is sorted. Which numbers can you drop first?
+=== Better: drop from both ends | O(n − k) | O(1)
+The farthest number is always at one of the two ends. Compare the ends and drop the farther one until `k` are left.
+---code
+def closest(nums, k, x):
+    l, r = 0, len(nums) - 1
+    while r - l + 1 > k:
+        if x - nums[l] > nums[r] - x:
+            l += 1
+        else:
+            r -= 1
+    return nums[l:r + 1]
+---count
+Each round drops one number, and n − k must go: O(n − k).
+Space: only two pointers, besides the answer.
+---next
+The answer is one window. How many possible starts are there, and can you halve them?
+=== Best: search the start of the window | O(log n + k) | O(1) extra
+Compare the first number of the window with the first number after it. The closer one tells you in which direction to go.
+---code
+@sol
+---count
+There are n − k + 1 possible starts, and each round halves them: O(log n).
+Copying the answer: O(k).
+Space: O(1) besides the answer.
+
+#### kth_matrix
+ask: Do equal numbers count one by one? | Yes.
+ask: Is the first number of a row larger than the last of the row before? | No, only rows and columns are sorted.
+=== Brute force: sort everything | O(n² log n) | O(n²)
+Put all numbers into one list, sort it and read position `k − 1`.
+---code
+def kth_smallest(m, k):
+    return sorted(x for row in m for x in row)[k - 1]
+---count
+There are n² numbers. Sorting them: O(n² log n). Space: O(n²).
+---next
+The rows are already sorted. Can you take the numbers out one by one, the smallest first?
+=== Better: heap with one number per row | O(k log n) | O(n)
+Keep the next number of each row in a heap. Take the smallest `k` times. Each time, the next number of that row moves in.
+---code
+import heapq
+
+def kth_smallest(m, k):
+    heap = [(row[0], r, 0) for r, row in enumerate(m)]
+    heapq.heapify(heap)
+    for _ in range(k - 1):
+        x, r, c = heap[0]
+        if c + 1 < len(m[r]):
+            heapq.heapreplace(heap, (m[r][c + 1], r, c + 1))
+        else:
+            heapq.heappop(heap)
+    return heap[0][0]
+---count
+Each of the k steps changes a heap with at most n numbers: O(log n).
+Together O(k log n). If k is about n², that is no better than sorting.
+Space: O(n).
+---next
+Suppose I tell you a value. How fast can you count the numbers up to it?
+=== Best: search the value | O(n log W) | O(1)
+Counting the numbers up to a value takes O(n), because you walk from the top right only left and down. Search the smallest value with at least `k`. W is the distance between the smallest and the largest number.
+---code
+@sol
+---count
+One count: `c` only moves left, at most n times, and there are n rows. That is 2n steps, O(n).
+The values are halved log W times: O(n log W).
+Space: O(1).
+
+#### median_two
+ask: Can a list be empty? | One can, but not both.
+ask: What with an even count? | The average of the two in the middle.
+=== Brute force: join and sort | O((m + n) log(m + n)) | O(m + n)
+Put both lists together, sort, and read the middle.
+---code
+def median(a, b):
+    s = sorted(a + b)
+    n = len(s)
+    if n % 2:
+        return s[n // 2]
+    return (s[n // 2 - 1] + s[n // 2]) / 2
+---count
+Sorting m + n numbers: O((m + n) log(m + n)). Space: a new list, O(m + n).
+---next
+Both lists are already sorted. Why sort again?
+=== Better: walk to the middle | O(m + n) | O(1)
+Join them like in merge sort, but only up to the middle. Remember the last two numbers.
+---code
+def median(a, b):
+    n = len(a) + len(b)
+    i = j = 0
+    before = now = 0
+    for _ in range(n // 2 + 1):
+        before = now
+        if j == len(b) or (i < len(a) and a[i] <= b[j]):
+            now = a[i]
+            i += 1
+        else:
+            now = b[j]
+            j += 1
+    return now if n % 2 else (before + now) / 2
+---count
+You take (m + n) / 2 + 1 numbers, one step each: O(m + n).
+Space: a few numbers, O(1).
+---next
+Can you find the middle without walking to it?
+=== Best: search the cut | O(log min(m, n)) | O(1)
+Cut both lists so that the left sides together hold half of all numbers. If `a` gives `i`, then `b` must give `half − i`. So you only search `i`.
+---code
+@sol
+---count
+You search only in the shorter list, and each round halves it: O(log min(m, n)).
+For two lists with a million numbers that is 20 rounds.
+Space: O(1).
+
+#### valid_anagram
+ask: Are there capital letters or spaces? | Only small letters.
+ask: Can the texts be empty? | Yes.
+=== Brute force: cross out letters | O(n²) | O(n)
+Take each letter of `s` out of `t`. If one is missing, or something is left, it is not an anagram.
+---code
+def is_anagram(s, t):
+    rest = list(t)
+    for c in s:
+        if c not in rest:
+            return False
+        rest.remove(c)
+    return not rest
+---count
+For each of the n letters, `in` and `remove` read up to n places: O(n²).
+Space: a copy of `t`, O(n).
+---next
+You search each letter again and again. Is there an order that makes both texts equal?
+=== Better: sort both | O(n log n) | O(n)
+Anagrams have the same letters, so they look the same after sorting.
+---code
+def is_anagram(s, t):
+    return sorted(s) == sorted(t)
+---count
+Sorting n letters twice: O(n log n). Comparing: O(n).
+Space: `sorted` builds two lists, O(n).
+---next
+Do you need the order at all, or only how many of each letter there are?
+=== Best: count the letters | O(n) | O(1)
+Count the letters of `s`. Then take the letters of `t` away. If one is missing, stop.
+---code
+@sol
+---count
+Two passes with one dict operation for each letter: O(n).
+Space: at most 26 different letters, however long the text is. So O(1).
+
+#### group_anagrams
+ask: Only small letters? | Yes, a to z.
+ask: Does the order of the groups matter? | No.
+=== Brute force: compare with every group | O(n² · L) | O(n · L)
+For each word, look at the first word of every group and check whether it is an anagram. L is the length of a word.
+---code
+from collections import Counter
+
+def group_anagrams(words):
+    groups = []
+    for w in words:
+        for g in groups:
+            if Counter(g[0]) == Counter(w):
+                g.append(w)
+                break
+        else:
+            groups.append([w])
+    return groups
+---count
+There can be n groups, and each comparison counts L letters: O(n² · L).
+Space: all words, O(n · L).
+---next
+You compare words with groups. Can a word tell you directly which group it belongs to?
+=== Better: sorted letters as the key | O(n · L log L) | O(n · L)
+All anagrams give the same text after sorting: "eat", "tea" and "ate" become "aet". Use that as the key of a dict.
+---code
+def group_anagrams(words):
+    groups = {}
+    for w in words:
+        key = ''.join(sorted(w))
+        groups.setdefault(key, []).append(w)
+    return list(groups.values())
+---count
+Sorting one word costs L log L, and there are n words: O(n · L log L).
+Space: all words and keys, O(n · L).
+---next
+Good. Can you build the key without sorting?
+=== Best: letter counts as the key | O(n · L) | O(n · L)
+Count the 26 letters of each word. The counts as a tuple are the key.
+---code
+@sol
+---count
+Each letter is counted once: n · L steps. Making the tuple adds 26 steps for each word.
+Together O(n · L).
+Space: all words, and one key of 26 numbers for each group.
+
+#### first_unique
+ask: Which letters are possible? | Only small letters.
+ask: What if there is none? | Return -1.
+=== Brute force: count each time | O(n²) | O(1)
+For each position, count how often its letter appears in the whole text.
+---code
+def first_unique(s):
+    for i, c in enumerate(s):
+        if s.count(c) == 1:
+            return i
+    return -1
+---count
+`s.count` hides a loop over n letters. It runs up to n times: O(n²).
+Space: O(1).
+---next
+You count the same letter many times. Can you count once?
+=== Best: count, then look | O(n) | O(1)
+First pass: count every letter. Second pass, in the original order: return the first one with the count 1.
+---code
+@sol
+---count
+Two passes, one after the other: 2n steps, O(n).
+Space: at most 26 counts, O(1).
+
+#### valid_palindrome
+ask: What counts? | Letters and digits. Capital and small letters are equal.
+ask: What about a text without letters? | It counts as a palindrome.
+=== First version: clean and turn around | O(n) | O(n)
+Keep only letters and digits, in small letters. Then compare with the reversed text.
+---code
+def is_palindrome(s):
+    clean = [c.lower() for c in s if c.isalnum()]
+    return clean == clean[::-1]
+---count
+Cleaning, reversing and comparing read the text three times: O(n).
+Space: a cleaned copy and a reversed copy, O(n).
+---next
+Correct and short. Can you do it without a copy?
+=== Best: two pointers | O(n) | O(1)
+Compare from both ends inwards. Skip what does not count.
+---code
+@sol
+---count
+Each round moves at least one pointer inwards, so there are at most n rounds: O(n).
+Space: two numbers, O(1).
+
+#### longest_palindrome
+ask: How long is the text? | Up to a few thousand characters.
+ask: Which one, if several are equally long? | The first.
+=== Brute force: check every piece | O(n³) | O(n)
+Try every start and every end. Turn the piece around and compare.
+---code
+def longest_palindrome(s):
+    best = ''
+    for i in range(len(s)):
+        for j in range(i + 1, len(s) + 1):
+            piece = s[i:j]
+            if len(piece) > len(best) and piece == piece[::-1]:
+                best = piece
+    return best
+---count
+There are about n² / 2 pieces, and checking one costs up to n steps: O(n³).
+For n = 1,000 that is about 500 million steps.
+Space: one piece, O(n).
+---next
+"xabcbax" contains "abcba", which contains "bcb". You check the inside again and again. Can you use that?
+=== Better: remember the inside | O(n²) | O(n²)
+A piece is a palindrome if its ends are equal and its inside is one. Go from short to long pieces and store each result. This is dynamic programming.
+---code
+def longest_palindrome(s):
+    n, best = len(s), ''
+    ok = [[False] * n for _ in range(n)]
+    for size in range(1, n + 1):
+        for i in range(n - size + 1):
+            j = i + size - 1
+            if s[i] == s[j] and (size < 3 or ok[i + 1][j - 1]):
+                ok[i][j] = True
+                if size > len(best):
+                    best = s[i:j + 1]
+    return best
+---count
+Each of the n² / 2 pieces needs one comparison and one lookup: O(n²).
+Space: the table has n × n places, O(n²).
+---next
+Can you do it without the table?
+=== Best: grow from the middle | O(n²) | O(1) extra
+Every palindrome has a middle. Start at each middle and walk outwards while both sides are equal.
+---code
+@sol
+---count
+There are 2n − 1 middles: n letters and n − 1 places between two letters.
+From each one you walk at most n / 2 steps: O(n²).
+Space: only the answer and a few numbers.
+
+#### count_palindromes
+ask: Do equal pieces at different places count twice? | Yes.
+=== Brute force: check every piece | O(n³) | O(n)
+Take every piece, turn it around and compare.
+---code
+def count_palindromes(s):
+    count = 0
+    for i in range(len(s)):
+        for j in range(i + 1, len(s) + 1):
+            piece = s[i:j]
+            if piece == piece[::-1]:
+                count += 1
+    return count
+---count
+About n² / 2 pieces with up to n steps each: O(n³).
+Space: one piece, O(n).
+---next
+If "aba" is a palindrome, what do you need to check for "xabax"?
+=== Best: grow from the middle | O(n²) | O(1)
+From each middle, walk outwards. Every step that succeeds is one more palindrome.
+---code
+@sol
+---count
+2n − 1 middles, each with at most n / 2 steps: O(n²).
+In "aaaa..." there really are about n² / 2 palindromes, so you count each one in one step.
+Space: O(1).
+
+#### longest_unique
+ask: Which characters are possible? | Any, also spaces.
+ask: The length or the text? | Only the length.
+=== Brute force: try every start | O(n²) | O(n)
+From each start, go right and collect characters in a set until one repeats.
+---code
+def longest_unique(s):
+    best = 0
+    for i in range(len(s)):
+        seen = set()
+        for j in range(i, len(s)):
+            if s[j] in seen:
+                break
+            seen.add(s[j])
+        best = max(best, len(seen))
+    return best
+---count
+n starts with up to n steps each: O(n²), if all characters are different.
+Space: the set, O(n) at most.
+---next
+When a character repeats, do you have to throw away the whole set?
+=== Better: window with a set | O(n) | O(k)
+Keep a window without repeats. When the new character is already inside, take characters out on the left until it is gone. k is the number of different characters.
+---code
+def longest_unique(s):
+    inside = set()
+    left = best = 0
+    for right, c in enumerate(s):
+        while c in inside:
+            inside.remove(s[left])
+            left += 1
+        inside.add(c)
+        best = max(best, right - left + 1)
+    return best
+---count
+Every character enters once and leaves at most once: 2n steps, O(n).
+Space: at most k characters in the set.
+---next
+Can `left` jump directly to the right place?
+=== Best: remember the last position | O(n) | O(k)
+A dict holds the last position of each character. If the old one is inside the window, `left` jumps right behind it.
+---code
+@sol
+---count
+One pass with one lookup and one store for each character: O(n).
+Space: one entry for each different character, O(k).
+
+#### char_replacement
+ask: Which letters? | Only capital letters, A to Z.
+ask: Must I use all k changes? | No, at most k.
+=== Brute force: try every start | O(n²) | O(1)
+From each start, go right and count the letters. The piece is allowed if its length minus the most frequent count is at most `k`.
+---code
+def char_replacement(s, k):
+    best = 0
+    for i in range(len(s)):
+        count, most = {}, 0
+        for j in range(i, len(s)):
+            count[s[j]] = count.get(s[j], 0) + 1
+            most = max(most, count[s[j]])
+            if j - i + 1 - most <= k:
+                best = max(best, j - i + 1)
+    return best
+---count
+n starts with up to n steps each: O(n²).
+Space: at most 26 counts, O(1).
+---next
+If a piece needs too many changes, does a longer piece from the same start help?
+=== Better: window with all counts | O(26 · n) | O(1)
+Grow on the right. While the window needs more than `k` changes, shrink it on the left. Look at all 26 counts to find the most frequent letter.
+---code
+def char_replacement(s, k):
+    count = {}
+    left = best = 0
+    for right, c in enumerate(s):
+        count[c] = count.get(c, 0) + 1
+        while right - left + 1 - max(count.values()) > k:
+            count[s[left]] -= 1
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+---count
+Each letter enters and leaves once. Each time, `max` reads up to 26 counts: O(26 · n), which is O(n).
+Space: 26 counts, O(1).
+---next
+Do you need the exact maximum each time?
+=== Best: keep the best count | O(n) | O(1)
+A longer answer needs a higher count than ever before. So `most` only has to grow. When the window does not fit, move it by one place without making it smaller.
+---code
+@sol
+---count
+Each letter causes a fixed number of steps: O(n).
+Space: 26 counts, O(1).
+
+#### permutation_in_string
+ask: Only small letters? | Yes.
+ask: Can the word be longer than the text? | Yes. Then the answer is no.
+=== Brute force: sort every piece | O(n · k log k) | O(k)
+All candidates have the length k of the word. Sort each of them and compare it with the sorted word.
+---code
+def contains_permutation(word, text):
+    k, goal = len(word), sorted(word)
+    for i in range(len(text) - k + 1):
+        if sorted(text[i:i + k]) == goal:
+            return True
+    return False
+---count
+There are about n pieces, and sorting one costs k log k: O(n · k log k).
+Space: one sorted piece, O(k).
+---next
+Two neighbouring pieces differ in only two letters. Can you use that?
+=== Better: compare letter counts | O(26 · n) | O(1)
+Keep the letter counts of the window. One letter enters, one leaves. Then compare the counts with those of the word.
+---code
+from collections import Counter
+
+def contains_permutation(word, text):
+    k, goal = len(word), Counter(word)
+    window = Counter()
+    for i, c in enumerate(text):
+        window[c] += 1
+        if i >= k:
+            window[text[i - k]] -= 1
+        if window == goal:
+            return True
+    return False
+---count
+n steps, and each comparison looks at up to 26 counts: O(26 · n).
+Space: two sets of counts, O(1).
+---next
+Only two counts change in each step. Do you have to compare all of them?
+=== Best: count what is missing | O(n) | O(1)
+Keep one number: how many letters of the word are still missing in the window. It changes only when a needed letter enters or leaves.
+---code
+@sol
+---count
+Each step changes at most two counts and one number: O(n + k).
+Space: at most 26 counts, O(1).
+
+#### min_window
+ask: Do duplicates in t count? | Yes. For "AA" the window needs two A.
+ask: What if there is no window? | Return an empty text.
+=== Brute force: check every piece | O(n³) | O(n)
+Take every piece of `s` and check whether it has all letters of `t`.
+---code
+from collections import Counter
+
+def min_window(s, t):
+    goal, best = Counter(t), ''
+    for i in range(len(s)):
+        for j in range(i + 1, len(s) + 1):
+            if best and j - i >= len(best):
+                break
+            if not goal - Counter(s[i:j]):       # nothing is missing
+                best = s[i:j]
+    return best
+---count
+About n² / 2 pieces, and counting one costs up to n steps: O(n³).
+Space: one piece and its counts, O(n).
+---next
+For a fixed start, do you have to count from zero for each end?
+=== Better: count while you go right | O(n²) | O(k)
+From each start, go right and take each letter off the list of needed ones. Stop when nothing is missing. k is the number of different letters.
+---code
+def min_window(s, t):
+    best = ''
+    for i in range(len(s)):
+        need, missing = {}, len(t)
+        for c in t:
+            need[c] = need.get(c, 0) + 1
+        for j in range(i, len(s)):
+            if need.get(s[j], 0) > 0:
+                missing -= 1
+                need[s[j]] -= 1
+            if missing == 0:
+                if not best or j - i + 1 < len(best):
+                    best = s[i:j + 1]
+                break
+    return best
+---count
+n starts with up to n steps each: O(n²).
+Space: the needed letters, O(k).
+---next
+When you move the start by one, how much of your work stays valid?
+=== Best: sliding window | O(n + m) | O(k)
+Grow on the right until nothing is missing. Then shrink on the left as long as everything is still inside. m is the length of `t`.
+---code
+@sol
+---count
+`right` and `left` each move at most n times: O(n). Counting `t`: O(m).
+Space: one count for each different letter, O(k).
+
+#### reverse_words
+ask: Can there be extra spaces? | Yes, everywhere.
+=== First version: put each word in front | O(n²) | O(n)
+Go through the words and put each one in front of the result.
+---code
+def reverse_words(s):
+    out = ''
+    for w in s.split():
+        out = w + ' ' + out
+    return out.rstrip()
+---count
+A text cannot be changed, so each `+` copies the whole result again: 1 + 2 + 3 + ... words, O(n²).
+Space: the result, O(n).
+---next
+What does each `+` cost here?
+=== Best: reverse the list, join once | O(n) | O(n)
+Split into words, reverse the list, and join it once at the end.
+---code
+@sol
+---count
+`split`, `reverse` and `join` each read the text once: O(n).
+Space: the list of words, O(n).
+
+#### my_atoi
+ask: Which spaces can come first? | Only normal spaces.
+ask: What if the number is too large? | Cut it at the limit.
+ask: What if there is no digit? | Return 0.
+=== First version: a regular expression | O(n) | O(n)
+A pattern describes the start of the text: spaces, an optional sign, digits.
+---code
+import re
+
+def my_atoi(s):
+    m = re.match(r' *([+-]?[0-9]+)', s)
+    if not m:
+        return 0
+    return max(-2 ** 31, min(int(m[1]), 2 ** 31 - 1))
+---count
+The pattern reads each character once: O(n).
+Space: the matched text, O(n).
+---next
+Good for daily work. Please write it without `re` and without `int` on the whole number.
+=== Best: one index that moves forward | O(n) | O(1)
+Handle the rules one after the other: spaces, sign, digits. The index never goes back.
+---code
+@sol
+---count
+`i` only moves forward, so each character is read once: O(n).
+Space: three numbers, O(1).
+
+#### compress
+ask: In place? | Yes. Return the new length.
+ask: How are counts from 10 on written? | One digit in each place.
+=== First version: build a new list | O(n) | O(n)
+Go through the runs and collect the result in a second list. Then copy it back.
+---code
+def compress(chars):
+    out, i = [], 0
+    while i < len(chars):
+        j = i
+        while j < len(chars) and chars[j] == chars[i]:
+            j += 1
+        out.append(chars[i])
+        if j - i > 1:
+            out += str(j - i)
+        i = j
+    chars[:len(out)] = out
+    return len(out)
+---count
+Each character is read once: O(n).
+Space: the second list, O(n).
+---next
+The result is never longer than the input. Do you need the second list?
+=== Best: read and write in the same list | O(n) | O(1)
+`read` goes to the end of each run. `write` puts the letter and the count into the front of the list.
+---code
+@sol
+---count
+`read` visits each character once, and `write` never writes more than that: O(n).
+Space: a few numbers. The count as text has only a few digits. O(1).
+
+#### encode_decode
+ask: Which characters can appear? | Any.
+ask: Can a text be empty? | Yes, and the list too.
+=== First version: mark special characters | O(n) | O(n)
+End each text with `/:`. If a `/` appears inside a text, write it twice, so that the reader can tell the two apart.
+---code
+def encode(words):
+    return ''.join(w.replace('/', '//') + '/:' for w in words)
+
+def decode(text):
+    words, word, i = [], [], 0
+    while i < len(text):
+        if text[i] == '/' and text[i + 1] == ':':
+            words.append(''.join(word))
+            word = []
+            i += 2
+        elif text[i] == '/':
+            word.append('/')
+            i += 2
+        else:
+            word.append(text[i])
+            i += 1
+    return words
+---count
+Both directions read each character once: O(n), where n is the length of all texts together.
+Space: the result, O(n).
+It is correct, but the reader has to look at every character.
+---next
+What if the reader knew the length before it starts to read?
+=== Best: write the length first | O(n) | O(n)
+Write the length, a `#`, then the text. The reader takes exactly that many characters and never looks inside.
+---code
+@sol
+---count
+Each text is copied once in each direction: O(n).
+Space: the result, O(n).
+
+#### roman_to_int
+ask: Is the number always valid? | Yes.
+=== First version: replace the pairs | O(n) | O(n)
+Replace the six pairs such as IV by plain letters. Then add everything.
+---code
+def roman_to_int(s):
+    for pair, plain in (('IV', 'IIII'), ('IX', 'VIIII'), ('XL', 'XXXX'), ('XC', 'LXXXX'), ('CD', 'CCCC'), ('CM', 'DCCCC')):
+        s = s.replace(pair, plain)
+    value = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}
+    return sum(value[c] for c in s)
+---count
+Six times replacing and one sum: 7n steps, O(n).
+Space: each `replace` builds a new text, O(n).
+---next
+What do the six pairs have in common?
+=== Best: look at the next letter | O(n) | O(1)
+Subtract a letter if the next one is larger. Otherwise add it.
+---code
+@sol
+---count
+One pass with one comparison for each letter: O(n).
+Space: a fixed table, O(1).
+
+#### find_word
+ask: May I use `in` or `find`? | No, write it yourself.
+ask: What if the word is empty? | Return 0.
+=== Brute force: try every start | O(n · m) | O(m)
+Put the word at every position and compare. n is the length of the text, m of the word.
+---code
+def find_word(text, word):
+    for i in range(len(text) - len(word) + 1):
+        if text[i:i + len(word)] == word:
+            return i
+    return -1
+---count
+n starts with up to m comparisons each: O(n · m). The bad case is "aaaa...ab".
+In normal text most starts fail at the first letter, so it is fast in practice.
+Space: one slice, O(m).
+---next
+Can you compare a whole piece in one step?
+=== Better: rolling hash | O(n + m) average | O(1)
+Turn each piece into one number. When the window moves, update the number in O(1). Compare the letters only when the numbers are equal.
+---code
+def find_word(text, word):
+    n, m = len(text), len(word)
+    if m == 0:
+        return 0
+    if m > n:
+        return -1
+    base, mod = 256, 1_000_000_007
+    high = pow(base, m - 1, mod)                 # weight of the letter that leaves
+    goal = now = 0
+    for i in range(m):
+        goal = (goal * base + ord(word[i])) % mod
+        now = (now * base + ord(text[i])) % mod
+    for i in range(n - m + 1):
+        if now == goal and text[i:i + m] == word:
+            return i
+        if i + m < n:
+            now = ((now - ord(text[i]) * high) * base + ord(text[i + m])) % mod
+    return -1
+---count
+The first number costs m steps, each move O(1): O(n + m).
+Different pieces can have the same number by chance. Then you compare for nothing, so this is an average.
+Space: O(1).
+---next
+Can you guarantee O(n + m), without luck?
+=== Best: never read the text twice | O(n + m) | O(m)
+After a mismatch you already know the last letters. Prepare for each beginning of the word how much of it can stay. This is the KMP algorithm.
+---code
+@sol
+---count
+In the text, `i` only moves forward. `k` grows by at most 1 in each step, so it can also fall at most n times: O(n).
+Preparing the table works the same way: O(m).
+Space: the table, O(m).
+
+#### common_prefix
+ask: Can the list be empty? | Yes. Return an empty text.
+=== First version: make it shorter | O(S) | O(L)
+Start with the first word. While the next word does not begin with it, cut off the last letter. S is the number of all letters, L the length of the first word.
+---code
+def common_prefix(words):
+    if not words:
+        return ''
+    prefix = words[0]
+    for w in words:
+        while not w.startswith(prefix):
+            prefix = prefix[:-1]
+    return prefix
+---count
+In most cases each letter is read about once: O(S).
+But each cut copies the prefix. One long word followed by a different one costs O(L²).
+---next
+Can you stop at the first difference, without cutting?
+=== Best: column by column | O(S) | O(1)
+Compare the first letter of all words, then the second. Stop at the first difference.
+---code
+@sol
+---count
+Each letter is read at most once, and you stop early: O(S) in the worst case.
+Space: O(1) besides the answer.
+
+#### repeated_pattern
+ask: Is one single letter a repeated piece? | No, it must appear at least twice.
+=== Brute force: try every length | O(n · d) | O(n)
+The length of the piece must divide n. For each such length, repeat the piece and compare. d is the number of divisors.
+---code
+def repeated_pattern(s):
+    n = len(s)
+    for size in range(1, n // 2 + 1):
+        if n % size == 0 and s[:size] * (n // size) == s:
+            return True
+    return False
+---count
+Only the divisors of n are checked, and each check costs n: O(n · d).
+A number has few divisors, so this is already quite fast.
+Space: the repeated text, O(n).
+---next
+What happens when you write the text twice, one after the other?
+=== Best: search in the doubled text | O(n) | O(n)
+A repeated text looks the same when you move it by one piece. So you find it again **inside** the doubled text, and not only at the start and in the middle.
+---code
+@sol
+---count
+Doubling: 2n letters. The search is O(n) with a good algorithm, such as KMP.
+Space: the doubled text, O(n).
+
+#### bpe_merges
+ask: What if two pairs are equally frequent? | Take the one that appears first.
+ask: Do pairs across words count? | Here the text is one piece.
+=== Brute force: count each pair from zero | O(s · n²) | O(n)
+For each pair, go through all tokens and count it. s is the number of steps.
+---code
+def bpe(text, steps):
+    tokens = list(text)
+    for _ in range(steps):
+        best, most = None, 1
+        for i in range(len(tokens) - 1):
+            pair = tokens[i:i + 2]
+            c = sum(1 for j in range(len(tokens) - 1) if tokens[j:j + 2] == pair)
+            if c > most:
+                best, most = pair, c
+        if best is None:
+            break
+        out, i = [], 0
+        while i < len(tokens):
+            if tokens[i:i + 2] == best:
+                out.append(best[0] + best[1])
+                i += 2
+            else:
+                out.append(tokens[i])
+                i += 1
+        tokens = out
+    return tokens
+---count
+In each step, n pairs are counted with n comparisons each: O(n²).
+With s steps: O(s · n²). For a text with a million characters this never ends.
+---next
+You count the same pair many times. How do you count all pairs at once?
+=== Best: count with a dict | O(s · n) | O(n)
+One pass counts every pair in a dict. A second pass joins the best one.
+---code
+@sol
+---count
+Each step makes two passes over at most n tokens: O(n). With s steps: O(s · n).
+Space: the tokens and the counts, O(n).
+
+#### wordpiece
+ask: What if only the end cannot be split? | The whole word becomes [UNK].
+ask: Is the vocabulary a set? | Yes.
+=== Brute force: try every length | O(n³) | O(n)
+At each position, try the whole rest of the word first. Make it shorter until it is in the vocabulary.
+---code
+def wordpiece(word, vocab):
+    pieces, start = [], 0
+    while start < len(word):
+        end = len(word)
+        while end > start:
+            piece = ('##' if start else '') + word[start:end]
+            if piece in vocab:
+                break
+            end -= 1
+        if end == start:
+            return ['[UNK]']
+        pieces.append(piece)
+        start = end
+    return pieces
+---count
+Up to n starts, up to n ends, and each slice and its hash cost up to n: O(n³).
+For normal words n is small, so real tokenizers do exactly this.
+---next
+How long can a piece be at most?
+=== Best: limit the length | O(n · m²) | O(n)
+No piece is longer than the longest one in the vocabulary, m. So do not try longer ones.
+---code
+@sol
+---count
+Up to n starts and m lengths. Building one piece costs up to m: O(n · m²).
+m is a fixed number, such as 18, so the time grows only with the length of the word.
+Finding m costs one pass over the vocabulary. In real code, do that once.
+Space: the pieces, O(n).
+
+#### stop_stream
+ask: Can the stop text be split over several chunks? | Yes.
+ask: What happens with text after the stop? | It is dropped.
+ask: Must I show text as early as possible? | Yes.
+=== Brute force: read everything again | O(n²) | O(n)
+Keep the whole text so far. After each chunk, search the whole text for the stop, and show what is new and safe.
+---code
+def stream(chunks, stop):
+    text, done, shown = '', 0, []
+    for chunk in chunks:
+        text += chunk
+        at = text.find(stop)
+        end = at if at >= 0 else len(text)
+        if at < 0:
+            for k in range(1, len(stop)):
+                if text.endswith(stop[:k]):
+                    end = len(text) - k
+        if end > done:
+            shown.append(text[done:end])
+            done = end
+        if at >= 0:
+            return shown
+    if done < len(text):
+        shown.append(text[done:])
+    return shown
+---count
+After each chunk, the search reads the whole text again: 1 + 2 + 3 + ... chunks, O(n²).
+Space: the whole text, O(n).
+---next
+Which part of the old text can still belong to a stop?
+=== Best: hold back only the end | O(n · m) | O(m) extra
+Only the last few characters can be the beginning of a stop. Keep just them, and show everything else at once. m is the length of the stop text.
+---code
+@sol
+---count
+For each chunk you search the chunk and a short held part, and test at most m endings.
+Over the whole stream that is O(n · m), and m is small.
+Space: the held part is shorter than the stop text, O(m).

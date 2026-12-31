@@ -1,5 +1,5 @@
 title: All tricks on one page
-lead: Read this on the morning of the interview. Each line links to the page that explains it.
+lead: Read this on the morning of the interview. Each line links to the page that explains it. [Binary search](#bs-tricks) and [Strings](#str-tricks) have their own page.
 ---
 ## Patterns in one line each
 | Pattern | One line | Cost |
@@ -9,15 +9,13 @@ lead: Read this on the morning of the interview. Each line links to the page tha
 | [Sliding window](#sliding-window) | Grow right, shrink left while the rule says so | O(n), O(1) or O(k) |
 | [Prefix sums](#prefix-sums) | Sum = running total minus an earlier one, start with {0: 1} | O(n), O(n) |
 | [Running best](#kadane) | Continue or start again, start with nums[0] | O(n), O(1) |
-| [Binary search](#binary-search) | Drop the half that cannot hold the answer | O(log n), O(1) |
-| [Search the answer](#search-answer) | Smallest value that is enough: find the first yes | O(check × log range) |
 | [Intervals](#intervals) | Join: sort by start. Keep the most: sort by end | O(n log n), O(n) |
 | [Sort first](#sort-first) | Related items become neighbours | O(n log n) |
 | [In place](#in-place) | Read and write pointers, reversals, index as a table | O(n), O(1) |
 | [Matrix](#matrix) | Transpose, four walls, list of directions | O(rows × columns) |
 
 ## Every trick
-@@TRICKS@@
+@@TRICKS Arrays@@
 
 ## Code to write without thinking
 ```python Eight lines that save time

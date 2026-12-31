@@ -1,8 +1,8 @@
-title: Arrays in Python, for AI and ML interviews
-lead: The first topic of the coding site. Learn nine array patterns and binary search, their tricks, and the array code that AI teams ask for, until you can solve a new problem in 35 minutes.
+title: Coding in Python, for AI and ML interviews
+lead: Three topics are ready: arrays, binary search and strings. Learn their patterns, their tricks and the code that AI teams ask for, until you can solve a new problem in 35 minutes.
 ---
-## What this topic gives you
-An array problem looks new every time, but the solutions repeat. This site teaches the few ideas behind them, in simple words, with code that you can watch line by line.
+## What this site gives you
+A coding problem looks new every time, but the solutions repeat. This site teaches the few ideas behind them, in simple words, with code that you can watch line by line.
 
 You do not need to become a competitive programmer. The goal is smaller and clearer:
 
@@ -13,12 +13,12 @@ You do not need to become a competitive programmer. The goal is smaller and clea
 Difficult contest problems, bit puzzles and rare algorithms are left out on purpose.
 
 ## What AI and ML interviews ask
-There are two kinds of coding round, and arrays appear in both.
+There are two kinds of coding round, and all three topics appear in both.
 
 | Round | Example | Where to prepare |
 |---|---|---|
-| **Classic problem** | Find the subarrays that add up to k | The [patterns](#pattern-map) |
-| **Practical or ML coding** | Rank documents by similarity with NumPy | [NumPy](#numpy) and [practical coding](#practical) |
+| **Classic problem** | Find the subarrays that add up to k | [Arrays](#pattern-map), [binary search](#search-map), [strings](#string-map) |
+| **Practical or ML coding** | Rank documents by similarity with NumPy | [NumPy](#numpy), [practical coding](#practical) and [text code](#text-ai) |
 
 Reported examples of the second kind include cosine similarity in NumPy at Amazon and "top k most similar documents" in an applied scientist interview (see the references). For the first kind, public lists of frequent questions keep naming the same problems: Two Sum, Subarray Sum Equals K, Product of Array Except Self, Maximum Subarray and Merge Intervals. All of them are here.
 
@@ -33,18 +33,22 @@ The third step matters most. Reading a solution feels like knowing it, but the i
 
 **A dry run** means that you play the computer: you follow the code with a small input and write down every variable after each step. The dry runs on this site come from the real code, recorded while it ran.
 
-## Five-week plan, 4 hours a week
+## Seven-week plan, 4 hours a week
+Follow the sidebar from top to bottom. Each topic uses only what came before it.
+
 | Week | Learn | Solve |
 |---|---|---|
 | **1** | The [method](#how-to-solve), [Big O](#complexity), [lists](#array-basics), [hash map](#hash-lookup) | Two Sum, Contains Duplicate, Longest Consecutive, Top K Frequent |
 | **2** | [Two pointers](#two-pointers), [sliding window](#sliding-window) | Two Sum sorted, Container, Move Zeroes, Merge Sorted, 3Sum, Minimum Size Subarray, Longest Ones, Window Maximum |
 | **3** | [Prefix sums](#prefix-sums), [running best](#kadane), [recursion](#recursion), [sorting](#sorting) | Subarray Sum K, Product Except Self, Maximum Subarray, Best Time to Buy, Write a sort, Kth Largest |
-| **4** | [Binary search](#binary-search) (three lessons), [sort first](#sort-first), [intervals](#intervals) | Binary Search, First and Last, Rotated Search, Koko, Merge Intervals, Insert Interval, Meeting Rooms |
-| **5** | [In-place tricks](#in-place), [matrix](#matrix), [NumPy](#numpy), [practical coding](#practical) | Rotate Array, Rotate Image, Spiral, and the 7 AI and ML problems |
+| **4** | [Sort first](#sort-first), [intervals](#intervals), [in-place tricks](#in-place), [matrix](#matrix) | Merge Intervals, Insert Interval, Meeting Rooms, Rotate Array, Rotate Image, Spiral |
+| **5** | [Binary search](#binary-search), six lessons | Binary Search, First and Last, Rotated Search, Koko, Ship Packages, Weighted Pick, Time Map |
+| **6** | [Strings](#string-basics), nine lessons | Group Anagrams, Longest Palindrome, Longest Without Repeat, Minimum Window, atoi, Encode and Decode |
+| **7** | [NumPy](#numpy), [practical coding](#practical), [text code for AI](#text-ai) | The @@N ml@@ AI and ML problems, and Median of Two Sorted Arrays |
 
 On the first pass, read each pattern up to its worked examples. The parts called "Go deeper" are for the second pass, or for companies that ask harder questions. [All data structures at a glance](#ds-map) is your map of the whole field: read it once now, and again before each new topic.
 
-End every week with 30 minutes of repeating: open the [problem set](#problems), press **Hide patterns**, then **Pick one for me**. After week 5, do the [mock interview](#mock).
+End every week with 30 minutes of repeating: open the [problem set](#problems), press **Hide patterns**, then **Random problem**. After week 7, do the [mock interview](#mock).
 
 @tip When you are stuck
 Set a limit of 15 minutes. Then open one hint, and try for 5 more minutes. If you still cannot do it, read the solution, close it, and write it from memory. Mark it and repeat it tomorrow. Sitting on one problem for two hours teaches very little.
@@ -54,7 +58,7 @@ Set a limit of 15 minutes. Then open one hint, and try for 5 more minutes. If yo
 @steps
 1. **You are new to Python lists or Big O.** Start with [How Python lists work](#array-basics).
 2. **You use Python every day but have not solved such problems.** Start with [the 35-minute method](#how-to-solve), then [hash map lookup](#hash-lookup).
-3. **You have an interview this week.** Read [All tricks on one page](#cheat-sheet), solve the must-do problems, and do the [mock interview](#mock).
+3. **You have an interview this week.** Read the tricks pages for [arrays](#cheat-sheet), [binary search](#bs-tricks) and [strings](#str-tricks), solve must-do problems, and do the [mock interview](#mock).
 @end
 
 ## References

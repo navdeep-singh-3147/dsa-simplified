@@ -7,7 +7,7 @@ lead: Write Python, run the tests, and open hints one at a time. Your code and p
 
 ## How to use it
 @steps
-1. **Start with "Must do".** 28 problems, about 9½ hours for the first round. Then "AI and ML", 7 problems, about 2½ hours.
+1. **Start with "Must do".** @@N must@@ problems, about @@H must@@ hours for the first round. Then "AI and ML", @@N ml@@ problems, about @@H ml@@ hours. Choose a topic next to it, if you want to train only one.
 2. **Talk while you write.** The clock starts with your first key. The time next to it is a target, not a limit.
 3. **Before you press Run,** do a dry run with one small input. In many interviews you cannot run the code.
 4. **After you finish,** open the **Solutions** tab. You get brute force, better and best, with the interviewer's question between them. Say your answer before you open the next one.
