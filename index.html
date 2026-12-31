@@ -447,7 +447,7 @@ pre,pre *,code,textarea.ed,.tc,.tc *,.ts,.ts *,.tt *,.tcall *,.res,.out{font-var
 #nav .pins a{min-height:36px;font-weight:500}#nav .pins svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round;opacity:.75}#nav small{font:12px var(--ui);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .st{flex:none;width:14px;height:14px;color:var(--tA);display:none}.st svg{display:block;width:14px;height:14px;stroke-width:1.7}#nav a.done .st{display:block}
 .grp.tpc{margin:0}.grp.tpc>button{gap:8px;justify-content:flex-start;padding:7px 9px;min-height:36px;border-radius:8px;color:var(--ink);font:14px var(--ui)}.grp.tpc>button:hover{background:var(--paper)}.grp.tpc>button b{flex:1;text-align:left;font-weight:650}.grp.tpc>button svg{color:var(--muted);flex:none;order:3;transition:transform .15s}.grp.tpc>button small{order:2}.grp.tpc.shut .tin{display:none}.tin{padding:0 0 6px 10px}#nav .tin h6{margin:10px 9px 2px;font-size:12px;font-weight:500}#nav .tin h6:first-child{margin-top:4px}
-.grp.nxt{margin-top:4px}.grp.nxt>button b{font-weight:500!important;color:var(--muted)}.nxt .ls p{margin:0;padding:4px 9px;font:13.5px var(--ui);color:var(--muted)}
+.grp.nxt{margin-top:4px}.grp.nxt>button b{color:var(--muted)}.nxt .ls p{margin:0;padding:4px 9px;font:13.5px var(--ui);color:var(--muted)}
 .mk{margin-top:44px}.mk .btn.on{background:var(--tA);border-color:var(--tA)}.mk+.pn{margin-top:16px}
 @media(max-width:1023.98px){#nav a{min-height:40px}}
 
@@ -462,10 +462,12 @@ pre,pre *,code,textarea.ed,.tc,.tc *,.ts,.ts *,.tt *,.tcall *,.res,.out{font-var
 .grp.tpc>button{padding:7px 9px}.grp.tpc>button b{font-size:15px;font-weight:700}.grp.tpc>button:hover{background:var(--gw)}
 .tin{padding:0 0 6px 9px}#nav .tin h6,#nav .tin h6:first-child{margin:12px 0 4px;font:650 14px/1.4 var(--ui);color:var(--g)}#nav .tin h6:first-child{margin-top:6px}
 #nav .tin .ls,#nav .sec>.ls{border-left:2px solid color-mix(in srgb,var(--g) 28%,transparent);padding-left:6px;margin-left:1px}#nav .sec>.ls{margin-left:10px}
-.grp.nxt>button b{font-size:14px;font-weight:550!important}.nxt .tin .ls{border-left-color:var(--rule2)}
+.grp.nxt>button b{font-size:14px}.nxt .tin .ls{border-left-color:var(--rule2)}
 @media(max-width:1023.98px){#nav a{min-height:40px}}
 #nav .tin>div+div{margin-top:12px}
 .grp.tpc+.grp.tpc{margin-top:3px}.grp.tpc>.tin{padding-bottom:3px}
+/* a topic name is bold only while the topic is open */
+.grp.tpc.shut>button b{font-weight:500}
 /* one button style everywhere: quiet outline, one filled button per view */
 .btn{font:550 13.5px/1.2 var(--ui);min-height:34px;padding:7px 14px;border-radius:8px;border:1px solid var(--rule2);background:transparent;color:var(--ink)}.btn:hover{background:var(--paper);border-color:var(--rule2)}.btn.on{background:var(--bA);border-color:var(--bA);color:#fff}.btn.on:hover{background:#2b78c4;border-color:#2b78c4}
 .lnk{border:0;background:none;color:var(--muted);font:500 13px var(--ui);min-height:32px;padding:4px 8px;border-radius:7px;cursor:pointer}.lnk:hover{background:var(--paper);color:var(--ink)}
