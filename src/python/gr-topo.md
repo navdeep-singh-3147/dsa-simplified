@@ -15,7 +15,7 @@ edge socks shoes ->
 edge trousers shoes ->
 @end
 
-## The template
+## The template: topological sort
 ```python Topological sort
 from collections import deque
 

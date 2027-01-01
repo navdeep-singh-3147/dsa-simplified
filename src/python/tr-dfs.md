@@ -4,7 +4,7 @@ lead: Each node asks its left and right child for a result and joins them. Three
 ## The idea
 A boss wants to know how many people work in the company. She does not count everybody. She asks her two managers. Each of them asks their own two people, and so on. Somebody without a team says "only me". The numbers go back up, and each person adds 1.
 
-## The template
+## The template: depth-first search (DFS)
 ```python Results go up
 def f(node):
     if not node:

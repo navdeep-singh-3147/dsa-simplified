@@ -46,7 +46,7 @@ Not "what do I do first?" but "what was the last thing that happened?". The last
 ## What does it cost?
 **Number of different questions × work for one question.** The stairs have n questions with O(1) work: O(n). A table with m rows and n columns and O(1) work is O(m · n).
 
-## Memory or table?
+## Memoization or a table?
 | | Recursion with `@cache` | Table |
 |---|---|---|
 | Writing it | Easy, close to the formula | You must find the order yourself |

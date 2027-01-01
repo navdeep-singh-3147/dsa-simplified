@@ -6,7 +6,7 @@ Throw a stone into water. The waves go out in circles: first everything at dista
 
 A [queue](#st-basics) gives this order by itself: children go to the end, so they wait until the whole current level is done.
 
-## The template
+## The template: breadth-first search (BFS)
 ```python One level in each round
 from collections import deque
 

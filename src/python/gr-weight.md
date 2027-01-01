@@ -6,7 +6,7 @@ Water spreads from a well through pipes of different length. It reaches the near
 
 This is **Dijkstra's algorithm**: breadth-first search with a heap in place of the queue.
 
-## The template
+## The template: Dijkstra
 ```python Dijkstra
 heap, dist = [(0, start)], {}
 while heap:

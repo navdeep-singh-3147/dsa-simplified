@@ -1,7 +1,7 @@
 <header class="ph"><div class="eb">Graphs · Patterns</div><h1>Walk over a grid</h1><p class="lead">A grid is a graph without a list of edges. Each cell has up to four neighbours, and you compute them from its position.</p><div class="meta"><span>Code in Python</span></div></header>
 <h2>The idea</h2>
 <p>You pour paint on one cell. It flows to all neighbours of the same kind, and from there further. This is called <strong>flood fill</strong>. It visits one connected area.</p>
-<h2>The template</h2>
+<h2>The template: flood fill</h2>
 <pre data-lang="python" data-file="Flood fill"><code>def fill(grid, r, c):
     R, C = len(grid), len(grid[0])
     todo = [(r, c)]

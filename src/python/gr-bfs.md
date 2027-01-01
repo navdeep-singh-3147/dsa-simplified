@@ -4,7 +4,7 @@ lead: If every step costs the same, breadth-first search finds the shortest way.
 ## The idea
 You are in a maze and can send friends in all directions. All walk at the same speed. The first friend who reaches the exit found the shortest way. Nobody who comes later can be better.
 
-## The template
+## The template: breadth-first search (BFS)
 ```python Shortest way without costs
 from collections import deque
 

@@ -4,7 +4,7 @@ lead: A grid is a graph without a list of edges. Each cell has up to four neighb
 ## The idea
 You pour paint on one cell. It flows to all neighbours of the same kind, and from there further. This is called **flood fill**. It visits one connected area.
 
-## The template
+## The template: flood fill
 ```python Flood fill
 def fill(grid, r, c):
     R, C = len(grid), len(grid[0])

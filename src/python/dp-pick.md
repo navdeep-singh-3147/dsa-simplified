@@ -60,8 +60,8 @@ print("orders         ", orders([1, 2, 3], 4))
 "Split into two equal groups" is "find a subset with half of the total". "Give each number a plus or a minus to reach T" is "find a subset with the sum (total + T) / 2". Look for the subset behind the story.
 @end
 
-## Go deeper: weights and values
-The classic knapsack: each item has a weight and a value, and the bag has a limit.
+## Go deeper: the classic knapsack
+Each item has a weight and a value, and the bag has a limit.
 
 ```python run Best value for a bag
 def best_value(items, limit):

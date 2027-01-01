@@ -2,7 +2,7 @@
 <h2>The idea</h2>
 <p>Throw a stone into water. The waves go out in circles: first everything at distance 1, then distance 2. This is <strong>breadth-first search</strong> (BFS). In a tree the circles are the levels.</p>
 <p>A <a href="#st-basics">queue</a> gives this order by itself: children go to the end, so they wait until the whole current level is done.</p>
-<h2>The template</h2>
+<h2>The template: breadth-first search (BFS)</h2>
 <pre data-lang="python" data-file="One level in each round"><code>from collections import deque
 
 q = deque([root] if root else [])

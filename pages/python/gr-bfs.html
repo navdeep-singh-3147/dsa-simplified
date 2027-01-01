@@ -1,7 +1,7 @@
 <header class="ph"><div class="eb">Graphs · Patterns</div><h1>Fewest steps</h1><p class="lead">If every step costs the same, breadth-first search finds the shortest way. The first time you reach a node is the best time.</p><div class="meta"><span>Code in Python</span></div></header>
 <h2>The idea</h2>
 <p>You are in a maze and can send friends in all directions. All walk at the same speed. The first friend who reaches the exit found the shortest way. Nobody who comes later can be better.</p>
-<h2>The template</h2>
+<h2>The template: breadth-first search (BFS)</h2>
 <pre data-lang="python" data-file="Shortest way without costs"><code>from collections import deque
 
 def steps(near, start, goal):

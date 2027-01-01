@@ -2,7 +2,7 @@
 <h2>The idea</h2>
 <p>Water spreads from a well through pipes of different length. It reaches the nearest place first, then the next one, and so on. When the water arrives at a place, this is the shortest way to it. No longer way can be faster later.</p>
 <p>This is <strong>Dijkstra's algorithm</strong>: breadth-first search with a heap <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of the queue.</p>
-<h2>The template</h2>
+<h2>The template: Dijkstra</h2>
 <pre data-lang="python" data-file="Dijkstra"><code>heap, dist = [(0, start)], {}
 while heap:
     d, x = heapq.heappop(heap)
