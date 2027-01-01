@@ -1,0 +1,166 @@
+<header class="ph"><div class="eb">Neural networks · Basics</div><h1>PyTorch in one page</h1><p class="lead">If the round is in PyTorch, you need about fifteen functions. Here they are, with the mistakes that interviewers hide.</p><div class="meta"><span>Code in Python</span></div></header>
+<div class="note"><h4>You cannot run PyTorch in this page</h4><p>The editor of this site runs NumPy, not PyTorch. The outputs here were produced with PyTorch when the page was built. To practise, use Google Colab.</p></div>
+<h2>Tensors: NumPy with two extras</h2>
+<p>A tensor is an array that can live on a GPU and that remembers how it was made, so that gradients can be computed.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>NumPy</th>
+<th>PyTorch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x.sum(axis=1, keepdims=True)</code></td>
+<td><code>x.sum(dim=1, keepdim=True)</code></td>
+</tr>
+<tr>
+<td><code>x[:, None]</code></td>
+<td><code>x.unsqueeze(1)</code> or <code>x[:, None]</code></td>
+</tr>
+<tr>
+<td><code>x.transpose(0, 2, 1)</code></td>
+<td><code>x.transpose(1, 2)</code> or <code>x.permute(0, 2, 1)</code></td>
+</tr>
+<tr>
+<td><code>np.concatenate([a, b], axis=0)</code></td>
+<td><code>torch.cat([a, b], dim=0)</code></td>
+</tr>
+<tr>
+<td><code>np.where(m, a, b)</code></td>
+<td><code>torch.where(m, a, b)</code>, or <code>x.masked_fill(m, value)</code></td>
+</tr>
+<tr>
+<td><code>x[np.arange(n), idx]</code></td>
+<td>the same, or <code>x.gather(1, idx[:, None])</code></td>
+</tr>
+<tr>
+<td><code>np.argpartition</code></td>
+<td><code>torch.topk(x, k)</code>: returns values and indexes</td>
+</tr>
+<tr>
+<td><code>x.astype(float)</code></td>
+<td><code>x.float()</code>, <code>x.long()</code> for class numbers</td>
+</tr>
+</tbody>
+</table>
+<h2>The training loop</h2>
+<div class="io"><pre data-lang="python" data-file="Learn this loop by heart"><code>import torch
+from torch import nn
+torch.manual_seed(0)
+
+class Net(nn.Module):
+    def __init__(self, d, h, c):
+        super().__init__()                      # never forget this line
+        self.a = nn.Linear(d, h)
+        self.b = nn.Linear(h, c)
+
+    def forward(self, x):
+        return self.b(torch.relu(self.a(x)))    # raw scores, no softmax
+
+x = torch.rand(400, 2) * 2 - 1
+y = ((x ** 2).sum(1) &lt; 0.5).long()
+net = Net(2, 16, 2)
+opt = torch.optim.Adam(net.parameters(), lr=0.01)
+
+net.train()
+for epoch in range(60):
+    for part in torch.randperm(400).split(50):
+        loss = nn.functional.cross_entropy(net(x[part]), y[part])
+        opt.zero_grad()                         # 1. forget the old gradients
+        loss.backward()                         # 2. compute the new ones
+        opt.step()                              # 3. move the weights
+
+net.eval()
+with torch.no_grad():                           # no gradients needed
+    print("accuracy", round((net(x).argmax(1) == y).float().mean().item(), 3))</code></pre><pre data-lang="out" data-file="Output"><code>accuracy 0.983</code></pre></div>
+<div class="trick" ><h4>Trick: Zero, backward, step</h4><p>Say these three words while you write. Forgetting <code>zero_grad</code> is the most frequent hidden bug: the gradients of all batches are added up.</p></div>
+<h2>Eight bugs that interviewers hide</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Bug</th>
+<th>What you see</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No <code>zero_grad()</code></td>
+<td>The loss swings or explodes</td>
+<td>Call it in every step</td>
+</tr>
+<tr>
+<td>Softmax before <code>cross_entropy</code></td>
+<td>It learns slowly</td>
+<td>Give the raw scores</td>
+</tr>
+<tr>
+<td><code>model.eval()</code> is missing</td>
+<td>The same input gives different answers</td>
+<td><code>eval()</code> for tests, <code>train()</code> for training</td>
+</tr>
+<tr>
+<td>Layers in a Python list</td>
+<td>The optimizer does not see them</td>
+<td><code>nn.ModuleList</code></td>
+</tr>
+<tr>
+<td><code>loss</code> is stored in a list</td>
+<td>The memory grows in each step</td>
+<td>Store <code>loss.item()</code></td>
+</tr>
+<tr>
+<td>(N, 1) against (N,)</td>
+<td>The loss is an average over N × N pairs</td>
+<td><code>.squeeze(1)</code></td>
+</tr>
+<tr>
+<td><code>view</code> after <code>transpose</code></td>
+<td>An error, or wrong numbers with a wrong order</td>
+<td><code>.reshape</code>, and check the order of the axes</td>
+</tr>
+<tr>
+<td><code>torch.tensor(x)</code> of an existing tensor</td>
+<td>The gradient stops there</td>
+<td><code>x</code>, or <code>x.clone()</code></td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="Two of them, live"><code>import torch
+from torch import nn
+
+class Bad(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.layers = [nn.Linear(4, 4) for _ in range(3)]               # a plain list
+
+class Good(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.layers = nn.ModuleList(nn.Linear(4, 4) for _ in range(3))
+
+count = lambda m: sum(p.numel() for p in m.parameters())
+print("weights that the optimizer sees:", count(Bad()), "and", count(Good()))
+
+p, y = torch.zeros(3, 1), torch.tensor([1., 2., 3.])
+print("shape of the difference:", tuple((p - y).shape))                 # (3, 3), and no error</code></pre><pre data-lang="out" data-file="Output"><code>weights that the optimizer sees: 0 and 60
+shape of the difference: (3, 3)</code></pre></div>
+<div class="trick" ><h4>Trick: Count the parameters</h4><p><code>sum(p.numel() for p in model.parameters())</code> is the fastest test that all layers are registered. Compare the number with what you compute by hand.</p></div>
+<h2>Your own gradient check</h2>
+<div class="io"><pre data-lang="python" data-file="Compare your NumPy code with PyTorch"><code>import numpy as np, torch
+
+def layer_norm(x, eps=1e-5):
+    return (x - x.mean(-1, keepdims=True)) / np.sqrt(x.var(-1, keepdims=True) + eps)
+
+x = np.random.default_rng(0).normal(size=(2, 3, 8))
+theirs = torch.nn.functional.layer_norm(torch.tensor(x), (8,)).numpy()
+print("the same:", np.allclose(layer_norm(x), theirs))</code></pre><pre data-lang="out" data-file="Output"><code>the same: True</code></pre></div>
+<p>All layers in this topic and in <a href="#lm-basics">Transformers and LLMs</a> were compared with PyTorch like this.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Class numbers as floats.</strong> <code>cross_entropy</code> wants <code>long</code>.</li>
+<li><strong><code>x.var()</code></strong> divides by N − 1 in PyTorch and by N in NumPy. Use <code>unbiased=False</code>.</li>
+<li><strong>Tensors on different devices.</strong> Move the model <strong>and</strong> the data with <code>.to(device)</code>.</li>
+<li><strong><code>x += 1</code></strong> on a tensor that is needed for the gradient. Write <code>x = x + 1</code>.</li>
+</ul>

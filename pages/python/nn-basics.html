@@ -1,0 +1,123 @@
+<header class="ph"><div class="eb">Neural networks · Basics</div><h1>A network by hand</h1><p class="lead">Two matrix products with a bend in between. If you can write its forward and backward pass, you understand every larger network.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A factory has two halls. In the first hall, each worker mixes the raw materials in their own way. In the second hall, the results are mixed again into the final products. If a product is bad, the complaint goes back: first to the second hall, then to the first. Each worker changes the mixture a little, in proportion to their part in the mistake.</p>
+<p>Going forward is <strong>prediction</strong>. The complaint that goes back is <strong>backpropagation</strong>.</p>
+<h2>Forward</h2>
+<pre data-lang="text" data-file="Shapes of a small network"><code>x        (N, D)      N rows with D numbers
+w1       (D, H)      first layer
+h        (N, H)      h = relu(x @ w1)
+w2       (H, C)      second layer
+scores   (N, C)      scores = h @ w2</code></pre>
+<p><strong>Why the bend?</strong> Without <code>relu</code>, the two products are only one product: <code>x @ w1 @ w2 = x @ (w1 @ w2)</code>. Then ten layers can do no more than one. The bend makes layers useful.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Function</th>
+<th>Formula</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ReLU</td>
+<td><code>max(0, z)</code></td>
+<td>The standard. Very cheap</td>
+</tr>
+<tr>
+<td>GELU</td>
+<td>a soft version of ReLU</td>
+<td>Transformers such as GPT-2</td>
+</tr>
+<tr>
+<td>SiLU</td>
+<td><code>z · sigmoid(z)</code></td>
+<td>Newer language models, in the SwiGLU layer</td>
+</tr>
+<tr>
+<td>Sigmoid, tanh</td>
+<td>S-shaped</td>
+<td>Gates. In deep layers the gradient becomes very small</td>
+</tr>
+</tbody>
+</table>
+<h2>Backward: four rules</h2>
+<p>Call the gradient that arrives <code>g</code>. It has the shape of the output of this step.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Step</th>
+<th>Goes back as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>s = h @ w</code></td>
+<td><code>w</code> gets <code>h.T @ g</code>, <code>h</code> gets <code>g @ w.T</code></td>
+</tr>
+<tr>
+<td><code>h = relu(z)</code></td>
+<td><code>z</code> gets <code>g * (z &gt; 0)</code></td>
+</tr>
+<tr>
+<td><code>s = h + b</code></td>
+<td><code>b</code> gets <code>g.sum(axis=0)</code>, <code>h</code> gets <code>g</code></td>
+</tr>
+<tr>
+<td>softmax and cross-entropy</td>
+<td><code>scores</code> get <code>(p - one_hot) / N</code></td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: The gradient has the shape of its weight</h4><p><code>w2</code> is (H, C). You have <code>h</code> (N, H) and <code>g</code> (N, C). Only <code>h.T @ g</code> gives (H, C). So you can build most formulas from the shapes.</p></div>
+<h2>Worked example</h2>
+<div class="lad" data-id="mlp_gradients"><script type="application/json">{"id": "mlp_gradients", "t": "Backpropagation through Two Layers", "app": [{"n": "Brute force: change each weight a little", "t": "O(P · one forward pass)", "s": "O(P)", "i": "<p>Move one weight up and down a little, and see how the loss changes. <code>P<\/code> is the number of weights.<\/p>", "c": "import numpy as np\n\ndef mlp_gradients(x, y, w1, w2, h=1e-5):\n    def loss(a, b):\n        s = np.maximum(0, x @ a) @ b\n        s = s - s.max(axis=1, keepdims=True)\n        return -(s - np.log(np.exp(s).sum(axis=1, keepdims=True)))[np.arange(len(y)), y].mean()\n    out = []\n    for k, w in enumerate((w1, w2)):\n        g = np.zeros_like(w)\n        for i in np.ndindex(w.shape):\n            up, down = [w1.copy(), w2.copy()], [w1.copy(), w2.copy()]\n            up[k][i] += h\n            down[k][i] -= h\n            g[i] = (loss(*up) - loss(*down)) / (2 * h)\n        out.append(g)\n    return out\n", "k": ["Two forward passes for each of the P weights. With a million weights, that is two million passes for one step.", "Space: the gradients."], "q": "Perfect as a test, impossible for training. How do you get all gradients with one pass?"}, {"n": "Best: go backwards, layer by layer", "t": "O(one forward + one backward pass)", "s": "O(activations)", "i": "<p>Keep the values of the forward pass. Start at the loss and send the gradient back through each step.<\/p>", "c": "import numpy as np\n\ndef mlp_gradients(x, y, w1, w2):\n    z = x @ w1\n    h = np.maximum(0, z)\n    s = h @ w2\n    p = np.exp(s - s.max(axis=1, keepdims=True))\n    p = p / p.sum(axis=1, keepdims=True)\n    g = p.copy()\n    g[np.arange(len(y)), y] -= 1\n    g = g / len(y)\n    g2 = h.T @ g\n    gh = (g @ w2.T) * (z > 0)\n    g1 = x.T @ gh\n    return g1, g2\n", "k": ["The backward pass does about the same work as the forward pass, for all weights together.", "Space: the values of each layer must stay in memory until the backward pass. That is why training needs much more memory than prediction."], "q": ""}], "why": "<p>You do not have to remember the formulas. Each gradient has the <strong>same shape<\/strong> as its weight, and mostly only one product fits. Finish with the check by small changes, and say that you would always do this for hand-written gradients.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Backpropagation through Two Layers<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Backpropagation through Two Layers","file":"mlp_gradients.py","code":"import numpy as np\n\ndef mlp_gradients(x, y, w1, w2):\n    z = x @ w1\n    h = np.maximum(0, z)\n    s = h @ w2\n    p = np.exp(s - s.max(axis=1, keepdims=True))\n    p = p / p.sum(axis=1, keepdims=True)\n    g = p.copy()\n    g[np.arange(len(y)), y] -= 1\n    g = g / len(y)\n    g2 = h.T @ g\n    gh = (g @ w2.T) * (z > 0)\n    g1 = x.T @ gh\n    return g1, g2","runs":[{"steps":[{"l":5,"n":"Forward: [[1.0, -0.5]] goes through ReLU and becomes [[1.0, 0.0]].","v":[["z",{"g":[["1","-0.5"]],"s":"(1, 2)"}],["h",{"g":[["1","0"]],"s":"(1, 2)"}]]},{"l":8,"n":"The probabilities: [[0.73, 0.27]]. The right class is [0].","v":[["z",{"g":[["1","-0.5"]],"s":"(1, 2)"}],["h",{"g":[["1","0"]],"s":"(1, 2)"}],["s",{"g":[["1","0"]],"s":"(1, 2)"}],["p",{"g":[["0.73","0.27"]],"s":"(1, 2)"}]]},{"l":11,"n":"Backward: the gradient of the scores is probability minus target: [[-0.27, 0.27]].","v":[["z",{"g":[["1","-0.5"]],"s":"(1, 2)"}],["h",{"g":[["1","0"]],"s":"(1, 2)"}],["s",{"g":[["1","0"]],"s":"(1, 2)"}],["p",{"g":[["0.73","0.27"]],"s":"(1, 2)"}],["g",{"g":[["-0.27","0.27"]],"s":"(1, 2)"}]]},{"l":12,"n":"The gradient of w2 has the shape (2, 2), like w2.","v":[["z",{"g":[["1","-0.5"]],"s":"(1, 2)"}],["h",{"g":[["1","0"]],"s":"(1, 2)"}],["s",{"g":[["1","0"]],"s":"(1, 2)"}],["p",{"g":[["0.73","0.27"]],"s":"(1, 2)"}],["g",{"g":[["-0.27","0.27"]],"s":"(1, 2)"}],["g2",{"g":[["-0.27","0.27"],["0","0"]],"s":"(2, 2)"}]]},{"l":13,"n":"Send it back to h. Where ReLU gave 0, nothing goes through: [[-0.27, 0.0]].","v":[["z",{"g":[["1","-0.5"]],"s":"(1, 2)"}],["h",{"g":[["1","0"]],"s":"(1, 2)"}],["s",{"g":[["1","0"]],"s":"(1, 2)"}],["p",{"g":[["0.73","0.27"]],"s":"(1, 2)"}],["g",{"g":[["-0.27","0.27"]],"s":"(1, 2)"}],["g2",{"g":[["-0.27","0.27"],["0","0"]],"s":"(2, 2)"}],["gh",{"g":[["-0.27","0"]],"s":"(1, 2)"}]]},{"l":14,"n":"The gradient of w1 has the shape (2, 2), like w1.","v":[["z",{"g":[["1","-0.5"]],"s":"(1, 2)"}],["h",{"g":[["1","0"]],"s":"(1, 2)"}],["s",{"g":[["1","0"]],"s":"(1, 2)"}],["p",{"g":[["0.73","0.27"]],"s":"(1, 2)"}],["g",{"g":[["-0.27","0.27"]],"s":"(1, 2)"}],["g2",{"g":[["-0.27","0.27"],["0","0"]],"s":"(2, 2)"}],["gh",{"g":[["-0.27","0"]],"s":"(1, 2)"}],["g1",{"g":[["-0.27","0"],["-0.54","0"]],"s":"(2, 2)"}]]}],"res":"(array([[-0.26894142,  0.        ],\n       [-0.53788284,  0.        ]]), array([[-0.26894142,  0.26894142],\n       [ 0.        ,  0.        ]]))","tab":null,"call":"mlp_gradients(np.array([[1., 2.]]), np.array([0]), np.array([[1., -1.], [0., 0.25]]), np.array([[1., 0.], [0., 1.]]))","label":"One row"}]}</script></div>
+<div class="say"><h4>Offer the check at once</h4><p>"I compare these gradients with small changes of the weights on a tiny example. That is slow, but it finds every mistake." Then write the brute force version as the test. It is already in the first tab.</p></div>
+<h2>The whole training</h2>
+<div class="io"><pre data-lang="python" data-file="Learn a circle"><code>import numpy as np
+rng = np.random.default_rng(0)
+x = rng.uniform(-1, 1, (400, 2))
+y = ((x ** 2).sum(1) &lt; 0.5).astype(int)                 # inside the circle or not
+w1, b1 = rng.normal(size=(2, 16)), np.zeros(16)
+w2, b2 = rng.normal(size=(16, 2)) * 0.1, np.zeros(2)
+
+for step in range(1, 2001):
+    z = x @ w1 + b1                                     # forward
+    h = np.maximum(0, z)
+    s = h @ w2 + b2
+    p = np.exp(s - s.max(1, keepdims=True))
+    p /= p.sum(1, keepdims=True)
+    if step in (1, 100, 2000):
+        loss = -np.log(p[np.arange(400), y]).mean()
+        print(step, "loss", round(loss, 3), "accuracy", (p.argmax(1) == y).mean())
+    g = p.copy()                                        # backward
+    g[np.arange(400), y] -= 1
+    g /= 400
+    gh = (g @ w2.T) * (z &gt; 0)
+    w2 -= h.T @ g                                       # learning rate 1
+    b2 -= g.sum(0)
+    w1 -= x.T @ gh
+    b1 -= gh.sum(0)</code></pre><pre data-lang="out" data-file="Output"><code>1 loss 0.678 accuracy 0.5225
+100 loss 0.156 accuracy 0.98
+2000 loss 0.021 accuracy 0.9975</code></pre></div>
+<p>The first loss is near log(2) = 0.693, as it should be for two classes and a model that knows nothing.</p>
+<h2>Why not start with zeros?</h2>
+<p>If all weights are equal, all neurons compute the same, get the same gradient, and stay equal for ever. Random numbers make them different. Their size matters too: with too large numbers the values explode from layer to layer, with too small ones they vanish. A common rule for ReLU is a standard deviation of <code>sqrt(2 / number of inputs)</code> (He initialization).</p>
+<div class="io"><pre data-lang="python" data-file="What happens to the values in 20 layers"><code>import numpy as np
+rng = np.random.default_rng(0)
+for name, size in (("too small", 0.05), ("He", (2 / 256) ** 0.5), ("too large", 0.2)):
+    h = rng.normal(size=(100, 256))
+    for _ in range(20):
+        h = np.maximum(0, h @ (rng.normal(size=(256, 256)) * size))
+    print(f"{name:10} {h.std():.2e}")</code></pre><pre data-lang="out" data-file="Output"><code>too small  8.77e-06
+He         7.11e-01
+too large  5.16e+06</code></pre></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Changing <code>w2</code> before you use it</strong> for the gradient of <code>w1</code>. Compute all gradients first, then change all weights.</li>
+<li><strong>Forgetting <code>/ N</code>.</strong></li>
+<li><strong>Starting with zeros.</strong></li>
+<li><strong>A ReLU after the last layer.</strong> Then no score can be negative.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="mlp_gradients">Backpropagation through Two Layers</a> <a class="solve" href="#problems" data-lab="backprop">Backpropagation on a Small Graph</a></p>

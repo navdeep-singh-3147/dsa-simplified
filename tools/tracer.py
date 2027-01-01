@@ -86,9 +86,20 @@ def trietree(root,named):
 def F(v):
     if isinstance(v,float):return 'inf' if v==math.inf else '-inf' if v==-math.inf else f'{v:.2f}'.rstrip('0').rstrip('.')
     return str(v)
+SHAPES=[0]       # 1: dry runs show the shape next to an array
+def J_list(v):return {'g':[[F(c) for c in r] for r in v]} if v and isinstance(v[0],list) else {'a':[F(c) for c in v]}
 def J(v,top=True):
     if hasattr(v,'tolist'):
-        v=v.tolist()
+        sh=getattr(v,'shape',());v=v.tolist()
+        if SHAPES[0] and len(sh)>2:              # several small tables, one next to the other
+            w,q=v,list(sh)
+            while len(q)>3 and q[0]==1:w=w[0];q=q[1:]
+            if len(q)==3 and 0<q[0]<=4 and math.prod(q)<=40:return {'m':[[[F(c) for c in r] for r in g] for g in w],'s':str(sh)}
+        if len(sh)>2 or len(sh) and math.prod(sh)>160:return {'x':f"{math.prod(sh)} numbers",'s':str(sh)}
+        if isinstance(v,list) and SHAPES[0]:
+            SHAPES[0]=0
+            try:return {**J_list(v),'s':str(sh)}
+            finally:SHAPES[0]=1
         if isinstance(v,list):
             if v and isinstance(v[0],list):return {'g':[[c if isinstance(c,str) and len(c)==1 else F(c) for c in r] for r in v]}
             return {'a':[F(c) for c in v]}
@@ -118,7 +129,7 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
             f=f.f_back
         fs.reverse();d['.top']=[v for f in fs[:1] for v in f.f_locals.values() if ist(v) or isn(v)]
         d['.path']=[next((v for v in f.f_locals.values() if ist(v)),None) for f in fs]
-        d['.fn']={k:v for f in(fr,fr.f_back) if f and f.f_code.co_filename=='<t>' for k,v in f.f_locals.items() if getattr(v,'__name__','')=='<lambda>'}
+        d['.fn']={k:v for f in(fr,fr.f_back) if f and f.f_code.co_filename=='<t>' for k,v in f.f_locals.items() if getattr(v,'__name__','')=='<lambda>' or isinstance(v,type)}
         f=fr;out=[]
         while f:
             if f.f_code.co_filename=='<t>' and not mine(f.f_code) and f.f_code.co_name!='<module>':out.append(raw(f))
@@ -151,7 +162,7 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
         if L.lstrip().startswith('for '):        # the loop has no item left: nothing happens, so no step
             nx=next((x for x in ev[i+1:] if x[3]==fid),None);ind=lambda t:len(t)-len(t.lstrip())
             if nx is None or nx[0]=='return' and nx[1]==ln or ind(lines[nx[1]-1])<=ind(L):continue
-        txt,star=notes[ln];env=dict(ns);env.update(b.get('.outer',{}));env.update(after.get('.outer',{}));env.update({k+'_':v for k,v in b.items() if k[0]!='.'});env.update(after)
+        txt,star=notes[ln];env=dict(ns);env.update(b.get('.outer',{}));env.update(after.get('.outer',{}));env.update(after.get('.fn',{}));env.update({k+'_':v for k,v in b.items() if k[0]!='.'});env.update(after)
         m=re.match(r'\s*(?:if|elif|while)\s+(.*?):(?:\s.*)?$',lines[ln-1])
         if ' || ' in txt and m:
             be=dict(ns);be.update(b.get('.outer',{}));be.update(b.get('.fn',{}));be.update(b);ok=bool(eval(m[1],be));txt=txt.split(' || ')[0 if ok else 1]

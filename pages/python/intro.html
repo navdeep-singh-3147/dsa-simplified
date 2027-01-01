@@ -26,8 +26,8 @@
 </tr>
 <tr>
 <td><strong>Practical or ML coding</strong></td>
-<td>Rank documents by similarity with NumPy</td>
-<td><a href="#numpy">NumPy</a>, <a href="#practical">practical coding</a> and <a href="#text-ai">text code</a></td>
+<td>Write multi-head attention, or find the bugs in a training loop</td>
+<td>The section <strong>AI and ML coding</strong> in the sidebar: <a href="#numpy">NumPy</a>, <a href="#ml-basics">classic ML</a>, <a href="#nn-basics">neural networks</a>, <a href="#lm-basics">transformers</a>, <a href="#practical">AI tools</a></td>
 </tr>
 </tbody>
 </table>
@@ -37,7 +37,7 @@
 <figure class="lp"><ol><li><b>Read a pattern</b><span class="tm0">20 to 30 min</span><p>The idea first, then the slow way, then the fast way.</p></li><li><b>Watch the dry run</b><span class="tm0">step by step</span><p>Say what will happen before you press Next. Then change the input.</p></li><li><b>Write it yourself</b><span class="tm0">empty editor</span><p>No looking. Use the hints one at a time.</p></li><li><b>Repeat it later</b><span class="tm0">next day, next week</span><p>If you cannot write it again, you have read it and not learned it.</p></li></ol></figure>
 <p>The third step matters most. Reading a solution feels like knowing it, but the interview tests writing.</p>
 <p><strong>A dry run</strong> means that you play the computer: you follow the code with a small input and write down every variable after each step. The dry runs on this site come from the real code, recorded while it ran.</p>
-<h2>The plan: 16 weeks, 4 to 6 hours a week</h2>
+<h2>The plan: 20 weeks, 4 to 6 hours a week</h2>
 <p>Follow the sidebar from top to bottom. Each topic uses only what came before it. With more hours a day, you can do two weeks in one.</p>
 <table class="stack">
 <thead>
@@ -125,21 +125,43 @@
 </tr>
 <tr>
 <td><strong>16</strong></td>
-<td><a href="#de-basics">Design</a>, <a href="#numpy">NumPy</a>, <a href="#practical">practical coding</a></td>
-<td>LRU Cache, Random Set, Rate Limiter, and the 18 AI and ML problems</td>
+<td><a href="#de-basics">Design</a></td>
+<td>LRU Cache, Random Set, Rate Limiter</td>
+</tr>
+<tr>
+<td><strong>17</strong></td>
+<td><a href="#numpy">NumPy</a>, <a href="#ml-basics">classic ML</a></td>
+<td>Top K Documents, Softmax, K-means, Logistic Regression, AUC, PCA</td>
+</tr>
+<tr>
+<td><strong>18</strong></td>
+<td><a href="#nn-basics">Neural networks</a>, <a href="#nn-torch">PyTorch</a></td>
+<td>Cross-Entropy, Backpropagation, Adam, Convolution, Fix a Training</td>
+</tr>
+<tr>
+<td><strong>19</strong></td>
+<td><a href="#lm-basics">Transformers and LLMs</a></td>
+<td>Attention, Multi-Head, KV Cache, Sampling, Fix a Transformer</td>
+</tr>
+<tr>
+<td><strong>20</strong></td>
+<td><a href="#practical">AI tools</a>, <a href="#mock">mock interview</a></td>
+<td>Chunks, BM25, Retry, Agent Loop, Tool Calls, Cohen's Kappa</td>
 </tr>
 </tbody>
 </table>
+<div class="note"><h4>Is your interview for an LLM or ML role?</h4><p>Do weeks 17 to 20 earlier, for example after week 9, and come back to the other topics later. They need almost nothing from trees, graphs or dynamic programming.</p></div>
 <h3>Only four weeks left?</h3>
 <p>Do only the "Must do" problems, and skip the parts called "Go deeper". Take the topics in this order of value for AI and ML roles:</p>
 <ol>
 <li><button type="button" class="tm" data-n="Hash map" data-x="A dict in Python. It finds a key in about the same short time, however many keys it holds.">Hash map</button>, two pointers, sliding window, and <a href="#numpy">NumPy</a>.</li>
+<li>The twelve tasks under <a href="#ml-basics">"Do these first"</a> of the AI and ML section. They cover most reported ML coding rounds.</li>
 <li>Strings, binary search, stacks.</li>
 <li>Trees, heaps, graphs.</li>
-<li>Dynamic programming (the first two lessons), LRU Cache, and the ML pages.</li>
+<li>Dynamic programming (the first two lessons), LRU Cache, and <a href="#practical">AI tools</a>.</li>
 </ol>
 <h3>Pages for AI and ML roles</h3>
-<p>Each topic has one page with code that AI teams ask for:</p>
+<p>The section <strong>AI and ML coding</strong> holds five topics with 52 problems from the whole site. Before that, most classic topics also have one page with code that AI teams ask for:</p>
 <table class="stack">
 <thead>
 <tr>
@@ -148,10 +170,6 @@
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><a href="#numpy">NumPy</a>, <a href="#practical">practical coding</a></td>
-<td>Cosine search, softmax, chunks, metrics</td>
-</tr>
 <tr>
 <td><a href="#text-ai">Text code</a></td>
 <td>BPE, WordPiece, stop words in a stream</td>

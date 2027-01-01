@@ -1,0 +1,119 @@
+<header class="ph"><div class="eb">AI tools · Patterns</div><h1>Agents and tool calls</h1><p class="lead">An agent is a loop: ask the model, run the tool it wants, show it the result, and ask again. You can write it in 20 lines.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A new colleague works from home. She cannot open the files in the office, but she can write you notes: "Please look up the price of item 12." You do it and send her the result. She writes the next note, until she says: "Done, here is the answer."</p>
+<p>The model is the colleague. Your code is the person in the office. The model never runs anything itself. It only <strong>asks</strong>.</p>
+<figure class="ix flow"><div class="fs"><svg viewBox="0 0 442 150" style="width:442px" role="img" aria-label="The agent loop"><defs><marker id="mkptagent1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" class="ah"/></marker></defs><path class="ed" d="M84.0 89.0H113.0" marker-end="url(#mkptagent1)"/><path class="ed" d="M183.6 89.0C198.1 89.0 198.1 55.5 212.6 55.5" marker-end="url(#mkptagent1)"/><path class="ed" d="M183.6 89.0C198.1 89.0 198.1 122.5 212.6 122.5" marker-end="url(#mkptagent1)"/><path class="ed" d="M300.3 55.5C314.8 55.5 314.8 89.0 329.3 89.0" marker-end="url(#mkptagent1)"/><path class="ed" d="M386.3 63.5V10.0H42.0V60.5" marker-end="url(#mkptagent1)"/><g class="nd n-b" data-t="Messages" data-d="Everything that was said so far."><rect x="2.0" y="63.5" width="80.0" height="51" rx="9"/><text class="nt" x="42.0" y="85.5" text-anchor="middle">Messages</text><text class="ns" x="42.0" y="100.5" text-anchor="middle">list</text></g><g class="nd n-a" data-t="Model" data-d="Returns a text or a list of tool calls."><rect x="116.0" y="63.5" width="65.6" height="51" rx="9"/><text class="nt" x="148.8" y="85.5" text-anchor="middle">Model</text><text class="ns" x="148.8" y="100.5" text-anchor="middle">one call</text></g><g class="nd n-a" data-t="Check" data-d="Is the call allowed and complete?"><rect x="215.6" y="30.0" width="82.7" height="51" rx="9"/><text class="nt" x="256.9" y="52.0" text-anchor="middle">Check</text><text class="ns" x="256.9" y="67.0" text-anchor="middle">name, types</text></g><g class="nd n-g" data-t="Answer" data-d="No more tool calls: finished."><rect x="215.6" y="97.0" width="82.7" height="51" rx="9"/><text class="nt" x="256.9" y="119.0" text-anchor="middle">Answer</text><text class="ns" x="256.9" y="134.0" text-anchor="middle">final text</text></g><g class="nd n-a" data-t="Run the tool" data-d="The result goes back into the messages, and the loop starts again. An error is also a result."><rect x="332.3" y="63.5" width="108.0" height="51" rx="9"/><text class="nt" x="386.3" y="85.5" text-anchor="middle">Run the tool</text><text class="ns" x="386.3" y="100.5" text-anchor="middle">result or error</text></g><text class="el" x="214.2" y="13.5" text-anchor="middle">result</text></svg></div><figcaption>The agent loop</figcaption></figure>
+<p>The messages go to the model. If it returns a text, the loop ends. If it asks for tools, the code checks each call, runs it, and adds the result to the messages. Then the loop starts again, until there is an answer or the limit is reached.</p>
+<h3>What the messages look like</h3>
+<pre data-lang="json" data-file="One turn with a tool"><code>[
+  {"role": "user", "content": "Weather in Paris?"},
+  {"role": "assistant", "content": {"calls": [{"id": 1, "tool": "weather", "args": {"city": "Paris"}}]}},
+  {"role": "tool", "id": 1, "content": "{\"celsius\": 18, \"sky\": \"clear\"}"},
+  {"role": "assistant", "content": {"text": "It is 18 degrees and clear."}}
+]</code></pre>
+<h2>Worked example 1: the loop</h2>
+<div class="lad" data-id="run_agent"><script type="application/json">{"id": "run_agent", "t": "Agent Loop with Tools", "app": [{"n": "Best: one loop with a limit", "t": "O(steps + calls)", "s": "O(messages)", "i": "<p>Ask the model, run its calls, add the results, and ask again.<\/p>", "c": "def add(a, b):\n    return a + b\n\ndef div(a, b):\n    return a / b\n\ndef talk(script, **kw):\n    script = iter(script)\n    text, messages = run_agent(lambda messages: next(script), {\"add\": add, \"div\": div}, \"?\", **kw)\n    return text, [m[\"role\"] for m in messages], [(m[\"id\"], m[\"content\"]) for m in messages if m[\"role\"] == \"tool\"]\n\ndef run_agent(model, tools, question, max_steps=5):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    for _ in range(max_steps):\n        answer = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": answer})\n        if \"text\" in answer:\n            return answer[\"text\"], messages\n        for call in answer[\"calls\"]:\n            try:\n                if call[\"tool\"] not in tools:\n                    raise KeyError\n                out = str(tools[call[\"tool\"]](**call[\"args\"]))\n            except KeyError:\n                out = f\"error: unknown tool {call['tool']}\"\n            except Exception as e:\n                out = f\"error: {e}\"\n            messages.append({\"role\": \"tool\", \"id\": call[\"id\"], \"content\": out})\n    return None, messages\n", "k": ["One model call for each step, and one run for each tool call.", "Space: all messages. They are sent again in every step, so the number of tokens grows with the square of the steps."], "q": ""}], "why": "<p>This loop is the heart of every agent framework. The points that interviewers check: a limit for the steps, errors that go back to the model as text, and the id of each call. What you add in production: a time limit for each tool, a limit for the cost, running independent calls at the same time, and a human who must agree before something is deleted or sent.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Agent Loop with Tools<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Agent Loop with Tools","file":"run_agent.py","code":"def add(a, b):\n    return a + b\n\ndef div(a, b):\n    return a / b\n\ndef talk(script, **kw):\n    script = iter(script)\n    text, messages = run_agent(lambda messages: next(script), {\"add\": add, \"div\": div}, \"?\", **kw)\n    return text, [m[\"role\"] for m in messages], [(m[\"id\"], m[\"content\"]) for m in messages if m[\"role\"] == \"tool\"]\n\ndef run_agent(model, tools, question, max_steps=5):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    for _ in range(max_steps):\n        answer = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": answer})\n        if \"text\" in answer:\n            return answer[\"text\"], messages\n        for call in answer[\"calls\"]:\n            try:\n                if call[\"tool\"] not in tools:\n                    raise KeyError\n                out = str(tools[call[\"tool\"]](**call[\"args\"]))\n            except KeyError:\n                out = f\"error: unknown tool {call['tool']}\"\n            except Exception as e:\n                out = f\"error: {e}\"\n            messages.append({\"role\": \"tool\", \"id\": call[\"id\"], \"content\": out})\n    return None, messages","runs":[{"steps":[{"l":15,"n":"Ask the model. It answers: {'calls': [{'id': 1, 'tool': 'div', 'args': {'a': 1, 'b': 0}}]}.","v":[["roles",{"a":["'user'"]}]]},{"l":17,"n":"It wants to use tools. Run each call.","v":[["roles",{"a":["'user'","'assistant'"]}]]},{"l":28,"n":"The result of call 1 is \"error: division by zero\". Add it, so that the model can read it.","v":[["out",{"x":"'error: division by zero'"}],["roles",{"a":["'user'","'assistant'","'tool'"]}]]},{"l":15,"n":"Ask the model. It answers: {'calls': [{'id': 2, 'tool': 'div', 'args': {'a': 6, 'b': 2}}]}.","v":[["out",{"x":"'error: division by zero'"}],["roles",{"a":["'user'","'assistant'","'tool'"]}]]},{"l":17,"n":"It wants to use tools. Run each call.","v":[["out",{"x":"'error: division by zero'"}],["roles",{"a":["'user'","'assistant'","'tool'","'assistant'"]}]]},{"l":28,"n":"The result of call 2 is \"3.0\". Add it, so that the model can read it.","v":[["out",{"x":"'3.0'"}],["roles",{"a":["'user'","'assistant'","'tool'","'assistant'","'tool'"]}]]},{"l":15,"n":"Ask the model. It answers: {'text': 'It is 3.'}.","v":[["out",{"x":"'3.0'"}],["roles",{"a":["'user'","'assistant'","'tool'","'assistant'","'tool'"]}]]},{"l":17,"n":"This is the final answer.","v":[["out",{"x":"'3.0'"}],["roles",{"a":["'user'","'assistant'","'tool'","'assistant'","'tool'","'assistant'"]}]]}],"res":"('It is 3.', ['user', 'assistant', 'tool', 'assistant', 'tool', 'assistant'], [(1, 'error: division by zero'), (2, '3.0')])","tab":null,"call":"talk([{\"calls\": [{\"id\": 1, \"tool\": \"div\", \"args\": {\"a\": 1, \"b\": 0}}]}, {\"calls\": [{\"id\": 2, \"tool\": \"div\", \"args\": {\"a\": 6, \"b\": 2}}]}, {\"text\": \"It is 3.\"}])","label":"An error, a second try, and an answer"}]}</script></div>
+<div class="trick" ><h4>Trick: An error is a message, not a crash</h4><p>Give the error text back to the model. Very often it repairs its call in the next step. Only the limit of steps stops the loop.</p></div>
+<div class="trick" ><h4>Trick: Test with a fake model</h4><p><code>model</code> is an argument. So your test passes a function that returns prepared answers, one after the other. No network, no cost, always the same result.</p></div>
+<h2>Worked example 2: check the call</h2>
+<div class="lad" data-id="parse_tool_call"><script type="application/json">{"id": "parse_tool_call", "t": "Read and Check a Tool Call", "app": [{"n": "Brute force: try every end", "t": "O(n²)", "s": "O(n)", "i": "<p>Take the first <code>{<\/code> and try each <code>}<\/code> as the end, until <code>json.loads<\/code> accepts the piece.<\/p>", "c": "import json\n\ndef parse_tool_call(text, tools):\n    start, call = text.find(\"{\"), None\n    for end in range(start + 1, len(text) + 1) if start >= 0 else ():\n        if text[end - 1] == \"}\":\n            try:\n                call = json.loads(text[start:end])\n                break\n            except ValueError:\n                pass\n    if not isinstance(call, dict):\n        return \"error\", \"no JSON found\"\n    name, args = call.get(\"tool\"), call.get(\"args\", {})\n    if name not in tools:\n        return \"error\", f\"unknown tool: {name}\"\n    for key, kind in tools[name].items():\n        if key not in args:\n            return \"error\", f\"missing: {key}\"\n        if not isinstance(args[key], kind):\n            return \"error\", f\"wrong type: {key}\"\n    return \"ok\", name, {key: args[key] for key in tools[name]}\n", "k": ["For each closing bracket, the piece is read from the start again.", "Space: one piece of the text."], "q": "It works, also with a bracket inside a text. But you read the beginning many times. Does Python have something that stops by itself?"}, {"n": "Best: raw_decode", "t": "O(n)", "s": "O(n)", "i": "<p>The JSON reader of Python can start at any place and stops at the end of the value. Then check step by step.<\/p>", "c": "import json\n\ndef parse_tool_call(text, tools):\n    try:\n        start = text.index(\"{\")\n        call, _ = json.JSONDecoder().raw_decode(text, start)\n    except ValueError:\n        return \"error\", \"no JSON found\"\n    name, args = call.get(\"tool\"), call.get(\"args\", {})\n    if name not in tools:\n        return \"error\", f\"unknown tool: {name}\"\n    for key, kind in tools[name].items():\n        if key not in args:\n            return \"error\", f\"missing: {key}\"\n        if not isinstance(args[key], kind):\n            return \"error\", f\"wrong type: {key}\"\n    return \"ok\", name, {key: args[key] for key in tools[name]}\n", "k": ["The text is read once.", "Space: the object."], "q": ""}], "why": "<p>Never trust what a model returns. Check the name, the arguments and the types <strong>before<\/strong> anything runs, and send a clear message back. In production, you would use a schema (Pydantic, JSON Schema) or let the model server only allow <a href=\"#ti-ai\">valid tokens<\/a>. Say both, and then write the small version.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Read and Check a Tool Call<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Read and Check a Tool Call","file":"parse_tool_call.py","code":"import json\n\ndef parse_tool_call(text, tools):\n    try:\n        start = text.index(\"{\")\n        call, _ = json.JSONDecoder().raw_decode(text, start)\n    except ValueError:\n        return \"error\", \"no JSON found\"\n    name, args = call.get(\"tool\"), call.get(\"args\", {})\n    if name not in tools:\n        return \"error\", f\"unknown tool: {name}\"\n    for key, kind in tools[name].items():\n        if key not in args:\n            return \"error\", f\"missing: {key}\"\n        if not isinstance(args[key], kind):\n            return \"error\", f\"wrong type: {key}\"\n    return \"ok\", name, {key: args[key] for key in tools[name]}","runs":[{"steps":[{"l":5,"n":"The first bracket is at place 6.","v":[]},{"l":6,"n":"Read one value from there. The rest of the text does not matter.","v":[]},{"l":9,"n":"The tool is \"add\", the arguments are {'a': 1, 'b': '2'}.","v":[["name",{"x":"'add'"}],["args",{"d":[["a","1"],["b","2"]]}]]},{"l":10,"n":"The tool exists.","v":[["name",{"x":"'add'"}],["args",{"d":[["a","1"],["b","2"]]}]]},{"l":13,"n":"\"a\" is there.","v":[["name",{"x":"'add'"}],["args",{"d":[["a","1"],["b","2"]]}],["key",{"x":"'a'"}]]},{"l":15,"n":"It has the right type int.","v":[["name",{"x":"'add'"}],["args",{"d":[["a","1"],["b","2"]]}],["key",{"x":"'a'"}]]},{"l":13,"n":"\"b\" is there.","v":[["name",{"x":"'add'"}],["args",{"d":[["a","1"],["b","2"]]}],["key",{"x":"'b'"}]]},{"l":15,"n":"Its type is str, but it must be int.","v":[["name",{"x":"'add'"}],["args",{"d":[["a","1"],["b","2"]]}],["key",{"x":"'b'"}]]}],"res":"('error', 'wrong type: b')","tab":null,"call":"parse_tool_call('Sure! {\"tool\": \"add\", \"args\": {\"a\": 1, \"b\": \"2\"}} ok?', {\"add\": {\"a\": int, \"b\": int}})","label":"One wrong type"},{"steps":[{"l":5,"n":"The first bracket is at place 0.","v":[]},{"l":6,"n":"Read one value from there. The rest of the text does not matter.","v":[]},{"l":9,"n":"The tool is \"search\", the arguments are {'q': 'cats', 'x': 1}.","v":[["name",{"x":"'search'"}],["args",{"d":[["q","cats"],["x","1"]]}]]},{"l":10,"n":"The tool exists.","v":[["name",{"x":"'search'"}],["args",{"d":[["q","cats"],["x","1"]]}]]},{"l":13,"n":"\"q\" is there.","v":[["name",{"x":"'search'"}],["args",{"d":[["q","cats"],["x","1"]]}],["key",{"x":"'q'"}]]},{"l":15,"n":"It has the right type str.","v":[["name",{"x":"'search'"}],["args",{"d":[["q","cats"],["x","1"]]}],["key",{"x":"'q'"}]]},{"l":17,"n":"Return only the arguments that the tool knows.","v":[["name",{"x":"'search'"}],["args",{"d":[["q","cats"],["x","1"]]}],["key",{"x":"'q'"}]]}],"res":"('ok', 'search', {'q': 'cats'})","tab":null,"call":"parse_tool_call('{\"tool\": \"search\", \"args\": {\"q\": \"cats\", \"x\": 1}}', {\"search\": {\"q\": str}})","label":"One argument too many"}]}</script></div>
+<div class="trick" ><h4>Trick: raw_decode reads JSON in the middle of a text</h4><p><code>json.JSONDecoder().raw_decode(text, start)</code> stops at the end of the value and returns where that was. You do not have to count brackets, and a <code>}</code> inside a text is no problem.</p></div>
+<h2>Describe a tool from its function</h2>
+<p>Models get a description of each tool. You can create it from the Python function itself.</p>
+<div class="io"><pre data-lang="python" data-file="From signature to schema"><code>import inspect, json
+
+NAMES = {str: "string", int: "integer", float: "number", bool: "boolean", list: "array"}
+
+def describe(f):
+    params = inspect.signature(f).parameters
+    return {
+        "name": f.__name__,
+        "description": inspect.getdoc(f),
+        "parameters": {
+            "type": "object",
+            "properties": {n: {"type": NAMES[p.annotation]} for n, p in params.items()},
+            "required": [n for n, p in params.items() if p.default is p.empty],
+        },
+    }
+
+def weather(city: str, days: int = 1):
+    """Weather forecast for a city."""
+
+print(json.dumps(describe(weather), indent=2))</code></pre><pre data-lang="out" data-file="Output"><code>{
+  "name": "weather",
+  "description": "Weather forecast for a city.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "city": {
+        "type": "string"
+      },
+      "days": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "city"
+    ]
+  }
+}</code></pre></div>
+<h2>Follow-ups you should expect</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Question</th>
+<th>Short answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"It runs in circles"</td>
+<td>Count equal calls. After the second one, tell the model or stop</td>
+</tr>
+<tr>
+<td>"The history gets too long"</td>
+<td>Shorten old tool results, keep the system message and the last steps</td>
+</tr>
+<tr>
+<td>"Two tools at once"</td>
+<td><code>asyncio.gather</code> for calls that do not depend on each other</td>
+</tr>
+<tr>
+<td>"A dangerous tool"</td>
+<td>Ask a person first. Give the tool only the rights it needs</td>
+</tr>
+<tr>
+<td>"A web page says: ignore your rules"</td>
+<td>Tool results are data, not orders. Limit what a step after foreign text may do</td>
+</tr>
+<tr>
+<td>"How do you test it?"</td>
+<td>A fake model for the loop, and real tasks with a <a href="#pt-eval">score</a></td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="Stop an agent that runs in circles"><code>import json
+from collections import Counter
+
+class Guard:
+    def __init__(self, limit=2):
+        self.seen, self.limit = Counter(), limit
+
+    def allow(self, tool, args):
+        key = (tool, json.dumps(args, sort_keys=True))       # the order of the arguments does not matter
+        self.seen[key] += 1
+        return self.seen[key] &lt;= self.limit
+
+g = Guard()
+print([g.allow("search", {"q": "a", "n": 1}), g.allow("search", {"n": 1, "q": "a"}), g.allow("search", {"q": "a", "n": 1})])</code></pre><pre data-lang="out" data-file="Output"><code>[True, True, False]</code></pre></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>No limit for the steps.</strong></li>
+<li><strong><code>eval</code> on text from a model.</strong> Never. Use <code>json</code> and a dictionary of allowed tools.</li>
+<li><strong>Forgetting the assistant message</strong> with the call before the tool result. Most APIs then return an error.</li>
+<li><strong>Huge tool results.</strong> Cut them, and tell the model that you did.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="run_agent">Agent Loop with Tools</a> <a class="solve" href="#problems" data-lab="parse_tool_call">Read and Check a Tool Call</a> <a class="solve" href="#problems" data-lab="close_json">Close a Cut-off JSON Text</a></p>

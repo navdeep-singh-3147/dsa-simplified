@@ -1,0 +1,89 @@
+<header class="ph"><div class="eb">Classic ML from scratch · Revise</div><h1>All classic ML tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Models in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Model</th>
+<th>The core line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#ml-regress">Linear regression</a></td>
+<td><code>w -= lr * 2 / n * x.T @ (x @ w + b - y)</code></td>
+</tr>
+<tr>
+<td><a href="#ml-regress">Logistic regression</a></td>
+<td><code>w -= lr * x.T @ (sigmoid(x @ w + b) - y) / n</code></td>
+</tr>
+<tr>
+<td><a href="#ml-cluster">K-means</a></td>
+<td><code>labels = dist.argmin(1)</code>, then the mean of each group</td>
+</tr>
+<tr>
+<td><a href="#ml-cluster">Nearest neighbours</a></td>
+<td><code>np.argpartition(dist, k - 1, axis=1)[:, :k]</code></td>
+</tr>
+<tr>
+<td><a href="#ml-bayes">Naive Bayes</a></td>
+<td><code>log(share) + sum of log((count + 1) / (total + words))</code></td>
+</tr>
+<tr>
+<td><a href="#ml-bayes">PCA</a></td>
+<td><code>u, s, vt = svd(x - mean)</code>, then <code>vt[:k]</code></td>
+</tr>
+<tr>
+<td><a href="#ml-metrics">F1</a></td>
+<td><code>2 * right / (real + predicted)</code></td>
+</tr>
+<tr>
+<td><a href="#ml-metrics">AUC</a></td>
+<td>Sort, count the zeros below each one</td>
+</tr>
+<tr>
+<td><a href="#ml-data">Scaling</a></td>
+<td>Mean and deviation from the training rows only</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How ML coding rounds work</h3>
+<ul>
+<li><strong>Build the answer, then find it again.</strong> Choose <code>w = 2</code> and <code>b = 1</code>, make <code>y = 2x + 1</code>, and check that your training finds 2 and 1. This is the best test for every model that learns, and it takes one line. <a href="#ml-basics">Open</a></li>
+</ul>
+<h3>Which model do I write?</h3>
+<ul>
+<li><strong>Name the simple model first.</strong> "I would start with logistic regression. It trains in seconds and gives me a number to beat." Interviewers like this more than starting with the most complex model. <a href="#ml-map">Open</a></li>
+</ul>
+<h3>Linear and logistic regression</h3>
+<ul>
+<li><strong>The gradient has the shape of the weights.</strong> <code>w</code> is (D,), so its gradient must be (D,). From <code>x</code> (N, D) and <code>error</code> (N,) there is only one way: <code>x.T @ error</code>. Shapes give you the formula back when you have forgotten it. <a href="#ml-regress">Open</a></li>
+<li><strong>Limit z before exp.</strong> <code>exp(-z)</code> overflows if z is below about −700. <code>np.clip(z, -500, 500)</code> prevents the warning. In PyTorch, use <code>BCEWithLogitsLoss</code>, which takes the raw number z and does this inside. <a href="#ml-regress">Open</a></li>
+</ul>
+<h3>Neighbours and clusters</h3>
+<ul>
+<li><strong>Two steps, two names.</strong> Call them <strong>assign</strong> and <strong>update</strong>, and say these words. Assign is <code>argmin</code> over a distance matrix, update is the <a href="#np-loops">mean of each group</a>. Both parts are short NumPy problems that you know already. <a href="#ml-cluster">Open</a></li>
+<li><strong>The root is not needed.</strong> If you only compare distances, leave out the square root. The order stays the same. <a href="#ml-cluster">Open</a></li>
+</ul>
+<h3>Naive Bayes and PCA</h3>
+<ul>
+<li><strong>Add 1 to every count.</strong> A word that never appeared in a class would have the probability 0, and log(0) is minus infinity. With <code>+ 1</code> it only becomes unlikely. Then add the number of different words below the line, so that the probabilities still add up to 1. <a href="#ml-bayes">Open</a></li>
+<li><strong>Centre first, and expect a free sign.</strong> Forgetting to subtract the mean is the classic mistake: the first direction then only points to the middle of the data. And if your result has the opposite sign of <code>sklearn</code>, both are right. <a href="#ml-bayes">Open</a></li>
+</ul>
+<h3>Metrics by hand</h3>
+<ul>
+<li><strong>One denominator each.</strong> Precision divides by what the <strong>model</strong> said. Recall divides by what is <strong>true</strong>. If you can say this sentence, you never mix them up. <a href="#ml-metrics">Open</a></li>
+<li><strong>AUC is a question about pairs.</strong> "How often does a random positive get a higher score than a random negative?" This gives you the <button type="button" class="tm" data-n="Brute force" data-x="The simplest solution that tries everything. It is correct but usually slow.">brute force</button> in two lines, and sorting makes it fast. <a href="#ml-metrics">Open</a></li>
+</ul>
+<h3>Prepare and split data</h3>
+<ul>
+<li><strong>Fit on train, apply to both.</strong> Say this sentence whenever you touch the data. <code>fit_transform</code> on the training rows, only <code>transform</code> on the test rows. <a href="#ml-data">Open</a></li>
+<li><strong>Test random code with many runs.</strong> You cannot check one random result. Run it 20,000 times and compare the shares with what you expect. Do this in the interview. It takes three lines. <a href="#ml-data">Open</a></li>
+</ul>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Did you test with an answer that you built yourself?</li>
+<li>Does the loss fall?</li>
+<li>Empty groups, constant columns, probabilities of 0?</li>
+<li>Did you name the cost of training and of one prediction?</li>
+</ol>

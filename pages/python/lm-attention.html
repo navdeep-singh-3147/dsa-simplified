@@ -1,0 +1,73 @@
+<header class="ph"><div class="eb">Transformers and LLMs · Patterns</div><h1>Attention</h1><p class="lead">Every token asks a question, and every earlier token answers as loudly as it fits. Seven lines of code, and the most asked task for LLM roles.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You are at a party and look for somebody who knows about Japan.</p>
+<ul>
+<li>Your <strong>query</strong> (q) is what you are looking for: "Japan".</li>
+<li>Everybody wears a badge, the <strong>key</strong> (k): "travel", "cooking", "football".</li>
+<li>What a person tells you is the <strong>value</strong> (v).</li>
+</ul>
+<p>You listen to everybody at the same time, but louder to those whose badge fits your question. What you take home is a <strong>weighted average</strong> of all stories.</p>
+<h2>The formula in four steps</h2>
+<ol class="walk">
+<li><strong>Scores:</strong> <code>q @ k.T</code>. How well does each question fit each badge?</li>
+<li><strong>Scale:</strong> divide by <code>sqrt(D)</code>.</li>
+<li><strong>Mask, then softmax:</strong> hide the future, and turn each row into weights that add up to 1.</li>
+<li><strong>Average:</strong> <code>weights @ v</code>.</li>
+</ol>
+<pre data-lang="text" data-file="The score table for &quot;the cat sat&quot;, after the mask"><code>          the   cat   sat
+the        ok    -     -          the first token sees only itself
+cat        ok    ok    -
+sat        ok    ok    ok         the last one sees everything</code></pre>
+<h2>Worked example</h2>
+<div class="lad" data-id="causal_attention"><script type="application/json">{"id": "causal_attention", "t": "Causal Self-Attention", "app": [{"n": "Brute force: token by token", "t": "O(T² · D) in Python", "s": "O(T)", "i": "<p>For each token, compute its scores with all earlier tokens, turn them into weights, and average.<\/p>", "c": "import numpy as np\nfrom math import exp, sqrt\n\ndef causal_attention(q, k, v):\n    t, d = q.shape\n    out = np.zeros((t, v.shape[1]))\n    for i in range(t):\n        s = [sum(a * b for a, b in zip(q[i], k[j])) / sqrt(d) for j in range(i + 1)]\n        e = [exp(x - max(s)) for x in s]\n        for j, w in enumerate(e):\n            out[i] += w / sum(e) * v[j]\n    return out\n", "k": ["About T² / 2 pairs of tokens with D numbers each, in Python.", "Space: the weights of one token."], "q": "The logic is right, and it never looks at the future. Now without loops. How do you keep the future out?"}, {"n": "Best: one score table and a mask", "t": "O(T² · D)", "s": "O(T²)", "i": "<p>Compute the full (T, T) table, set the upper triangle to minus infinity, and apply the softmax to each row.<\/p>", "c": "import numpy as np\n\ndef causal_attention(q, k, v):\n    t, d = q.shape\n    s = q @ k.T / np.sqrt(d)\n    future = np.triu(np.ones((t, t), dtype=bool), 1)\n    s = np.where(future, -np.inf, s)\n    e = np.exp(s - s.max(axis=1, keepdims=True))\n    w = e / e.sum(axis=1, keepdims=True)\n    return w @ v\n", "k": ["Two matrix products with T² · D multiplications.", "Space: the (T, T) table. This is why long texts are expensive."], "q": ""}], "why": "<p>The mask comes <strong>before<\/strong> the softmax, as minus infinity. If you set the weights to 0 after the softmax, the rows no longer add up to 1. Why divide by √D? The dot product of two random vectors grows with their length. Without the division, the softmax gives almost everything to one token, and the gradient becomes tiny.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Causal Self-Attention<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Causal Self-Attention","file":"causal_attention.py","code":"import numpy as np\n\ndef causal_attention(q, k, v):\n    t, d = q.shape\n    s = q @ k.T / np.sqrt(d)\n    future = np.triu(np.ones((t, t), dtype=bool), 1)\n    s = np.where(future, -np.inf, s)\n    e = np.exp(s - s.max(axis=1, keepdims=True))\n    w = e / e.sum(axis=1, keepdims=True)\n    return w @ v","runs":[{"steps":[{"l":5,"n":"The score of each token (row) for each token (column): [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]].","v":[["v",{"g":[["3","0"],["6","0"],["9","3"]],"s":"(3, 2)"}],["t",{"x":"3"}],["d",{"x":"2"}],["s",{"g":[["0","0","0"],["0","0","0"],["0","0","0"]],"s":"(3, 3)"}]]},{"l":7,"n":"Everything above the diagonal is the future. Set it to minus infinity.","v":[["v",{"g":[["3","0"],["6","0"],["9","3"]],"s":"(3, 2)"}],["t",{"x":"3"}],["d",{"x":"2"}],["s",{"g":[["0","-inf","-inf"],["0","0","-inf"],["0","0","0"]],"s":"(3, 3)"}],["future",{"g":[["False","True","True"],["False","False","True"],["False","False","False"]],"s":"(3, 3)"}]]},{"l":9,"n":"Softmax for each row. The future gets exactly 0: [[1.0, 0.0, 0.0], [0.5, 0.5, 0.0], [0.33, 0.33, 0.33]].","v":[["v",{"g":[["3","0"],["6","0"],["9","3"]],"s":"(3, 2)"}],["t",{"x":"3"}],["d",{"x":"2"}],["s",{"g":[["0","-inf","-inf"],["0","0","-inf"],["0","0","0"]],"s":"(3, 3)"}],["future",{"g":[["False","True","True"],["False","False","True"],["False","False","False"]],"s":"(3, 3)"}],["w",{"g":[["1","0","0"],["0.5","0.5","0"],["0.33","0.33","0.33"]],"s":"(3, 3)"}]]},{"l":10,"n":"Average the rows of v with these weights.","v":[["v",{"g":[["3","0"],["6","0"],["9","3"]],"s":"(3, 2)"}],["t",{"x":"3"}],["d",{"x":"2"}],["s",{"g":[["0","-inf","-inf"],["0","0","-inf"],["0","0","0"]],"s":"(3, 3)"}],["future",{"g":[["False","True","True"],["False","False","True"],["False","False","False"]],"s":"(3, 3)"}],["w",{"g":[["1","0","0"],["0.5","0.5","0"],["0.33","0.33","0.33"]],"s":"(3, 3)"}]]}],"res":"[[3.0, 0.0], [4.5, 0.0], [6.0, 1.0]]","tab":null,"call":"causal_attention(np.zeros((3, 2)), np.zeros((3, 2)), np.array([[3., 0.], [6., 0.], [9., 3.]]))","label":"Equal scores: a plain average"},{"steps":[{"l":5,"n":"The score of each token (row) for each token (column): [[0.71, 0.0], [0.0, 0.71]].","v":[["v",{"g":[["1","2"],["3","4"]],"s":"(2, 2)"}],["t",{"x":"2"}],["d",{"x":"2"}],["s",{"g":[["0.71","0"],["0","0.71"]],"s":"(2, 2)"}]]},{"l":7,"n":"Everything above the diagonal is the future. Set it to minus infinity.","v":[["v",{"g":[["1","2"],["3","4"]],"s":"(2, 2)"}],["t",{"x":"2"}],["d",{"x":"2"}],["s",{"g":[["0.71","-inf"],["0","0.71"]],"s":"(2, 2)"}],["future",{"g":[["False","True"],["False","False"]],"s":"(2, 2)"}]]},{"l":9,"n":"Softmax for each row. The future gets exactly 0: [[1.0, 0.0], [0.33, 0.67]].","v":[["v",{"g":[["1","2"],["3","4"]],"s":"(2, 2)"}],["t",{"x":"2"}],["d",{"x":"2"}],["s",{"g":[["0.71","-inf"],["0","0.71"]],"s":"(2, 2)"}],["future",{"g":[["False","True"],["False","False"]],"s":"(2, 2)"}],["w",{"g":[["1","0"],["0.33","0.67"]],"s":"(2, 2)"}]]},{"l":10,"n":"Average the rows of v with these weights.","v":[["v",{"g":[["1","2"],["3","4"]],"s":"(2, 2)"}],["t",{"x":"2"}],["d",{"x":"2"}],["s",{"g":[["0.71","-inf"],["0","0.71"]],"s":"(2, 2)"}],["future",{"g":[["False","True"],["False","False"]],"s":"(2, 2)"}],["w",{"g":[["1","0"],["0.33","0.67"]],"s":"(2, 2)"}]]}],"res":"[[1.0, 2.0], [2.34, 3.34]]","tab":null,"call":"causal_attention(np.array([[1., 0.], [0., 1.]]), np.array([[1., 0.], [0., 1.]]), np.array([[1., 2.], [3., 4.]]))","label":"Two tokens"}]}</script></div>
+<div class="trick" ><h4>Trick: Minus infinity before the softmax</h4><p><code>exp(-inf)</code> is exactly 0, and the rest still adds up to 1. This one trick works for every kind of mask: the future, padding, or tokens that are not allowed.</p></div>
+<div class="trick" ><h4>Trick: Test the mask by changing the future</h4><p>Change the last token and compute again. All earlier rows must stay <strong>exactly</strong> the same. This test takes two lines and finds every mask bug.</p></div>
+<div class="io"><pre data-lang="python" data-file="The two lines"><code>import numpy as np
+
+def attention(q, k, v):
+    s = q @ k.T / np.sqrt(q.shape[1])
+    s[np.triu_indices(len(s), 1)] = -np.inf
+    e = np.exp(s - s.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True) @ v
+
+rng = np.random.default_rng(0)
+x = rng.normal(size=(5, 4))
+y = x.copy()
+y[-1] += 10                                                  # a different last token
+print(np.allclose(attention(x, x, x)[:-1], attention(y, y, y)[:-1]))</code></pre><pre data-lang="out" data-file="Output"><code>True</code></pre></div>
+<h2>Why divide by √D?</h2>
+<p>The dot product of two random vectors with D numbers has a spread of about √D. For D = 512, scores of ±20 are normal. Then the softmax gives almost 100 % to one token, and the gradient for all others is almost 0.</p>
+<div class="io"><pre data-lang="python" data-file="With and without the scale"><code>import numpy as np
+rng = np.random.default_rng(0)
+q, k = rng.normal(size=(1, 512)), rng.normal(size=(8, 512))
+def softmax(x):
+    e = np.exp(x - x.max())
+    return (e / e.sum()).round(3)
+s = (q @ k.T)[0]
+print("without:", softmax(s))
+print("with:   ", softmax(s / np.sqrt(512)))</code></pre><pre data-lang="out" data-file="Output"><code>without: [0. 0. 0. 1. 0. 0. 0. 0.]
+with:    [0.219 0.033 0.087 0.49  0.026 0.115 0.018 0.012]</code></pre></div>
+<h2>Padding</h2>
+<p>Texts in a batch have different lengths, so the short ones are filled up. Nobody may look at the filler. Use the same trick for the <strong>columns</strong>:</p>
+<div class="io"><pre data-lang="python" data-file="Both masks together"><code>import numpy as np
+real = np.array([1, 1, 1, 0])                                # the last token is padding
+t = len(real)
+ok = np.tril(np.ones((t, t), dtype=bool)) &amp; (real == 1)      # not the future, and a real token
+print(ok.astype(int))</code></pre><pre data-lang="out" data-file="Output"><code>[[1 0 0 0]
+ [1 1 0 0]
+ [1 1 1 0]
+ [1 1 1 0]]</code></pre></div>
+<p>Be careful: with padding on the <strong>left</strong>, the first rows see nothing. All scores are minus infinity, and the softmax gives <code>nan</code>. Let each token at least see itself.</p>
+<h2>Self-attention or cross-attention?</h2>
+<p>In <strong>self-attention</strong>, q, k and v come from the same text. In <strong>cross-attention</strong>, the questions come from one place and the answers from another, for example from an image or from a text to translate. The code is the same: <code>q</code> is (Q, D), <code>k</code> and <code>v</code> are (K, D), and there is no causal mask.</p>
+<div class="say"><h4>When they ask "what does it cost?"</h4><p>"T² · D for the scores. Twice as much text costs four times as much, and the table needs T² memory. Flash attention computes the same result in blocks without storing the whole table. Other methods only look at a window of the last tokens."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>The mask after the softmax.</strong></li>
+<li><strong>Softmax over the wrong axis.</strong> Each <strong>row</strong> must add up to 1.</li>
+<li><strong><code>triu</code> without the 1.</strong> Then a token cannot see itself, and the first row becomes <code>nan</code>.</li>
+<li><strong>Forgetting the scale.</strong> No error, but slow learning.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="causal_attention">Causal Self-Attention</a> <a class="solve" href="#problems" data-lab="softmax">Softmax that does not overflow</a></p>

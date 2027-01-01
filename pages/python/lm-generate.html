@@ -1,0 +1,99 @@
+<header class="ph"><div class="eb">Transformers and LLMs · Patterns</div><h1>Choose the next token</h1><p class="lead">The model only gives scores. How you choose from them decides whether the text is boring, good or nonsense.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You ask a friend to continue "The weather today is ...". She has a list of ideas in her head: "nice" 50 %, "bad" 30 %, "strange" 15 %, "purple" 5 %. She can always say the best one, or roll a dice. If she rolls it, "purple" will come sometimes. So first remove the strange ideas, then roll.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Setting</th>
+<th>What it does</th>
+<th>Value for facts</th>
+<th>Value for stories</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Temperature</td>
+<td>Below 1 sharpens, above 1 flattens</td>
+<td>0 to 0.3</td>
+<td>0.8 to 1.0</td>
+</tr>
+<tr>
+<td>Top-k</td>
+<td>Only the k best tokens</td>
+<td>small</td>
+<td>40 to 100</td>
+</tr>
+<tr>
+<td>Top-p</td>
+<td>The smallest group that reaches p</td>
+<td>0.9</td>
+<td>0.9 to 0.95</td>
+</tr>
+<tr>
+<td>Min-p</td>
+<td>Only tokens with at least a part of the best probability</td>
+<td>0.1</td>
+<td>0.05</td>
+</tr>
+</tbody>
+</table>
+<h2>Worked example</h2>
+<div class="lad" data-id="sampling_probs"><script type="application/json">{"id": "sampling_probs", "t": "Temperature, Top-k and Top-p", "app": [{"n": "Brute force: sorted lists", "t": "O(V log V) in Python", "s": "O(V)", "i": "<p>Sort the tokens and go through them one by one, with a running sum.<\/p>", "c": "import numpy as np\nfrom math import exp\n\ndef sampling_probs(scores, temperature=1.0, top_k=0, top_p=1.0):\n    order = sorted(range(len(scores)), key=lambda i: -scores[i])\n    out = [0.0] * len(scores)\n    if temperature == 0:\n        out[order[0]] = 1.0\n        return np.array(out)\n    if top_k:\n        order = order[:top_k]\n    top = scores[order[0]]\n    e = [exp((scores[i] - top) / temperature) for i in order]\n    p = [v / sum(e) for v in e]\n    total, kept = 0.0, []\n    for i, q in zip(order, p):\n        if total >= top_p:\n            break\n        kept.append((i, q))\n        total += q\n    for i, q in kept:\n        out[i] = q / total\n    return np.array(out)\n", "k": ["One sort and a few passes over V tokens, in Python. With 100,000 tokens, for every generated token, that is too slow.", "Space: a few lists."], "q": "Now with arrays. How do you get back from the sorted order to the original one?"}, {"n": "Best: set scores to minus infinity", "t": "O(V log V)", "s": "O(V)", "i": "<p>Each step only removes tokens by setting their score to minus infinity. The softmax at the end makes the rest add up to 1.<\/p>", "c": "import numpy as np\n\ndef sampling_probs(scores, temperature=1.0, top_k=0, top_p=1.0):\n    def softmax(a):\n        e = np.exp(a - a.max())\n        return e / e.sum()\n    if temperature == 0:\n        return np.eye(len(scores))[scores.argmax()]\n    s = scores / temperature\n    if 0 < top_k < len(s):\n        limit = np.partition(s, -top_k)[-top_k]\n        s = np.where(s < limit, -np.inf, s)\n    if top_p < 1:\n        order = np.argsort(-s)\n        p = softmax(s)[order]\n        before = np.cumsum(p) - p\n        s[order[before >= top_p]] = -np.inf\n    return softmax(s)\n", "k": ["One partition for top-k, one sort for top-p, in compiled code.", "Space: a few arrays with V numbers."], "q": ""}], "why": "<p>The fourth and the last two tests are the edges: temperature 0, a top-p so small that only one token is left, and a k larger than the vocabulary. At least one token must always stay. The sum <strong>before<\/strong> a token decides, not the sum with it. Otherwise the token that crosses the limit is lost.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Temperature, Top-k and Top-p<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Temperature, Top-k and Top-p","file":"sampling_probs.py","code":"import numpy as np\n\ndef sampling_probs(scores, temperature=1.0, top_k=0, top_p=1.0):\n    def softmax(a):\n        e = np.exp(a - a.max())\n        return e / e.sum()\n    if temperature == 0:\n        return np.eye(len(scores))[scores.argmax()]\n    s = scores / temperature\n    if 0 < top_k < len(s):\n        limit = np.partition(s, -top_k)[-top_k]\n        s = np.where(s < limit, -np.inf, s)\n    if top_p < 1:\n        order = np.argsort(-s)\n        p = softmax(s)[order]\n        before = np.cumsum(p) - p\n        s[order[before >= top_p]] = -np.inf\n    return softmax(s)","runs":[{"steps":[{"l":9,"n":"Divide by the temperature 1.0: [-1.9, -0.69, -3.0, -1.2].","v":[["scores",{"a":["-1.9","-0.69","-3","-1.2"],"s":"(4,)"}],["s",{"a":["-1.9","-0.69","-3","-1.2"],"s":"(4,)"}]]},{"l":12,"n":"Top-k: everything below -1.9, the score of place 3, is removed.","v":[["scores",{"a":["-1.9","-0.69","-3","-1.2"],"s":"(4,)"}],["s",{"a":["-1.9","-0.69","-inf","-1.2"],"s":"(4,)"}],["limit",{"x":"-1.897"}]]},{"l":15,"n":"Sort by probability: [0.53, 0.32, 0.16, 0.0].","v":[["scores",{"a":["-1.9","-0.69","-3","-1.2"],"s":"(4,)"}],["s",{"a":["-1.9","-0.69","-inf","-1.2"],"s":"(4,)"}],["limit",{"x":"-1.897"}],["order",{"a":["1","3","0","2"],"s":"(4,)"}],["p",{"a":["0.53","0.32","0.16","0"],"s":"(4,)"}]]},{"l":16,"n":"The sum before each token: [0.0, 0.53, 0.84, 1.0].","v":[["scores",{"a":["-1.9","-0.69","-3","-1.2"],"s":"(4,)"}],["s",{"a":["-1.9","-0.69","-inf","-1.2"],"s":"(4,)"}],["limit",{"x":"-1.897"}],["order",{"a":["1","3","0","2"],"s":"(4,)"}],["p",{"a":["0.53","0.32","0.16","0"],"s":"(4,)"}],["before",{"a":["0","0.53","0.84","1"],"s":"(4,)"}]]},{"l":17,"n":"Top-p: remove a token if the tokens before it already reach 0.7.","v":[["scores",{"a":["-1.9","-0.69","-3","-1.2"],"s":"(4,)"}],["s",{"a":["-inf","-0.69","-inf","-1.2"],"s":"(4,)"}],["limit",{"x":"-1.897"}],["order",{"a":["1","3","0","2"],"s":"(4,)"}],["p",{"a":["0.53","0.32","0.16","0"],"s":"(4,)"}],["before",{"a":["0","0.53","0.84","1"],"s":"(4,)"}]]},{"l":18,"n":"One softmax over the tokens that are left.","v":[["scores",{"a":["-1.9","-0.69","-3","-1.2"],"s":"(4,)"}],["s",{"a":["-inf","-0.69","-inf","-1.2"],"s":"(4,)"}],["limit",{"x":"-1.897"}],["order",{"a":["1","3","0","2"],"s":"(4,)"}],["p",{"a":["0.53","0.32","0.16","0"],"s":"(4,)"}],["before",{"a":["0","0.53","0.84","1"],"s":"(4,)"}]]}],"res":"[0.0, 0.62, 0.0, 0.37]","tab":null,"call":"sampling_probs(np.log(np.array([0.15, 0.5, 0.05, 0.3])), top_k=3, top_p=0.7)","label":"Top-k, then top-p"},{"steps":[{"l":9,"n":"Divide by the temperature 0.5: [2.0, 4.0, 6.0].","v":[["scores",{"a":["1","2","3"],"s":"(3,)"}],["s",{"a":["2","4","6"],"s":"(3,)"}]]},{"l":18,"n":"One softmax over the tokens that are left.","v":[["scores",{"a":["1","2","3"],"s":"(3,)"}],["s",{"a":["2","4","6"],"s":"(3,)"}]]}],"res":"[0.02, 0.12, 0.87]","tab":null,"call":"sampling_probs(np.array([1., 2., 3.]), temperature=0.5)","label":"A low temperature"}]}</script></div>
+<div class="trick" ><h4>Trick: Remove by minus infinity, and only one softmax at the end</h4><p>Every rule (top-k, top-p, forbidden words, <a href="#ti-ai">allowed tokens</a>) sets scores to minus infinity. So you can combine them in any number, and the probabilities always add up to 1.</p></div>
+<div class="trick" ><h4>Trick: The sum before the token decides</h4><p>Top-p keeps a token if the sum <strong>before</strong> it is below p. Then the token that crosses the limit is kept, and there is always at least one.</p></div>
+<h2>The generation loop</h2>
+<div class="io"><pre data-lang="python" data-file="Generate with any model"><code>import numpy as np
+
+def generate(model, tokens, limit, stop, rng, temperature=1.0):
+    """model(tokens) returns the scores for the next token."""
+    tokens = list(tokens)
+    for _ in range(limit):
+        s = model(tokens) / temperature
+        p = np.exp(s - s.max())
+        t = int(rng.choice(len(p), p=p / p.sum()))
+        if t == stop:
+            break
+        tokens.append(t)
+    return tokens
+
+words = ["the", "cat", "sat", "down", "&lt;end&gt;"]
+follow = np.array([[0, 5, 1, 0, 0], [0, 0, 5, 1, 1], [0, 0, 0, 5, 2], [0, 0, 0, 0, 6], [0, 0, 0, 0, 0.]])
+out = generate(lambda t: follow[t[-1]], [0], 10, 4, np.random.default_rng(1))
+print(" ".join(words[t] for t in out))</code></pre><pre data-lang="out" data-file="Output"><code>the cat sat down</code></pre></div>
+<h2>Draw from probabilities without rng.choice</h2>
+<p>A popular small question. Add up the probabilities, throw a random number between 0 and 1, and look where it falls. That is <a href="#bisect">binary search</a>.</p>
+<div class="io"><pre data-lang="python" data-file="Cumulative sum and searchsorted"><code>import numpy as np
+p = np.array([0.5, 0.3, 0.2])
+rng = np.random.default_rng(0)
+draws = np.searchsorted(np.cumsum(p), rng.random(100000), side="right")
+print(np.bincount(draws) / 100000)</code></pre><pre data-lang="out" data-file="Output"><code>[0.50098 0.30086 0.19816]</code></pre></div>
+<p><strong>Another way:</strong> add a random number of the Gumbel kind to each score and take the largest. This gives exactly the same probabilities, and it needs no softmax.</p>
+<div class="io"><pre data-lang="python" data-file="The Gumbel trick"><code>import numpy as np
+rng = np.random.default_rng(0)
+scores = np.log(np.array([0.5, 0.3, 0.2])) + 7                  # any constant is fine
+noise = -np.log(-np.log(rng.random((100000, 3))))
+print(np.bincount((scores + noise).argmax(1)) / 100000)</code></pre><pre data-lang="out" data-file="Output"><code>[0.50268 0.2983  0.19902]</code></pre></div>
+<h2>Less repetition</h2>
+<p>A model likes to repeat itself. A <strong>penalty</strong> lowers the scores of tokens that already appeared.</p>
+<div class="io"><pre data-lang="python" data-file="Repetition penalty"><code>import numpy as np
+
+def penalize(scores, used, strength=1.3):
+    s = scores.copy()
+    for t in set(used):
+        s[t] = s[t] / strength if s[t] &gt; 0 else s[t] * strength        # both make it less likely
+    return s
+
+print(penalize(np.array([2.0, -1.0, 1.0]), [0, 0, 1]).round(2))</code></pre><pre data-lang="out" data-file="Output"><code>[ 1.54 -1.3   1.  ]</code></pre></div>
+<div class="trick" ><h4>Trick: Negative scores need the opposite operation</h4><p>Dividing −1 by 1.3 gives −0.77, which is <strong>more</strong> likely. So multiply negative scores. Interviewers look for this line.</p></div>
+<p><a href="#hp-beam">Beam search</a> keeps several texts at the same time, <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of drawing one.</p>
+<div class="say"><h4>"Temperature 0 still gives different answers. Why?"</h4><p>"On a GPU, additions in a different order give slightly different results, and the batch changes the order. If two tokens have almost the same score, another one wins, and from there the text is different. Some models also share work between the texts of a batch."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Temperature 0</strong> without a special case: division by zero.</li>
+<li><strong>Top-p without sorting.</strong></li>
+<li><strong>Returning the sorted probabilities</strong> and not putting them back into the order of the tokens.</li>
+<li><strong>Top-k larger than the vocabulary.</strong></li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="sampling_probs">Temperature, Top-k and Top-p</a> <a class="solve" href="#problems" data-lab="beam_search">Beam Search</a> <a class="solve" href="#problems" data-lab="allowed_tokens">Constrained Decoding</a> <a class="solve" href="#problems" data-lab="stop_stream">Stop Text in a Stream</a></p>

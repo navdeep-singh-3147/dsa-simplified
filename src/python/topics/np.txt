@@ -1,0 +1,300 @@
+@topic NumPy
+#### group_means | Mean of Each Group | - | NumPy, groups | ml | 16 | np-loops
+`x` has the shape (N, D). `labels` has N numbers from 0 to k − 1. Return the (k, D) array with the mean of each group. A group without rows gets zeros.
+
+```
+group_means(np.array([[1., 1.], [3., 5.], [9., 9.]]), np.array([0, 0, 1]), 2)  ->  [[2, 3], [9, 9]]
+```
+== hints
+With a mask you get the rows of one group: `x[labels == g]`. How many loops are left?
+You need two things for each group: the sum and the number of rows.
+`np.add.at(sums, labels, x)` adds each row of `x` to the row of `sums` that its label names.
+== tests
+group_means(np.array([[1., 1.], [3., 5.], [9., 9.]]), np.array([0, 0, 1]), 2).tolist() -> [[2.0, 3.0], [9.0, 9.0]]
+group_means(np.array([[4., 2.]]), np.array([2]), 3).tolist() -> [[0.0, 0.0], [0.0, 0.0], [4.0, 2.0]]
+group_means(np.array([[1.], [2.], [3.], [6.]]), np.array([1, 0, 1, 0]), 2).tolist() -> [[4.0], [2.0]]
+big: group_means(np.ones((200000, 4)), np.arange(200000) % 50000, 50000).sum() -> 200000.0
+== why
+`sums[labels] += x` looks the same but is wrong: if a label appears twice, only the last row counts. `np.add.at` counts every row. This is the update step of k-means, and also "mean embedding for each document".
+== ask
+Can a group be empty? | Yes. Then return zeros, not `nan`.
+Are the labels always valid? | Yes, 0 to k − 1.
+== way Brute force: one row at a time | O(N · D) in Python | O(k · D)
+Go through the rows. Add each one to the sum of its group and count it.
+---code
+import numpy as np
+
+def group_means(x, labels, k):
+    sums = [[0.0] * x.shape[1] for _ in range(k)]
+    counts = [0] * k
+    for row, g in zip(x, labels):
+        counts[g] += 1
+        for j, v in enumerate(row):
+            sums[g][j] += v
+    return np.array([[v / max(c, 1) for v in s] for s, c in zip(sums, counts)])
+---count
+N rows with D numbers, each in a slow Python step.
+Space: k sums and k counts.
+---next
+The number of steps is fine, but they all run in Python. Can NumPy do the inner part?
+== way Better: one mask for each group | O(k · N + N · D) | O(N)
+For each group, select its rows with a mask and take their mean.
+---code
+import numpy as np
+
+def group_means(x, labels, k):
+    out = np.zeros((k, x.shape[1]))
+    for g in range(k):
+        rows = x[labels == g]
+        if len(rows):
+            out[g] = rows.mean(axis=0)
+    return out
+---count
+Each of the k masks reads all N labels: k · N. Good for 10 groups, slow for 50,000.
+Space: one mask, O(N).
+---next
+Every group reads all labels again. Can you do all groups in one pass?
+== best O(N · D + k · D) | O(k · D) | Best: add all rows at once
+`np.add.at` adds each row to the sum of its group. `np.bincount` counts the rows of each group.
+---count
+One pass over N rows for the sums, one over N labels for the counts.
+Space: the sums and the counts.
+== run
+shapes: 1
+run: group_means(np.array([[1., 1.], [3., 5.], [9., 9.]]), np.array([0, 0, 1]), 3) | One empty group
+---
+import numpy as np
+
+def group_means(x, labels, k):
+    sums = np.zeros((k, x.shape[1]))             #: One row of zeros for each of the {k} groups.
+    np.add.at(sums, labels, x)                   #: Add each row of x to the row of its label. Labels: {labels.tolist()}.
+    counts = np.bincount(labels, minlength=k)    #: Count the rows of each group: {counts.tolist()}.
+    return sums / np.maximum(counts, 1)[:, None]     #: Divide each row by its count. `[:, None]` makes the counts a column, and the maximum with 1 protects the empty group.
+#### nms | Remove Overlapping Boxes (NMS) | - | NumPy, boxes | ml | 26 | np-loops
+An object detector returns many boxes for the same object. `boxes` has the shape (N, 4) with `x1, y1, x2, y2`. Keep the box with the best score, remove every box whose overlap with it is **larger than** `limit`, and repeat with the rest. Return the kept indexes, best score first.
+
+Overlap is **IoU**: the area that two boxes share, divided by the area that they cover together.
+== hints
+First write the overlap of two boxes. Where does the shared part begin and end?
+The shared part starts at the larger left side and ends at the smaller right side. Its width can be negative. Then it is 0.
+Compare the best box with **all** the others in one NumPy step.
+== tests
+nms(np.array([[0., 0., 10., 10.], [1., 1., 10., 10.], [20., 20., 30., 30.]]), np.array([0.9, 0.8, 0.7]), 0.5) -> [0, 2]
+nms(np.array([[0., 0., 10., 10.], [1., 1., 10., 10.]]), np.array([0.3, 0.8]), 0.5) -> [1]
+nms(np.array([[0., 0., 2., 2.], [2., 0., 4., 2.]]), np.array([0.5, 0.6]), 0.0) -> [1, 0]
+nms(np.zeros((0, 4)), np.array([]), 0.5) -> []
+== why
+Two traps: forgetting `np.maximum(0, ...)`, so that two boxes far apart get a positive "area" from two negative sides, and dividing by the sum of both areas without subtracting the shared part. "Write IoU, then NMS" is one of the most common tasks for computer vision roles.
+== ask
+Is an overlap that is equal to the limit removed? | No, only larger ones.
+Are all boxes of the same class? | Yes. Otherwise do it for each class.
+== way Brute force: compare box by box | O(N²) in Python | O(N)
+Go through the boxes from the best score down. Keep a box if it does not overlap too much with any kept one.
+---code
+import numpy as np
+
+def nms(boxes, scores, limit):
+    def iou(a, b):
+        w = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+        h = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+        both = w * h
+        area = lambda q: (q[2] - q[0]) * (q[3] - q[1])
+        return both / (area(a) + area(b) - both)
+    keep = []
+    for i in sorted(range(len(boxes)), key=lambda i: -scores[i]):
+        if all(iou(boxes[i], boxes[j]) <= limit for j in keep):
+            keep.append(i)
+    return keep
+---count
+Up to N · (N − 1) / 2 pairs, each in Python.
+Space: the kept indexes.
+---next
+Right. Now the detector returns 10,000 boxes for each image, 30 images per second.
+== best O(N · kept) in NumPy | O(N) | Best: one box against all the rest
+Take the best box. Compute its overlap with all remaining boxes in one step, and keep only those below the limit.
+---count
+One NumPy step for each kept box, over at most N boxes. Mostly only a few boxes are kept.
+Space: a few arrays with N numbers.
+== run
+shapes: 1
+hide: boxes, scores, x1, y1, x2, y2, area, limit
+show: order=order
+run: nms(np.array([[0., 0., 10., 10.], [1., 1., 10., 10.], [20., 20., 30., 30.]]), np.array([0.9, 0.8, 0.7]), 0.5) | Two objects
+---
+import numpy as np
+
+def nms(boxes, scores, limit):
+    x1, y1, x2, y2 = boxes.T
+    area = (x2 - x1) * (y2 - y1)                     #: The areas of all boxes: {area.tolist()}.
+    order = np.argsort(-scores)                      #: The boxes from the best score down: {order.tolist()}.
+    keep = []
+    while len(order):
+        i, rest = order[0], order[1:]
+        keep.append(int(i))                          #: Box {i} has the best score of those that are left. Keep it.
+        w = np.maximum(0, np.minimum(x2[i], x2[rest]) - np.maximum(x1[i], x1[rest]))
+        h = np.maximum(0, np.minimum(y2[i], y2[rest]) - np.maximum(y1[i], y1[rest]))
+        both = w * h
+        iou = both / (area[i] + area[rest] - both)   #: Its overlap with the rest: {np.round(iou, 2).tolist()}.
+        order = rest[iou <= limit]                   #: Remove everything above {limit}. Left: {order.tolist()}.
+    return keep
+==== DRILLS
+## predict | Which shape is left?
+import numpy as np
+x = np.ones((4, 3, 2))
+print(x.sum(axis=1).shape, x.mean(axis=(0, 1)).shape, x[:, 0].shape)
+---why
+The axis that you name disappears. `x[:, 0]` takes one position of axis 1, so that axis disappears too.
+
+## predict | Broadcast a row and a column
+import numpy as np
+a = np.array([[1], [2]])
+b = np.array([10, 20, 30])
+print((a + b).tolist())
+---why
+(2, 1) and (3,) give (2, 3). Each number of the column meets each number of the row.
+
+## predict | Reshape is not transpose
+import numpy as np
+x = np.array([[1, 2, 3], [4, 5, 6]])
+print(x.reshape(3, 2).tolist(), x.T.tolist())
+---why
+`reshape` keeps the order of reading and only cuts it into new rows. `T` really turns rows into columns.
+
+## bug | Divide each row by its sum
+import numpy as np
+
+def rows_to_one(x):
+    return x / x.sum(axis=1)
+---tests
+rows_to_one(np.array([[1., 1.], [3., 1.]])).tolist() -> [[0.5, 0.5], [0.75, 0.25]]
+rows_to_one(np.array([[2., 2.]])).tolist() -> [[0.5, 0.5]]
+---fix
+import numpy as np
+
+def rows_to_one(x):
+    return x / x.sum(axis=1, keepdims=True)
+---why
+The sums have the shape (2,) and are stretched over the rows, so they divide the **columns**. For a square array there is no error, only wrong numbers.
+
+## bug | A label that appears twice
+import numpy as np
+
+def count_labels(labels, k):
+    out = np.zeros(k, dtype=int)
+    out[labels] += 1
+    return out.tolist()
+---tests
+count_labels(np.array([0, 2, 2]), 3) -> [1, 0, 2]
+count_labels(np.array([1]), 2) -> [0, 1]
+---fix
+import numpy as np
+
+def count_labels(labels, k):
+    out = np.zeros(k, dtype=int)
+    np.add.at(out, labels, 1)
+    return out.tolist()
+---why
+`out[labels] += 1` reads all values first and writes them back once. A label that appears twice is counted only once. `np.add.at` or `np.bincount` counts every one.
+
+## bug | The input has changed
+import numpy as np
+
+def clipped(x):
+    """Return a copy without negative numbers. x must stay the same."""
+    y = x[:]
+    y[y < 0] = 0
+    return [x.tolist(), y.tolist()]
+---tests
+clipped(np.array([1, -2, 3])) -> [[1, -2, 3], [1, 0, 3]]
+---fix
+import numpy as np
+
+def clipped(x):
+    """Return a copy without negative numbers. x must stay the same."""
+    y = x.copy()
+    y[y < 0] = 0
+    return [x.tolist(), y.tolist()]
+---why
+For a Python list, `x[:]` is a copy. For a NumPy array it is only a view of the same memory.
+
+## fill | One number from each row
+import numpy as np
+
+def pick(x, idx):
+    """From row i, take column idx[i]."""
+    return x[____, idx].tolist()
+---tests
+pick(np.array([[1, 2], [3, 4], [5, 6]]), np.array([1, 0, 1])) -> [2, 3, 6]
+pick(np.array([[7, 8]]), np.array([0])) -> [7]
+---answer
+np.arange(len(x))
+---why
+Two index lists are read in pairs: (0, 1), (1, 0), (2, 1). With `x[:, idx]` you would get whole columns. You need this line for the loss of a classifier.
+
+## fill | One-hot rows
+import numpy as np
+
+def one_hot(labels, k):
+    return np.eye(k, dtype=int)[____].tolist()
+---tests
+one_hot(np.array([2, 0]), 3) -> [[0, 0, 1], [1, 0, 0]]
+one_hot(np.array([1]), 2) -> [[0, 1]]
+---answer
+labels
+---why
+Row g of the identity matrix has its 1 at position g. So you only select the right rows.
+
+## fill | Dot product of each pair of rows
+import numpy as np
+
+def row_dots(a, b):
+    """a and b have the shape (N, D). Return N dot products."""
+    return np.einsum(____, a, b).tolist()
+---tests
+row_dots(np.array([[1, 2], [3, 4]]), np.array([[1, 1], [2, 0]])) -> [3, 6]
+row_dots(np.array([[2, 2]]), np.array([[3, 1]])) -> [8]
+---answer
+'nd,nd->n'
+---why
+`d` is not in the output, so it is summed. `n` stays. The same as `(a * b).sum(axis=1)`.
+
+## cost | A distance matrix
+import numpy as np
+
+def pairwise(a, b):        # (N, D) and (M, D)
+    diff = a[:, None] - b
+    return (diff ** 2).sum(-1)
+# How much SPACE does it need?
+---options
+O(N · M) ; O(N · M · D) ; O((N + M) · D) ; O(N²)
+---answer
+O(N · M · D)
+---why
+`diff` holds D numbers for each pair. For 10,000 × 10,000 pairs with 768 numbers, that is 600 GB. Use `a² + b² − 2ab`, which needs only N · M.
+
+## cost | The k best of N
+import numpy as np
+
+def best(scores, k):       # N scores, k is small
+    return np.argpartition(-scores, k)[:k]
+---options
+O(k) ; O(N) ; O(N log N) ; O(N · k)
+---answer
+O(N)
+---why
+`argpartition` only separates the k best from the rest, without sorting them. It works like quickselect. Then sort just those k.
+
+## cost | Grow an array in a loop
+import numpy as np
+
+def collect(n):
+    out = np.array([])
+    for i in range(n):
+        out = np.append(out, i)
+    return out
+---options
+O(n) ; O(n log n) ; O(n²) ; O(2ⁿ)
+---answer
+O(n²)
+---why
+Each `np.append` copies the whole array. Collect in a Python list and convert it once at the end.

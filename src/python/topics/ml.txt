@@ -1,0 +1,733 @@
+@topic Classic ML from scratch
+#### fit_linear | Linear Regression with Gradient Descent | - | Regression | ml | 18 | ml-regress
+`x` has the shape (N, D), `y` has N numbers. Find the weights `w` and the number `b` so that `x @ w + b` is as close as possible to `y` (mean squared error). Use gradient descent: start with zeros, do `steps` steps with the learning rate `lr`. Return `w` and `b`.
+
+```
+fit_linear(np.array([[0.], [1.], [2.]]), np.array([1., 3., 5.]))  ->  w = [2], b = 1        y = 2x + 1
+```
+== hints
+One step has three parts: predict, measure the error, move the weights.
+The error of one row is `prediction - y`. How does a weight influence it?
+The gradient of `w` is `2 / N * x.T @ error`, and of `b` it is `2 * error.mean()`.
+== tests
+[np.round(v, 2).tolist() for v in fit_linear(np.array([[0.], [1.], [2.]]), np.array([1., 3., 5.]))] -> [[2.0], 1.0]
+[np.round(v, 2).tolist() for v in fit_linear(np.array([[1., 0.], [0., 1.], [1., 1.], [0., 0.]]), np.array([3., 0., 2., 1.]))] -> [[2.0, -1.0], 1.0]
+[np.round(v, 2).tolist() for v in fit_linear(np.array([[1.], [2.]]), np.array([5., 5.]))] -> [[0.0], 5.0]
+fit_linear(np.ones((4, 3)), np.ones(4))[0].shape -> (3,)
+== why
+Most mistakes are in the shapes. `x.T @ error` is (D, N) @ (N,) = (D,), the same shape as `w`. If the learning rate is too large, the loss grows and becomes `nan`. Scale the features first, and then 0.1 is mostly fine.
+== ask
+Should I use the closed solution or gradient descent? | Gradient descent. Be ready to name the other one.
+Are the features on the same scale? | Here yes. Otherwise I standardize them first.
+== way Brute force: loops | O(steps · N · D) in Python | O(D)
+Compute the gradient of each weight with a loop over all rows.
+---code
+import numpy as np
+
+def fit_linear(x, y, lr=0.1, steps=3000):
+    n, d = x.shape
+    rows, w, b = [list(map(float, r)) for r in x], [0.0] * d, 0.0
+    for _ in range(steps):
+        gw, gb = [0.0] * d, 0.0
+        for row, t in zip(rows, y.tolist()):
+            e = sum(a * c for a, c in zip(row, w)) + b - t
+            for j in range(d):
+                gw[j] += 2 * e * row[j] / n
+            gb += 2 * e / n
+        w = [a - lr * g for a, g in zip(w, gw)]
+        b -= lr * gb
+    return np.array(w), b
+---count
+Each step reads all N rows with D numbers, in Python.
+Space: one gradient.
+---next
+The mathematics is right. Write it with matrices.
+== way Better: the closed solution | O(N · D² + D³) | O(D²)
+Add a column of ones for `b` and solve the least squares problem directly.
+---code
+import numpy as np
+
+def fit_linear(x, y, lr=0.1, steps=3000):
+    a = np.hstack([x, np.ones((len(x), 1))])
+    w = np.linalg.lstsq(a, y, rcond=None)[0]
+    return w[:-1], w[-1]
+---count
+Building the D × D matrix costs N · D², solving it D³.
+Space: the D × D matrix.
+---next
+Exact and without a learning rate. But D³ is too much for 100,000 features, and it does not work for other losses. So now gradient descent.
+== best O(steps · N · D) | O(N + D) | Best: gradient descent with matrices
+Predict all rows at once, take all errors, and get all gradients with one product.
+---count
+Each step is two matrix products with N · D multiplications, in compiled code.
+Space: N errors and D weights. With mini-batches, only the batch.
+== run
+shapes: 1
+hide: x, y, lr, steps, _
+run: fit_linear(np.array([[0.], [1.], [2.]]), np.array([1., 3., 5.]), 0.1, 4) | The first four steps
+---
+import numpy as np
+
+def fit_linear(x, y, lr=0.1, steps=3000):
+    w, b = np.zeros(x.shape[1]), 0.0             #: Start with w = {w.tolist()} and b = 0.
+    for _ in range(steps):
+        error = x @ w + b - y                    #: Predict all rows and subtract the right answers. Errors: {np.round(error, 2).tolist()}. The loss is {round(float((error ** 2).mean()), 3)}.
+        w = w - lr * 2 / len(x) * x.T @ error
+        b = b - lr * 2 * error.mean()            #: Move against the gradient: w = {np.round(w, 2).tolist()}, b = {round(float(b), 2)}.
+    return w, b
+#### fit_logistic | Logistic Regression | - | Regression | ml | 20 | ml-regress
+`y` holds only 0 and 1. Find `w` and `b` so that `sigmoid(x @ w + b)` is the probability of a 1. Use gradient descent from zeros on the mean log loss. Return the **probabilities** for the rows of `x` after the training.
+== hints
+Only one thing changes from linear regression: the prediction goes through the sigmoid, `1 / (1 + exp(-z))`.
+What is the gradient? It is surprisingly simple: again `x.T @ (p - y) / N`.
+== tests
+np.round(fit_logistic(np.array([[0.], [1.], [2.], [3.]]), np.array([0, 0, 1, 1]), 0.5, 200), 3).tolist() -> [0.008, 0.2, 0.88, 0.995]
+np.round(fit_logistic(np.array([[0.], [1.]]), np.array([0, 1]), 0.1, 0), 3).tolist() -> [0.5, 0.5]
+(fit_logistic(np.array([[1., 0.], [0., 1.], [2., 0.], [0., 3.]]), np.array([1, 0, 1, 0]), 0.5, 500) > 0.5).tolist() -> [True, False, True, False]
+== why
+The gradient has the same form as in linear regression. Show that you know why: the sigmoid and the log loss cancel each other's difficult parts. If the classes can be separated perfectly, the weights grow for ever. So real code adds a penalty: `+ l2 * w` in the gradient.
+== ask
+What should I return: classes or probabilities? | Probabilities. The threshold is a separate decision.
+Should I add regularization? | Mention it, and add it if there is time.
+== way Brute force: loops | O(steps · N · D) in Python | O(D)
+Compute the probability and the gradient row by row.
+---code
+import numpy as np
+from math import exp
+
+def fit_logistic(x, y, lr=0.1, steps=1000):
+    n, d = x.shape
+    w, b = [0.0] * d, 0.0
+    chance = lambda row: 1 / (1 + exp(-(sum(a * c for a, c in zip(row, w)) + b)))
+    for _ in range(steps):
+        errors = [chance(row) - t for row, t in zip(x, y)]
+        gw = [sum(e * row[j] for e, row in zip(errors, x)) / n for j in range(d)]
+        w = [a - lr * g for a, g in zip(w, gw)]
+        b -= lr * sum(errors) / n
+    return np.array([chance(row) for row in x])
+---count
+Each step reads N rows with D numbers twice.
+Space: N errors.
+---next
+Now with matrices. And what happens in `exp` for a very large negative z?
+== best O(steps · N · D) | O(N + D) | Best: matrices, and a safe sigmoid
+The same two lines as in linear regression, with the sigmoid around the prediction. Limit z, so that `exp` cannot overflow.
+---count
+Two matrix products for each step.
+Space: N probabilities and D weights.
+== run
+shapes: 1
+hide: x, y, lr, steps, _, sigmoid
+run: fit_logistic(np.array([[0.], [1.], [2.], [3.]]), np.array([0, 0, 1, 1]), 0.5, 3) | The first three steps
+---
+import numpy as np
+
+def fit_logistic(x, y, lr=0.1, steps=1000):
+    def sigmoid(z):
+        return 1 / (1 + np.exp(-np.clip(z, -500, 500)))
+    w, b = np.zeros(x.shape[1]), 0.0             #: Start with zeros. Every probability is 0.5.
+    for _ in range(steps):
+        p = sigmoid(x @ w + b)                   #: The probabilities now: {np.round(p, 2).tolist()}. Right would be {y.tolist()}.
+        w = w - lr * x.T @ (p - y) / len(x)
+        b = b - lr * (p - y).mean()              #: Move against the gradient: w = {np.round(w, 2).tolist()}, b = {round(float(b), 2)}.
+    return sigmoid(x @ w + b)                    #: After the training: {np.round(1 / (1 + np.exp(-(x @ w + b))), 2).tolist()}.
+#### kmeans | K-Means | - | Clustering | ml | 24 | ml-cluster
+Group the rows of `x` into `k` clusters. Use the first `k` rows as the first centres, so that the result is always the same. Repeat: give each row to its nearest centre, then move each centre to the mean of its rows. Stop when no row changes its cluster. A centre without rows stays where it is. Return the label of each row.
+== hints
+Two steps that repeat: assign, then update. Write them as two separate parts.
+Assign: a distance matrix (N, k) and `argmin(axis=1)`.
+Update: the mean of each group. What if a group is empty?
+== tests
+kmeans(np.array([[0., 0.], [10., 10.], [1., 0.], [9., 10.]]), 2).tolist() -> [0, 1, 0, 1]
+kmeans(np.array([[1.], [2.], [10.], [11.]]), 2).tolist() -> [0, 0, 1, 1]
+kmeans(np.array([[5.], [6.]]), 2).tolist() -> [0, 1]
+kmeans(np.array([[1.], [1.], [1.]]), 2).tolist() -> [0, 0, 0]
+big: np.bincount(kmeans(np.repeat(np.array([[0.], [100.]]), 20000, axis=0)[::-1], 1)).tolist() -> [40000]
+== why
+Interviewers look for four things: the distances without loops, a stop rule, the empty cluster, and the start. Real k-means depends on the start, so one runs it several times, or uses **k-means++**: choose the next centre far away from the ones you have. The loss (the sum of squared distances) never grows. That is a good test.
+== ask
+How do I choose the first centres? | Here the first k rows. In practice k-means++.
+What about an empty cluster? | Keep its old centre.
+== way Brute force: loops | O(steps · N · k · D) in Python | O(N + k · D)
+Compute each distance with plain Python and collect the rows of each cluster.
+---code
+import numpy as np
+
+def kmeans(x, k, steps=100):
+    rows = [tuple(map(float, r)) for r in x]
+    centres, labels = rows[:k], None
+    for _ in range(steps):
+        new = []
+        for r in rows:
+            d = [sum((a - b) ** 2 for a, b in zip(r, c)) for c in centres]
+            new.append(d.index(min(d)))
+        if new == labels:
+            break
+        labels = new
+        for g in range(k):
+            mine = [r for r, t in zip(rows, labels) if t == g]
+            if mine:
+                centres[g] = tuple(sum(v) / len(mine) for v in zip(*mine))
+    return np.array(labels)
+---count
+Each step compares N rows with k centres, D numbers each.
+Space: the labels and the centres.
+---next
+The idea is complete. Now make the two inner loops disappear.
+== best O(steps · N · k · D) in NumPy | O(N · k) | Best: a distance matrix and group means
+Get all distances in one step, take the smallest in each row, and average the rows of each cluster.
+---count
+The same number of multiplications, but in compiled code.
+Space: N · k distances. `a² + b² − 2ab` avoids the larger (N, k, D) array.
+== run
+shapes: 1
+hide: x, k, steps, _, g, new
+run: kmeans(np.array([[1.], [2.], [10.], [11.]]), 2) | Four points on a line
+---
+import numpy as np
+
+def kmeans(x, k, steps=100):
+    centres, labels = x[:k].astype(float).copy(), None       #: The first {k} rows are the first centres: {centres.tolist()}.
+    for _ in range(steps):
+        dist = (x ** 2).sum(1)[:, None] + (centres ** 2).sum(1) - 2 * x @ centres.T     #: The squared distance of each row to each centre.
+        new = dist.argmin(axis=1)                            #: The nearest centre of each row: {new.tolist()}.
+        if labels is not None and (new == labels).all():     #: No row has changed its cluster. Stop. || At least one row has a new cluster. Go on.
+            break
+        labels = new
+        for g in range(k):
+            if (labels == g).any():
+                centres[g] = x[labels == g].mean(axis=0)     #: Move centre {g} to the mean of its rows: {np.round(centres[g], 2).tolist()}.
+    return labels
+#### knn_predict | K Nearest Neighbours | - | Neighbours | ml | 16 | ml-cluster
+`x` has the shape (N, D) and `y` holds N class numbers. For each row of `q`, find the `k` nearest rows of `x` and return the class that appears most often among them. If two classes are equally frequent, take the smaller number.
+== hints
+There is no training. All the work happens when you predict.
+A distance matrix (Q, N). Do you have to sort each row completely?
+`np.bincount(classes).argmax()` gives the most frequent class, and the smaller one if they are equal.
+== tests
+knn_predict(np.array([[0.], [1.], [10.], [11.]]), np.array([0, 0, 1, 1]), np.array([[2.], [9.]]), 3) -> [0, 1]
+knn_predict(np.array([[0.], [4.]]), np.array([1, 0]), np.array([[1.]]), 1) -> [1]
+knn_predict(np.array([[0.], [4.]]), np.array([1, 0]), np.array([[1.]]), 2) -> [0]
+knn_predict(np.array([[0., 0.], [0., 2.], [5., 5.]]), np.array([2, 2, 0]), np.array([[0., 1.]]), 3) -> [2]
+== why
+The square root is not needed, because it does not change the order. Scale the features first, or the one with the largest numbers decides alone. In many dimensions all distances become similar. And each prediction reads all N rows, so large systems use an index.
+== ask
+What if classes are equally frequent? | The smaller class number.
+Are the features scaled? | Assume yes.
+== way Brute force: sort everything | O(Q · N log N) in Python | O(N)
+For each question, compute all distances, sort them, and count the classes of the first k.
+---code
+import numpy as np
+from collections import Counter
+
+def knn_predict(x, y, q, k):
+    out = []
+    for p in q:
+        near = sorted(range(len(x)), key=lambda i: sum((a - b) ** 2 for a, b in zip(x[i], p)))[:k]
+        count = Counter(int(y[i]) for i in near)
+        out.append(min(count, key=lambda c: (-count[c], c)))
+    return out
+---count
+For each of the Q questions: N distances and a sort.
+Space: N distances.
+---next
+You need only the k nearest, not their order, and no Python loop over the rows.
+== best O(Q · N · D) | O(Q · N) | Best: distance matrix and argpartition
+Compute all distances at once. `argpartition` puts the k smallest to the front without sorting the rest.
+---count
+Q · N distances with D numbers each. Finding the k smallest is O(N) for each question.
+Space: the (Q, N) matrix. For many questions, work in blocks.
+== run
+shapes: 1
+hide: x, y, q, k
+run: knn_predict(np.array([[0.], [1.], [10.], [11.]]), np.array([0, 0, 1, 1]), np.array([[2.], [9.]]), 3) | Two questions
+---
+import numpy as np
+
+def knn_predict(x, y, q, k):
+    dist = (q ** 2).sum(1)[:, None] + (x ** 2).sum(1) - 2 * q @ x.T      #: Squared distances. One row for each question, one column for each known point.
+    near = np.argpartition(dist, k - 1, axis=1)[:, :k]                   #: The positions of the {k} nearest points, in any order.
+    classes = y[near]                                                    #: Their classes: {classes.tolist()}.
+    return [int(np.bincount(c).argmax()) for c in classes]               #: The most frequent class in each row wins.
+#### naive_bayes | Naive Bayes Spam Filter | - | Text classifier | ml | 24 | ml-bayes
+`docs` is a list of texts and `labels` the class of each one. Return the most likely class for a new `text`.
+
+Score of a class = log(share of texts with this class) + for each word of the text: log((count of the word in this class + 1) / (all words in this class + number of different words in all texts)).
+
+Words are separated by spaces. Words that never appeared in any text are ignored.
+== hints
+What do you have to count? Texts for each class, and words for each class.
+Why the + 1? What is the probability of a text if one word never appeared in this class?
+Why logarithms? Think of a text with 500 words.
+== tests
+naive_bayes(["win money now", "cheap money", "see you at lunch", "lunch now"], ["spam", "spam", "ok", "ok"], "money money lunch") -> "spam"
+naive_bayes(["win money now", "cheap money", "see you at lunch", "lunch now"], ["spam", "spam", "ok", "ok"], "lunch you") -> "ok"
+naive_bayes(["a", "b", "b"], ["x", "y", "y"], "unknown") -> "y"
+naive_bayes(["a a a", "a b"], ["x", "y"], "b") -> "y"
+== why
+The `+ 1` is called Laplace smoothing. Without it, one new word makes the probability 0 and deletes all other evidence. "Naive" means: it assumes that words do not depend on each other. That is wrong, and it still works well as a first baseline.
+== ask
+What about words that are new? | Ignore them if no class knows them.
+== way Brute force: count again for each word | O(words of text · all words) | O(V)
+For each class and each word, count the word in all texts of that class.
+---code
+from math import log
+
+def naive_bayes(docs, labels, text):
+    known = {w for d in docs for w in d.split()}
+    def score(c):
+        mine = [w for d, l in zip(docs, labels) if l == c for w in d.split()]
+        s = log(labels.count(c) / len(docs))
+        for w in text.split():
+            if w in known:
+                s += log((mine.count(w) + 1) / (len(mine) + len(known)))
+        return s
+    return max(sorted(set(labels)), key=score)
+---count
+Each word of the new text reads all training words again.
+Space: the vocabulary, V different words.
+---next
+In production, you train once and classify millions of texts. What should you prepare?
+== best O(all words) once, O(words · classes) per text | O(V · classes) | Best: count once
+Count the words of each class one time. Classifying a text is then only dict lookups.
+---count
+Training reads each word once. A prediction looks up each word for each class.
+Space: one counter for each class.
+== run
+hide: docs, labels, doc, label, known, c, w
+show: words in each class={c: dict(q) for c, q in words.items()}
+run: naive_bayes(["win money", "cheap money", "see you", "lunch now"], ["spam", "spam", "ok", "ok"], "money lunch") | One word for each side
+---
+from collections import Counter, defaultdict
+from math import log
+
+def naive_bayes(docs, labels, text):
+    words, texts = defaultdict(Counter), Counter(labels)
+    for doc, label in zip(docs, labels):
+        words[label].update(doc.split())             #: Count the words of `{doc}` for the class {label}.
+    known = set().union(*words.values())             #: There are {len(known)} different words.
+    best, best_score = None, float("-inf")
+    for c in sorted(texts):
+        score, total = log(texts[c] / len(docs)), sum(words[c].values())     #: Class {c}: {texts[c]} of {len(docs)} texts. Start with log({texts[c] / len(docs)}) = {round(log(texts[c] / len(docs)), 2)}.
+        for w in text.split():
+            if w in known:
+                score += log((words[c][w] + 1) / (total + len(known)))       #: `{w}` appears {words[c][w]} times here: ({words[c][w]} + 1) / ({total} + {len(known)}). The score is now {round(score, 2)}.
+        if score > best_score:                       #: This is the best class so far. || Lower than the best score, {round(best_score, 2)}.
+            best, best_score = c, score
+    return best
+#### pca | PCA with SVD | - | Dimensions | ml | 20 | ml-bayes
+Reduce `x` (N, D) to its `k` most important directions, and build it back. Return the (N, D) array that you get: the mean plus the part of each row that lies in the first `k` directions.
+== hints
+First subtract the mean of each column. Without this step, the first direction points to the mean.
+`np.linalg.svd(centred, full_matrices=False)` returns `u, s, vt`. The rows of `vt` are the directions, the most important first.
+Down: `centred @ vt[:k].T`. Back: `@ vt[:k]`, then add the mean.
+== tests
+np.round(pca(np.array([[1., 1.], [2., 2.], [3., 3.]]), 1), 3).tolist() -> [[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]]
+np.round(pca(np.array([[0., 0.], [2., 0.], [0., 1.], [2., 1.]]), 1), 3).tolist() -> [[0.0, 0.5], [2.0, 0.5], [0.0, 0.5], [2.0, 0.5]]
+np.round(pca(np.array([[1., 5.], [4., 2.], [0., 3.]]), 2), 3).tolist() -> [[1.0, 5.0], [4.0, 2.0], [0.0, 3.0]]
+== why
+The task returns the array built back, because the sign of a direction is free: `v` and `-v` are both right. Mention this when you compare your result with a library. The share of the variance that a direction explains is `s² / sum(s²)`. This tells you how to choose `k`.
+== ask
+Should I scale the columns too? | Only if they have different units. Here only centre them.
+== way First version: covariance and eigenvectors | O(N · D² + D³) | O(D²)
+Build the covariance matrix of the columns and take the eigenvectors with the largest eigenvalues.
+---code
+import numpy as np
+
+def pca(x, k):
+    mean = x.mean(axis=0)
+    centred = x - mean
+    values, vectors = np.linalg.eigh(centred.T @ centred)
+    top = vectors[:, np.argsort(-values)[:k]]
+    return centred @ top @ top.T + mean
+---count
+The covariance matrix costs N · D², its eigenvectors D³.
+Space: the D × D matrix.
+---next
+Correct. But squaring the data makes small numbers less exact. Is there a way without the covariance matrix?
+== best O(N · D · min(N, D)) | O(N · D) | Best: SVD of the centred data
+SVD gives the directions directly, already sorted by importance.
+---count
+The cost of the SVD. It is more exact than the way over the covariance matrix, and `sklearn` uses it too.
+Space: the three parts of the SVD.
+== run
+shapes: 1
+hide: x, k, u
+run: pca(np.array([[0., 0.], [2., 0.], [0., 1.], [2., 1.]]), 1) | Four corners of a rectangle
+---
+import numpy as np
+
+def pca(x, k):
+    mean = x.mean(axis=0)
+    centred = x - mean                                       #: Subtract the mean {mean.tolist()} from each row.
+    u, s, vt = np.linalg.svd(centred, full_matrices=False)   #: The strength of the directions: {np.round(s, 2).tolist()}. They explain {np.round(100 * s ** 2 / (s ** 2).sum()).astype(int).tolist()} percent.
+    small = centred @ vt[:k].T                               #: Keep {k}: each row is now only {k} numbers.
+    return small @ vt[:k] + mean                             #: Build it back and add the mean.
+#### auc | ROC AUC | - | Metrics | ml | 22 | ml-metrics
+`y` holds 0 and 1, `scores` how sure the model is. AUC is the chance that a random 1 has a higher score than a random 0. An equal score counts as half. Return it, rounded to 4 digits. Both classes appear.
+
+```
+auc([0, 0, 1, 1], [0.1, 0.4, 0.35, 0.8])  ->  0.75        3 of 4 pairs are in the right order
+```
+== hints
+The sentence in the task is already an algorithm: compare all pairs.
+Sort by score. How many 0s are below each 1?
+Equal scores: give all of them the average of their places.
+== tests
+auc([0, 0, 1, 1], [0.1, 0.4, 0.35, 0.8]) -> 0.75
+auc([0, 1], [0.5, 0.5]) -> 0.5
+auc([1, 0], [0.9, 0.1]) -> 1.0
+auc([1, 0, 1, 0], [0.2, 0.2, 0.9, 0.1]) -> 0.875
+big: auc([0, 1] * 50000, list(range(100000))) -> 0.5
+== why
+Explain AUC with pairs, not with a curve. It is easier to understand and leads to this solution. AUC looks only at the order. If 99 % of the rows are 0, AUC can be high while most alarms are false. Then also report precision and recall.
+== ask
+How do equal scores count? | Half.
+Do both classes always appear? | Yes. Otherwise AUC is not defined.
+== way Brute force: all pairs | O(P · N) | O(1)
+Compare each 1 with each 0.
+---code
+def auc(y, scores):
+    pos = [s for s, t in zip(scores, y) if t]
+    neg = [s for s, t in zip(scores, y) if not t]
+    wins = sum((a > b) + 0.5 * (a == b) for a in pos for b in neg)
+    return round(wins / (len(pos) * len(neg)), 4)
+---count
+P positives times N negatives. For 50,000 of each, that is 2.5 billion pairs.
+Space: the two lists.
+---next
+Each 1 asks: how many 0s are below me? Sort once, and you know it for all.
+== best O(n log n) | O(n) | Best: sort and count the zeros below
+Go through the scores from low to high. Handle equal scores as one group: each 1 in it beats all zeros before the group, and half of the zeros inside.
+---count
+One sort, then one walk.
+Space: the sorted list.
+== run
+hide: y, scores, i, j, pairs
+show: sorted (score, label)=pairs
+run: auc([0, 0, 1, 1], [0.1, 0.4, 0.35, 0.8]) | Normal case
+run: auc([1, 0, 1, 0], [0.2, 0.2, 0.9, 0.1]) | An equal pair
+---
+def auc(y, scores):
+    pairs = sorted(zip(scores, y))                   #: Sort by score: {pairs}.
+    below, wins, i = 0, 0.0, 0                       # zeros below, pairs in the right order
+    while i < len(pairs):
+        j = i
+        while j < len(pairs) and pairs[j][0] == pairs[i][0]:
+            j += 1
+        ones = sum(t for _, t in pairs[i:j])
+        zeros = j - i - ones                         #: Score {pairs[i][0]}: {ones} with label 1 and {zeros} with label 0.
+        wins += ones * (below + zeros / 2)
+        below += zeros                               #: Pairs in the right order so far: {wins}. Zeros passed: {below}.
+        i = j
+    return round(wins / (below * (len(y) - below)), 4)       #: {wins} of {below * (len(y) - below)} pairs.
+#### macro_f1 | Precision, Recall and Macro F1 | - | Metrics | ml | 16 | ml-metrics
+`y` are the right classes, `p` the predicted ones. Return the macro F1: the F1 of each class, averaged over all classes that appear in `y` or `p`. Round to 4 digits.
+
+- precision = right ones / all that were predicted as this class
+- recall = right ones / all that really are this class
+- F1 = 2 · precision · recall / (precision + recall), or 0 if nothing was right
+== hints
+For each class you need three counts. Which ones?
+There is a shorter formula: F1 = 2 · right / (predicted + real).
+One pass over the data can fill all counters.
+== tests
+macro_f1(["a", "a", "b"], ["a", "b", "b"]) -> 0.6667
+macro_f1([0, 1], [0, 1]) -> 1.0
+macro_f1([0, 0, 0, 1], [0, 0, 0, 0]) -> 0.4286
+macro_f1([0], [1]) -> 0.0
+== why
+Look at the third test: 75 % of the answers are right, but macro F1 is only 0.43, because the rare class is never found. Accuracy hides this. **Micro** F1 adds the counts of all classes first. With one label for each row, it is the same as accuracy.
+== ask
+Macro or micro? | Macro: each class counts the same.
+What if a class is never predicted? | Its F1 is 0.
+== way Brute force: three passes for each class | O(n · k) | O(k)
+For each class, count right, predicted and real ones in separate passes.
+---code
+def macro_f1(y, p):
+    out = []
+    for c in set(y) | set(p):
+        right = sum(a == b == c for a, b in zip(y, p))
+        predicted = sum(b == c for b in p)
+        real = sum(a == c for a in y)
+        precision = right / predicted if predicted else 0
+        recall = right / real if real else 0
+        out.append(2 * precision * recall / (precision + recall) if right else 0)
+    return round(sum(out) / len(out), 4)
+---count
+Three passes over n rows for each of the k classes.
+Space: one value for each class.
+---next
+With 1,000 classes that is 3,000 passes. Can one pass be enough?
+== best O(n + k) | O(k) | Best: three counters in one pass
+Count real, predicted and right ones for all classes together. Then use the short formula.
+---count
+One pass over the data, one over the classes.
+Space: three counters.
+== run
+hide: y, p
+show: real=dict(real) ;; predicted=dict(predicted) ;; right=dict(right)
+run: macro_f1([0, 0, 0, 1], [0, 0, 0, 0]) | The rare class is missed
+---
+from collections import Counter
+
+def macro_f1(y, p):
+    real, predicted = Counter(y), Counter(p)                 #: How often is each class real, and how often predicted?
+    right = Counter(a for a, b in zip(y, p) if a == b)       #: How often is it right?
+    classes = real.keys() | predicted.keys()
+    f1 = [2 * right[c] / (real[c] + predicted[c]) for c in sorted(classes)]      #: F1 of each class: {[round(v, 2) for v in f1]}.
+    return round(sum(f1) / len(f1), 4)                       #: The average is {round(sum(f1) / len(f1), 4)}.
+#### standardize | Standardize without a Leak | - | Data | ml | 12 | ml-data
+Bring each column of `train` to mean 0 and standard deviation 1. Change `test` with the **same** numbers. A column that is always the same must not give `nan`. Return both arrays.
+== hints
+Which rows may you use to compute the mean? Think about what you know in production.
+What is the standard deviation of a constant column? What do you divide by then?
+== tests
+[np.round(a, 3).tolist() for a in standardize(np.array([[1., 5.], [3., 5.]]), np.array([[2., 5.], [5., 6.]]))] -> [[[-1.0, 0.0], [1.0, 0.0]], [[0.0, 0.0], [3.0, 1.0]]]
+[np.round(a, 3).tolist() for a in standardize(np.array([[0.], [2.], [4.]]), np.array([[2.]]))] -> [[[-1.225], [0.0], [1.225]], [[0.0]]]
+== why
+If you compute the mean with the test rows, the test data has influenced the training. This is called **leakage**, and the result looks better than it is. The same rule holds for filling gaps, choosing features and building a vocabulary: fit on the training data, apply to both.
+== ask
+Which data may I use for the mean? | Only the training data.
+What about a constant column? | It becomes 0.
+== way Brute force: column by column | O(N · D) in Python | O(D)
+Compute mean and standard deviation of each column with loops.
+---code
+import numpy as np
+
+def standardize(train, test):
+    a, b = train.astype(float).copy(), test.astype(float).copy()
+    for j in range(train.shape[1]):
+        col = [float(v) for v in train[:, j]]
+        mean = sum(col) / len(col)
+        std = (sum((v - mean) ** 2 for v in col) / len(col)) ** 0.5
+        for part in (a, b):
+            for i in range(len(part)):
+                part[i, j] = (part[i, j] - mean) / (std if std > 0 else 1)
+    return a, b
+---count
+Each number is read twice, in Python.
+Space: both results.
+---next
+Good rules. Now in three lines.
+== best O(N · D) | O(D) | Best: mean and deviation along axis 0
+Two numbers for each column from the training rows. Broadcasting applies them to both arrays.
+---count
+Two passes over the training data, one over the test data, in compiled code.
+Space: two rows with D numbers, besides the results.
+== run
+shapes: 1
+run: standardize(np.array([[1., 5.], [3., 5.]]), np.array([[2., 5.], [5., 6.]])) | One constant column
+---
+import numpy as np
+
+def standardize(train, test):
+    mean, std = train.mean(axis=0), train.std(axis=0)        #: From the training rows only: mean {mean.tolist()}, deviation {std.tolist()}.
+    std = np.where(std == 0, 1, std)                         #: A deviation of 0 becomes 1, so the division is safe: {std.tolist()}.
+    return (train - mean) / std, (test - mean) / std         #: Use the same numbers for both arrays.
+#### stratified_folds | Stratified Folds | - | Data | ml | 14 | ml-data
+For cross-validation, give each row a fold number from 0 to k − 1, so that every class is spread evenly over the folds. Go through the rows in order: the first row of a class goes to fold 0, the second to fold 1, and so on, and then again from 0. Return the fold of each row.
+
+```
+folds(["a", "a", "a", "b", "b", "a"], 2)  ->  [0, 1, 0, 0, 1, 1]
+```
+== hints
+What do you need to know about a row to choose its fold? Only how many of its class came before.
+One counter for each class. Which operation goes back to 0 after k − 1?
+== tests
+folds(["a", "a", "a", "b", "b", "a"], 2) -> [0, 1, 0, 0, 1, 1]
+folds([1, 1, 1], 3) -> [0, 1, 2]
+folds([], 2) -> []
+folds([0, 1, 0, 1, 0, 1], 3) -> [0, 0, 1, 1, 2, 2]
+big: folds([0] * 100000, 4)[-1] -> 3
+== why
+Shuffle the rows before this step if their order has a meaning. Two cases need another way: rows that belong together (several rows of one user) must be in the **same** fold, and data with a time order needs the past for training and the future for testing.
+== ask
+Should I shuffle? | Not here, so that the result is always the same.
+Can a class have fewer rows than folds? | Yes. Then some folds do not have it.
+== way Brute force: count the rows before | O(n²) | O(n)
+For each row, count how many earlier rows have the same class.
+---code
+def folds(labels, k):
+    return [labels[:i].count(c) % k for i, c in enumerate(labels)]
+---count
+Row i reads all rows before it: n · n / 2 steps.
+Space: a copy of the part before, O(n).
+---next
+You count the same rows again and again. Remember the counts.
+== best O(n) | O(classes) | Best: one counter for each class
+Keep how many rows of each class you have seen. The count modulo k is the fold.
+---count
+One dict step for each row.
+Space: one number for each class.
+== run
+hide: labels, k
+show: seen=dict(seen)
+ptr labels: i
+run: folds(["a", "a", "a", "b", "b", "a"], 2) | Two classes
+---
+from collections import Counter
+
+def folds(labels, k):
+    seen, out = Counter(), []
+    for i, c in enumerate(labels):
+        out.append(seen[c] % k)          #: {seen[c]} rows with class {c} came before. Fold {seen[c]} % {k} = {out[-1]}.
+        seen[c] += 1
+    return out
+==== DRILLS
+## predict | What does the sigmoid give?
+from math import exp
+s = lambda z: 1 / (1 + exp(-z))
+print(s(0), s(100) > 0.999, round(s(2) + s(-2), 6))
+---why
+At 0 it is exactly one half. Far to the right it goes to 1. And `s(z) + s(-z)` is always 1.
+
+## predict | Precision and recall
+right, predicted, real = 8, 10, 40
+print(right / predicted, right / real)
+---why
+8 of 10 alarms were true: precision 0.8. But only 8 of 40 real cases were found: recall 0.2.
+
+## predict | A model that always says no
+y = [0] * 95 + [1] * 5
+p = [0] * 100
+print(sum(a == b for a, b in zip(y, p)) / 100, sum(a == b == 1 for a, b in zip(y, p)) / 5)
+---why
+95 % accuracy, but it finds none of the five cases. With rare classes, accuracy says nothing.
+
+## bug | The gradient goes up
+def fit(x, y, lr=0.1, steps=200):
+    """y = w * x with plain numbers."""
+    w = 0.0
+    for _ in range(steps):
+        grad = sum(2 * (w * a - b) * a for a, b in zip(x, y)) / len(x)
+        w += lr * grad
+    return round(w, 2)
+---tests
+fit([1, 2], [3, 6]) -> 3.0
+fit([1], [0]) -> 0.0
+---fix
+def fit(x, y, lr=0.1, steps=200):
+    """y = w * x with plain numbers."""
+    w = 0.0
+    for _ in range(steps):
+        grad = sum(2 * (w * a - b) * a for a, b in zip(x, y)) / len(x)
+        w -= lr * grad
+    return round(w, 2)
+---why
+The gradient points to where the loss **grows**. Go the other way: minus. If the loss goes up in every step, check the sign first, then the learning rate.
+
+## bug | The test data has helped
+import numpy as np
+
+def prepare(train, test):
+    both = np.concatenate([train, test])
+    mean = both.mean(axis=0)
+    return (train - mean).tolist(), (test - mean).tolist()
+---tests
+prepare(np.array([1., 3.]), np.array([10.])) -> ([-1.0, 1.0], [8.0])
+prepare(np.array([0., 0.]), np.array([6.])) -> ([0.0, 0.0], [6.0])
+---fix
+import numpy as np
+
+def prepare(train, test):
+    mean = train.mean(axis=0)
+    return (train - mean).tolist(), (test - mean).tolist()
+---why
+The mean may only come from the training data. Otherwise information from the test data leaks into the training.
+
+## bug | One empty cluster breaks everything
+import numpy as np
+
+def move(x, labels, centres):
+    """New centres: the mean of each cluster."""
+    return np.array([x[labels == g].mean(axis=0) for g in range(len(centres))]).tolist()
+---tests
+move(np.array([[1.], [3.]]), np.array([0, 0]), np.array([[0.], [9.]])) -> [[2.0], [9.0]]
+move(np.array([[1.], [3.]]), np.array([0, 1]), np.array([[0.], [9.]])) -> [[1.0], [3.0]]
+---fix
+import numpy as np
+
+def move(x, labels, centres):
+    """New centres: the mean of each cluster."""
+    return np.array([x[labels == g].mean(axis=0) if (labels == g).any() else centres[g]
+                     for g in range(len(centres))]).tolist()
+---why
+The mean of no rows is `nan`. In the next step, every distance to this centre is `nan` too. Keep the old centre, or choose a new one.
+
+## fill | Log loss that does not fail
+import numpy as np
+
+def log_loss(y, p):
+    p = np.clip(p, ____)
+    return round(float(-(y * np.log(p) + (1 - y) * np.log(1 - p)).mean()), 3)
+---tests
+log_loss(np.array([1, 0]), np.array([0.5, 0.5])) -> 0.693
+log_loss(np.array([1, 0]), np.array([1.0, 0.0])) -> 0.0
+np.isfinite(log_loss(np.array([1]), np.array([0.0]))).item() -> True
+---answer
+1e-12, 1 - 1e-12
+---why
+`log(0)` is minus infinity. One row with a probability of exactly 0 would make the whole loss infinite.
+
+## fill | Gradient of all weights
+import numpy as np
+
+def gradient(x, y, w):
+    """Mean squared error, without b."""
+    error = x @ w - y
+    return (2 / len(x) * ____).tolist()
+---tests
+gradient(np.array([[1., 0.], [0., 1.]]), np.array([1., 1.]), np.zeros(2)) -> [-1.0, -1.0]
+gradient(np.array([[2.]]), np.array([4.]), np.array([2.])) -> [0.0]
+---answer
+x.T @ error
+---why
+(D, N) @ (N,) gives (D,): one number for each weight. Check the shape, and you cannot mix up the order.
+
+## fill | Mini-batches
+def batches(rows, size):
+    return [rows[i:i + size] for i in ____]
+---tests
+batches([1, 2, 3, 4, 5], 2) -> [[1, 2], [3, 4], [5]]
+batches([], 3) -> []
+batches([1, 2], 5) -> [[1, 2]]
+---answer
+range(0, len(rows), size)
+---why
+The last batch may be smaller. Shuffle the rows before each epoch, outside this function.
+
+## cost | Predict with nearest neighbours
+# N stored rows, D numbers each. One question.
+def predict(x, y, q, k):
+    dist = ((x - q) ** 2).sum(axis=1)
+    return y[dist.argmin()]
+---options
+O(1) ; O(D) ; O(N · D) ; O(N² · D)
+---answer
+O(N · D)
+---why
+Every stored row is compared. There is no training, so all the cost comes at prediction time. Linear regression is the opposite: O(D) for each prediction.
+
+## cost | One step of k-means
+# N rows, k centres, D numbers
+def assign(x, centres):
+    return ((x[:, None] - centres) ** 2).sum(-1).argmin(1)
+---options
+O(N · D) ; O(N · k) ; O(N · k · D) ; O(N² · D)
+---answer
+O(N · k · D)
+---why
+Each row is compared with each centre, and each comparison reads D numbers.
+
+## cost | The closed solution
+import numpy as np
+# N rows, D features
+def solve(x, y):
+    return np.linalg.solve(x.T @ x, x.T @ y)
+---options
+O(N · D) ; O(N · D²) ; O(N · D² + D³) ; O(N³)
+---answer
+O(N · D² + D³)
+---why
+`x.T @ x` costs N · D², and solving a D × D system costs D³. This is good for 100 features, but not for 100,000.

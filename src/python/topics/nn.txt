@@ -1,0 +1,603 @@
+@topic Neural networks
+#### cross_entropy | Cross-Entropy from Scores | - | Loss | ml | 18 | nn-loss
+`scores` has the shape (N, C): raw numbers for each class. `targets` holds the right class of each row. Return the mean of `-log(probability of the right class)`. Rows with the target `-100` do not count. If no row counts, return 0.0. It must work for scores such as 1000.
+
+```
+cross_entropy(np.array([[0., 0.]]), np.array([1]))  ->  0.693        log(2)
+```
+== hints
+Softmax, then log, then take one number from each row. Which two of these steps can you join?
+`log(softmax(x)) = x - log(sum(exp(x)))`. Subtract the maximum first, and nothing overflows.
+Select the rows that count with a mask. Do it before you pick the right class.
+== tests
+round(cross_entropy(np.array([[0., 0.]]), np.array([1])), 3) -> 0.693
+round(cross_entropy(np.array([[1000., 0.], [0., 1000.]]), np.array([0, 0])), 3) -> 500.0
+round(cross_entropy(np.array([[2., 1., 0.], [0., 0., 0.]]), np.array([0, -100])), 4) -> 0.4076
+cross_entropy(np.array([[1., 2.]]), np.array([-100])) -> 0.0
+round(cross_entropy(np.array([[1., 2., 3.], [3., 2., 1.]]), np.array([2, 2])), 4) -> 1.4076
+== why
+`-100` is the value that PyTorch uses by default for "ignore this place", for example for padding. Two checks that always work: a model that knows nothing has the loss `log(C)`, and a wrong answer with a probability of 0 would give infinity if you take softmax and log separately.
+== ask
+Are these probabilities or raw scores? | Raw scores (logits).
+Mean or sum? | The mean over the rows that count.
+== way Brute force: loops | O(N · C) in Python | O(C)
+For each row, compute the softmax with the maximum subtracted, and take the logarithm of the right probability.
+---code
+import numpy as np
+from math import exp, log
+
+def cross_entropy(scores, targets):
+    total, n = 0.0, 0
+    for row, t in zip(scores.tolist(), targets.tolist()):
+        if t == -100:
+            continue
+        top = max(row)
+        total += top - row[t] + log(sum(exp(v - top) for v in row))
+        n += 1
+    return total / n if n else 0.0
+---count
+N rows with C numbers, in Python.
+Space: one row.
+---next
+Good: the logarithm of the sum is safe. Now for a batch without loops.
+== best O(N · C) | O(N · C) | Best: log-softmax and two index lists
+Compute the logarithms of all probabilities at once. Then pick one from each row.
+---count
+Each number is touched a few times, in compiled code.
+Space: the logarithms, N · C.
+== run
+shapes: 1
+run: cross_entropy(np.array([[2., 1., 0.], [0., 0., 0.]]), np.array([0, -100])) | The second row does not count
+---
+import numpy as np
+
+def cross_entropy(scores, targets):
+    keep = targets != -100                               #: {int(keep.sum())} of {len(targets)} rows count.
+    if not keep.any():
+        return 0.0
+    x, t = scores[keep], targets[keep]
+    x = x - x.max(axis=1, keepdims=True)                 #: Subtract the maximum of each row. Now `exp` is safe.
+    logp = x - np.log(np.exp(x).sum(axis=1, keepdims=True))      #: The logarithm of each probability: {np.round(logp, 2).tolist()}.
+    return float(-logp[np.arange(len(t)), t].mean())     #: Take the right class of each row, change the sign, and average.
+#### mlp_gradients | Backpropagation through Two Layers | - | Backpropagation | ml | 28 | nn-basics
+A small network: `h = relu(x @ w1)`, `scores = h @ w2`, loss = mean cross-entropy. `x` is (N, D), `w1` is (D, H), `w2` is (H, C), `y` holds the right classes. Return the gradients of `w1` and `w2`.
+== hints
+Start at the end. The gradient of the loss for the scores is `(probabilities - one-hot targets) / N`.
+Going back through `h @ w2`: `w2` gets `h.T @ g`, and `h` gets `g @ w2.T`.
+ReLU lets the gradient through where its input was positive, and stops it elsewhere.
+== tests
+[np.round(g, 4).tolist() for g in mlp_gradients(np.array([[1., 2.]]), np.array([0]), np.array([[1., -1.], [0., 1.]]), np.array([[1., 0.], [0., 1.]]))] -> [[[-0.5, 0.5], [-1.0, 1.0]], [[-0.5, 0.5], [-0.5, 0.5]]]
+[np.round(g, 4).tolist() for g in mlp_gradients(np.array([[1., 0.], [0., 1.]]), np.array([0, 1]), np.array([[1., -1.], [-1., 1.]]), np.array([[0., 0.], [0., 0.]]))] -> [[[0.0, 0.0], [0.0, 0.0]], [[-0.25, 0.25], [0.25, -0.25]]]
+[g.shape for g in mlp_gradients(np.ones((5, 3)), np.zeros(5, dtype=int), np.ones((3, 4)), np.ones((4, 2)))] -> [(3, 4), (4, 2)]
+== why
+You do not have to remember the formulas. Each gradient has the **same shape** as its weight, and mostly only one product fits. Finish with the check by small changes, and say that you would always do this for hand-written gradients.
+== ask
+Are there bias terms? | Not here, to keep it short.
+Which loss? | Cross-entropy on raw scores, averaged over the rows.
+== way Brute force: change each weight a little | O(P · one forward pass) | O(P)
+Move one weight up and down a little, and see how the loss changes. `P` is the number of weights.
+---code
+import numpy as np
+
+def mlp_gradients(x, y, w1, w2, h=1e-5):
+    def loss(a, b):
+        s = np.maximum(0, x @ a) @ b
+        s = s - s.max(axis=1, keepdims=True)
+        return -(s - np.log(np.exp(s).sum(axis=1, keepdims=True)))[np.arange(len(y)), y].mean()
+    out = []
+    for k, w in enumerate((w1, w2)):
+        g = np.zeros_like(w)
+        for i in np.ndindex(w.shape):
+            up, down = [w1.copy(), w2.copy()], [w1.copy(), w2.copy()]
+            up[k][i] += h
+            down[k][i] -= h
+            g[i] = (loss(*up) - loss(*down)) / (2 * h)
+        out.append(g)
+    return out
+---count
+Two forward passes for each of the P weights. With a million weights, that is two million passes for one step.
+Space: the gradients.
+---next
+Perfect as a test, impossible for training. How do you get all gradients with one pass?
+== best O(one forward + one backward pass) | O(activations) | Best: go backwards, layer by layer
+Keep the values of the forward pass. Start at the loss and send the gradient back through each step.
+---count
+The backward pass does about the same work as the forward pass, for all weights together.
+Space: the values of each layer must stay in memory until the backward pass. That is why training needs much more memory than prediction.
+== run
+shapes: 1
+hide: x, y, w1, w2
+run: mlp_gradients(np.array([[1., 2.]]), np.array([0]), np.array([[1., -1.], [0., 0.25]]), np.array([[1., 0.], [0., 1.]])) | One row
+---
+import numpy as np
+
+def mlp_gradients(x, y, w1, w2):
+    z = x @ w1
+    h = np.maximum(0, z)                                 #: Forward: {z.tolist()} goes through ReLU and becomes {h.tolist()}.
+    s = h @ w2
+    p = np.exp(s - s.max(axis=1, keepdims=True))
+    p = p / p.sum(axis=1, keepdims=True)                 #: The probabilities: {np.round(p, 2).tolist()}. The right class is {y.tolist()}.
+    g = p.copy()
+    g[np.arange(len(y)), y] -= 1
+    g = g / len(y)                                       #: Backward: the gradient of the scores is probability minus target: {np.round(g, 2).tolist()}.
+    g2 = h.T @ g                                         #: The gradient of w2 has the shape {g2.shape}, like w2.
+    gh = (g @ w2.T) * (z > 0)                            #: Send it back to h. Where ReLU gave 0, nothing goes through: {np.round(gh, 2).tolist()}.
+    g1 = x.T @ gh                                        #: The gradient of w1 has the shape {g1.shape}, like w1.
+    return g1, g2
+#### adam | Adam Optimizer | - | Optimizer | ml | 18 | nn-optim
+`grads` is a list of gradients, one for each step. All have the shape of `w`. Apply Adam to `w`, step by step, and return the new weights.
+
+- `m = b1 · m + (1 − b1) · g` and `v = b2 · v + (1 − b2) · g²`, both start at 0
+- Correct the start: `m / (1 − b1ᵗ)` and `v / (1 − b2ᵗ)`, with t = 1, 2, 3, ...
+- `w = w − lr · m / (√v + eps)`, with the corrected values
+== hints
+Two memories for each weight: the average direction and the average size.
+Both start at 0, so they are too small in the first steps. That is why they are corrected.
+What does t start with? With t = 0 you would divide by 0.
+== tests
+np.round(adam(np.array([1., 1.]), [np.array([0.5, -2.])], lr=0.1), 4).tolist() -> [0.9, 1.1]
+np.round(adam(np.array([0.]), [np.array([1.])] * 3, lr=0.1), 4).tolist() -> [-0.3]
+np.round(adam(np.array([1.]), [np.array([1.]), np.array([-1.])], lr=0.1), 4).tolist() -> [0.9053]
+np.round(adam(np.array([2.]), [np.array([0.])], lr=0.1), 4).tolist() -> [2.0]
+== why
+Look at the first test: the gradients 0.5 and −2 move both weights by exactly 0.1. In the first step, Adam uses only the **direction**. So one learning rate fits all weights. AdamW adds a weight decay directly to the weights: `w -= lr * decay * w`. It is the usual choice for transformers.
+== ask
+Are the standard values fine? | Yes: b1 = 0.9, b2 = 0.999, eps = 1e-8.
+== way Brute force: weight by weight | O(steps · P) in Python | O(P)
+Keep two Python lists and update each weight in a loop.
+---code
+import numpy as np
+
+def adam(w, grads, lr=0.001, b1=0.9, b2=0.999, eps=1e-8):
+    w = [float(v) for v in w]
+    m, v = [0.0] * len(w), [0.0] * len(w)
+    for t, g in enumerate(grads, 1):
+        for i in range(len(w)):
+            m[i] = b1 * m[i] + (1 - b1) * g[i]
+            v[i] = b2 * v[i] + (1 - b2) * g[i] ** 2
+            w[i] -= lr * (m[i] / (1 - b1 ** t)) / ((v[i] / (1 - b2 ** t)) ** 0.5 + eps)
+    return np.array(w)
+---count
+Each step touches all P weights, in Python.
+Space: two numbers for each weight.
+---next
+The formulas are right. Now for whole arrays, of any shape.
+== best O(steps · P) | O(P) | Best: the same formulas on arrays
+Every line works on all weights at once.
+---count
+A few operations for each weight and step.
+Space: two extra arrays with the shape of the weights. So Adam needs three times the memory of the weights.
+== run
+shapes: 1
+hide: grads, lr, b1, b2, eps
+run: adam(np.array([1., 1.]), [np.array([0.5, -2.]), np.array([0.5, 2.])], lr=0.1) | Two steps
+---
+import numpy as np
+
+def adam(w, grads, lr=0.001, b1=0.9, b2=0.999, eps=1e-8):
+    w, m, v = w.astype(float).copy(), np.zeros_like(w, dtype=float), np.zeros_like(w, dtype=float)
+    for t, g in enumerate(grads, 1):
+        m = b1 * m + (1 - b1) * g                #: Step {t}, gradient {g.tolist()}. Average direction: {np.round(m, 3).tolist()}.
+        v = b2 * v + (1 - b2) * g ** 2
+        m_hat = m / (1 - b1 ** t)
+        v_hat = v / (1 - b2 ** t)                #: Correct the slow start: direction {np.round(m_hat, 2).tolist()}, size {np.round(np.sqrt(v_hat), 2).tolist()}.
+        w = w - lr * m_hat / (np.sqrt(v_hat) + eps)      #: Move by direction / size · {lr}. The weights are {np.round(w, 3).tolist()}.
+    return w
+#### layer_norm | Layer Normalization | - | Layers | ml | 12 | nn-layers
+`x` has any shape, its last axis has D numbers. Bring each vector of D numbers to mean 0 and variance 1. Add `eps` to the variance before the root. Then multiply by `scale` and add `shift` (both have D numbers).
+== hints
+Which axis do you average over? Not the batch.
+`keepdims=True`, so that the mean fits again.
+The variance here divides by D, not by D − 1. That is the default of NumPy, but not of PyTorch's `var`.
+== tests
+np.round(layer_norm(np.array([[1., 2., 3.]]), np.ones(3), np.zeros(3)), 3).tolist() -> [[-1.225, 0.0, 1.225]]
+np.round(layer_norm(np.array([[5., 5.]]), np.ones(2), np.array([1., 2.])), 3).tolist() -> [[1.0, 2.0]]
+np.round(layer_norm(np.array([[[0., 2.], [10., 20.]]]), np.array([2., 1.]), np.zeros(2)), 3).tolist() -> [[[-2.0, 1.0], [-2.0, 1.0]]]
+== why
+Layer norm works on each vector alone. So it does not depend on the batch, and it behaves the same in training and prediction. Batch norm averages over the batch and needs stored averages for prediction. Many new models use **RMSNorm**, which leaves out the mean: `x / sqrt(mean(x²)) * scale`.
+== ask
+Over which axis? | Only the last one.
+== way Brute force: one vector at a time | O(size of x) in Python | O(1) extra
+Go through all vectors with a loop and normalize each one.
+---code
+import numpy as np
+
+def layer_norm(x, scale, shift, eps=1e-5):
+    flat = x.reshape(-1, x.shape[-1]).astype(float)
+    out = np.zeros_like(flat)
+    for i, row in enumerate(flat):
+        mean = sum(row) / len(row)
+        var = sum((v - mean) ** 2 for v in row) / len(row)
+        for j, v in enumerate(row):
+            out[i, j] = (v - mean) / (var + eps) ** 0.5 * scale[j] + shift[j]
+    return out.reshape(x.shape)
+---count
+Each number is read three times, in Python.
+Space: the result.
+---next
+Write it so that it works for any number of axes, without a loop.
+== best O(size of x) | O(size of x) | Best: mean and variance over the last axis
+`axis=-1` always means the last axis, no matter how many there are.
+---count
+Each number is used a few times, in compiled code.
+Space: the result.
+== run
+shapes: 1
+hide: eps
+run: layer_norm(np.array([[1., 2., 3.], [10., 10., 40.]]), np.ones(3), np.zeros(3)) | Two vectors
+---
+import numpy as np
+
+def layer_norm(x, scale, shift, eps=1e-5):
+    mean = x.mean(axis=-1, keepdims=True)                #: The mean of each vector: {mean.ravel().tolist()}.
+    var = x.var(axis=-1, keepdims=True)                  #: The variance of each vector: {np.round(var, 2).ravel().tolist()}.
+    return (x - mean) / np.sqrt(var + eps) * scale + shift       #: Now every vector has the mean 0 and the variance 1. Then scale and shift.
+#### conv2d | 2D Convolution | - | Layers | ml | 24 | nn-layers
+`image` is (H, W), `kernel` is (K, K). Put the kernel on each place, multiply the numbers that lie on top of each other, and add them up. `pad` adds zeros around the image, `stride` is the step size. As in all deep learning libraries, the kernel is **not** turned.
+== hints
+How large is the result? `(H + 2 · pad − K) // stride + 1`, and the same for W.
+Two loops over the places. What is the same as the two inner loops?
+`np.lib.stride_tricks.sliding_window_view(x, (K, K))` gives all windows without copying.
+== tests
+conv2d(np.array([[1., 2., 3.], [4., 5., 6.], [7., 8., 9.]]), np.array([[1., 0.], [0., 1.]])).tolist() -> [[6.0, 8.0], [12.0, 14.0]]
+conv2d(np.ones((3, 3)), np.ones((3, 3)), pad=1).tolist() -> [[4.0, 6.0, 4.0], [6.0, 9.0, 6.0], [4.0, 6.0, 4.0]]
+conv2d(np.arange(16.).reshape(4, 4), np.ones((2, 2)), stride=2).tolist() -> [[10.0, 18.0], [42.0, 50.0]]
+conv2d(np.ones((28, 28)), np.ones((5, 5)), stride=2, pad=2).shape -> (14, 14)
+== why
+Know the formula for the size by heart. "28 × 28, kernel 5, padding 2, stride 2" gives 14 × 14. With C input channels and F filters, the kernel has the shape (F, C, K, K), and each filter adds up over all input channels: `F · C · K² + F` weights, no matter how large the image is.
+== ask
+Is the kernel turned, as in mathematics? | No.
+How many channels? | One. Then I explain how it grows.
+== way Brute force: four loops | O(H · W · K²) in Python | O(H · W)
+For each place of the result, go through all numbers of the kernel.
+---code
+import numpy as np
+
+def conv2d(image, kernel, stride=1, pad=0):
+    x, k = np.pad(image, pad), len(kernel)
+    rows, cols = (x.shape[0] - k) // stride + 1, (x.shape[1] - k) // stride + 1
+    out = np.zeros((rows, cols))
+    for r in range(rows):
+        for c in range(cols):
+            for i in range(k):
+                for j in range(k):
+                    out[r, c] += x[r * stride + i, c * stride + j] * kernel[i, j]
+    return out
+---count
+K² multiplications for each of the H · W places, in Python.
+Space: the result and the padded image.
+---next
+Good. Replace the two inner loops.
+== way Better: a slice for each place | O(H · W) steps in Python | O(H · W)
+Cut out the window and multiply it with the kernel in one step.
+---code
+import numpy as np
+
+def conv2d(image, kernel, stride=1, pad=0):
+    x, k = np.pad(image, pad), len(kernel)
+    rows, cols = (x.shape[0] - k) // stride + 1, (x.shape[1] - k) // stride + 1
+    out = np.zeros((rows, cols))
+    for r in range(rows):
+        for c in range(cols):
+            a, b = r * stride, c * stride
+            out[r, c] = (x[a:a + k, b:b + k] * kernel).sum()
+    return out
+---count
+The same multiplications, but only H · W Python steps.
+Space: the result.
+---next
+Most people stop here, and that is fine. Can you remove the last two loops?
+== best O(H · W · K²) in NumPy | O(H · W) | Best: all windows at once
+Look at the image as a table of windows with the shape (rows, cols, K, K). One `einsum` multiplies every window with the kernel.
+---count
+The same number of multiplications, all in compiled code. The windows are a view, so they need no extra memory.
+Space: the result and the padded image.
+== run
+shapes: 1
+hide: stride, pad, image
+run: conv2d(np.array([[1., 2., 3.], [4., 5., 6.], [7., 8., 9.]]), np.array([[1., 0.], [0., 1.]])) | A 2 × 2 kernel
+run: conv2d(np.ones((3, 3)), np.ones((3, 3)), pad=1) | With padding
+---
+import numpy as np
+
+def conv2d(image, kernel, stride=1, pad=0):
+    x, k = np.pad(image, pad), len(kernel)               #: Add {pad} rows of zeros on each side. The image is now {x.shape}.
+    windows = np.lib.stride_tricks.sliding_window_view(x, (k, k))[::stride, ::stride]     #: All windows: {windows.shape[0]} × {windows.shape[1]} places with {k} × {k} numbers each. The first one is {windows[0, 0].tolist()}.
+    return np.einsum("rcij,ij->rc", windows, kernel)     #: Multiply each window with the kernel and add up.
+#### lr_at | Learning Rate with Warmup and Cosine | - | Optimizer | ml | 12 | nn-optim
+Return the learning rate for `step` (0, 1, 2, ...). In the first `warmup` steps it grows evenly: step 0 gives `top / warmup`, and step `warmup − 1` gives `top`. After that it falls along half a cosine from `top` to 0 at step `total`. After `total` it stays 0.
+== hints
+Two cases. Which one is the easy one?
+For the cosine you need the progress from 0 to 1: `(step − warmup) / (total − warmup)`.
+`0.5 · (1 + cos(π · progress))` goes from 1 to 0.
+== tests
+[round(lr_at(s, 4, 12, 1.0), 3) for s in range(0, 13, 2)] -> [0.25, 0.75, 1.0, 0.854, 0.5, 0.146, 0.0]
+lr_at(3, 4, 12, 0.5) -> 0.5
+round(lr_at(4, 4, 12, 0.5), 3) -> 0.5
+round(lr_at(20, 4, 12, 0.5), 3) -> 0.0
+round(lr_at(0, 0, 10, 1.0), 3) -> 1.0
+== why
+Test the places where the cases meet: the last warmup step, the first one after it, and the end. Almost all mistakes are off by one there. Why a warmup? At the start, the averages inside Adam are poor and the gradients are large. Small steps prevent that the training breaks in the first minutes.
+== ask
+Does step 0 have the rate 0? | No, `top / warmup`.
+What happens after the last step? | It stays 0.
+== way First version: a table with all steps | O(total) | O(total)
+Compute the rate of every step once, and look it up.
+---code
+from math import cos, pi
+
+def lr_at(step, warmup, total, top):
+    table = [top * (s + 1) / warmup for s in range(warmup)]
+    n = total - warmup
+    table += [top * 0.5 * (1 + cos(pi * s / n)) for s in range(n)]
+    return table[step] if step < total else 0.0
+---count
+One entry for each step of the training.
+Space: the table. For a million steps that is not needed.
+---next
+It is easy to check, but why store it? Compute one step directly.
+== best O(1) | O(1) | Best: a formula for each part
+First check whether you are in the warmup. Otherwise compute the progress and the cosine.
+---count
+A fixed number of operations.
+Space: none.
+== run
+hide: warmup, total, top
+run: lr_at(1, 4, 12, 1.0) | In the warmup
+run: lr_at(8, 4, 12, 1.0) | Half way down
+---
+from math import cos, pi
+
+def lr_at(step, warmup, total, top):
+    if step < warmup:                        #: Step {step} is in the warmup: {step + 1} / {warmup} of {top}. || Step {step} comes after the warmup.
+        return top * (step + 1) / warmup
+    progress = min(1.0, (step - warmup) / (total - warmup))      #: {step - warmup} of {total - warmup} steps are done: progress {round(progress, 2)}.
+    return top * 0.5 * (1 + cos(pi * progress))      #: The cosine gives {round(0.5 * (1 + cos(pi * progress)), 3)} of {top}.
+#### fix_training | Fix a Training That Does Not Learn | - | Debugging | ml | 30 | nn-debug
+This network should learn XOR: the answer is 1 if exactly one of the two inputs is 1. Its accuracy should be 1.0, but it is not. The code has **five bugs**. Find and fix all of them. The signatures stay the same.
+
+`train` returns the accuracy after the training. `softmax` works on the rows of a 2D array.
+== hints
+Check the small parts first. Do the rows of `softmax` add up to 1?
+Look at the start of the weights. What happens if all neurons are equal?
+What is changed in each step, and in which direction? Are `x` and `y` still in the same order after the shuffle?
+The gradient must be made new in each step. And where does ReLU let it through?
+== start
+import numpy as np
+
+def softmax(s):
+    e = np.exp(s - s.max(axis=1, keepdims=True))
+    return e / e.sum(axis=0, keepdims=True)
+
+def train(x, y, hidden=8, steps=800, lr=0.5, seed=0):
+    rng = np.random.default_rng(seed)
+    w1 = np.zeros((x.shape[1], hidden))
+    b1 = np.zeros(hidden)
+    w2 = np.zeros((hidden, 2))
+    b2 = np.zeros(2)
+    for _ in range(steps):
+        order = rng.permutation(len(x))
+        x = x[order]
+        z = x @ w1 + b1
+        h = np.maximum(0, z)
+        g = softmax(h @ w2 + b2)
+        g[np.arange(len(y)), y] -= 1
+        g /= len(y)
+        gh = g @ w2.T
+        w2 += lr * h.T @ g
+        b2 += lr * g.sum(axis=0)
+        w1 += lr * x.T @ gh
+        b1 += lr * gh.sum(axis=0)
+    guess = (np.maximum(0, x @ w1 + b1) @ w2 + b2).argmax(axis=1)
+    return float((guess == y).mean())
+== tests
+np.round(softmax(np.array([[0., 0.], [0., 1000.]])), 3).tolist() -> [[0.5, 0.5], [0.0, 1.0]]
+train(np.array([[0., 0.], [0., 1.], [1., 0.], [1., 1.]]), np.array([0, 1, 1, 0])) -> 1.0
+train(np.array([[0., 0.], [0., 1.], [1., 0.], [1., 1.]]), np.array([0, 1, 1, 0]), seed=3) -> 1.0
+train(np.array([[0., 0.], [0., 1.], [1., 0.], [1., 1.]]), np.array([0, 1, 1, 1]), steps=300) -> 1.0
+== why
+Only one of the five bugs gives an error message or a strange number. The others just do not learn. So do not search by reading. Test each part: do the probabilities add up to 1, does the loss fall, can the model learn four rows by heart, does the gradient agree with a small change?
+== ask
+What should the accuracy be? | 1.0, because there are only four rows.
+May I change the signatures? | No.
+== best O(steps · N · hidden) | O(hidden) | Fixed: the five bugs
+1. **`softmax` divides the columns.** It must be `axis=1`, so that each row adds up to 1.
+2. **All weights start at 0.** Then all neurons stay equal for ever, and ReLU gives 0. Start with small random numbers.
+3. **Only `x` is shuffled.** The answers then belong to other rows. Use the same order for `y`.
+4. **The gradient goes through ReLU everywhere.** Multiply by `(z > 0)`.
+5. **`+=` goes uphill.** The weights must move against the gradient.
+---count
+Each step is a few matrix products over N rows.
+Space: the weights and their gradients.
+== run
+trace: train
+shapes: 1
+hide: hidden, steps, lr, seed, rng, _, w1, w2, b1, b2, gh, order, x
+run: train(np.array([[0., 0.], [0., 1.], [1., 0.], [1., 1.]]), np.array([0, 1, 1, 0]), hidden=4, steps=2) | The first two steps
+---
+import numpy as np
+
+def softmax(s):
+    e = np.exp(s - s.max(axis=1, keepdims=True))
+    return e / e.sum(axis=1, keepdims=True)              # 1. each row adds up to 1
+
+def train(x, y, hidden=8, steps=800, lr=0.5, seed=0):
+    rng = np.random.default_rng(seed)
+    w1 = rng.normal(size=(x.shape[1], hidden))           # 2. random, not zero
+    b1 = np.zeros(hidden)
+    w2 = rng.normal(size=(hidden, 2))
+    b2 = np.zeros(2)
+    for _ in range(steps):
+        order = rng.permutation(len(x))
+        x, y = x[order], y[order]                        #: Shuffle the rows and their answers: {y.tolist()}.
+        z = x @ w1 + b1
+        h = np.maximum(0, z)                             #: ReLU: {int((z > 0).sum())} of {z.size} values are positive and stay.
+        g = softmax(h @ w2 + b2)                         #: Probabilities. Each row adds up to {round(float(g[0].sum()), 2)}.
+        g[np.arange(len(y)), y] -= 1
+        g /= len(y)                                      #: Probability minus target, divided by the number of rows.
+        gh = (g @ w2.T) * (z > 0)                        # 4. only where ReLU was open
+        w2 -= lr * h.T @ g                               # 5. downhill
+        b2 -= lr * g.sum(axis=0)
+        w1 -= lr * x.T @ gh
+        b1 -= lr * gh.sum(axis=0)                        #: Move all weights against their gradients.
+    guess = (np.maximum(0, x @ w1 + b1) @ w2 + b2).argmax(axis=1)        #: After {steps} steps the model says {guess.tolist()}. Right would be {y.tolist()}. 800 steps are enough to learn it.
+    return float((guess == y).mean())
+==== DRILLS
+## predict | Loss of a model that knows nothing
+from math import log
+classes = 10
+print(round(-log(1 / classes), 3))
+---why
+If all 10 classes get the probability 0.1, the loss is log(10) = 2.303. If your first loss is far from this number, something is wrong at the start.
+
+## predict | How many weights?
+# A layer from 100 to 50 numbers, with bias, and then one from 50 to 10
+print(100 * 50 + 50, 50 * 10 + 10)
+---why
+One weight for each pair of input and output, plus one bias for each output.
+
+## predict | Size after a convolution
+H, K, pad, stride = 32, 3, 1, 2
+print((H + 2 * pad - K) // stride + 1)
+---why
+(32 + 2 − 3) // 2 + 1 = 15 + 1 = 16. A stride of 2 halves the image.
+
+## bug | Softmax in the wrong direction
+import numpy as np
+
+def softmax(x):
+    e = np.exp(x - x.max())
+    return e / e.sum()
+---tests
+np.round(softmax(np.array([[0., 0.], [0., 0.]])), 2).tolist() -> [[0.5, 0.5], [0.5, 0.5]]
+np.round(softmax(np.array([[1., 1.]])), 2).tolist() -> [[0.5, 0.5]]
+---fix
+import numpy as np
+
+def softmax(x):
+    e = np.exp(x - x.max(axis=-1, keepdims=True))
+    return e / e.sum(axis=-1, keepdims=True)
+---why
+Without an axis, the sum goes over the whole batch. Each **row** must add up to 1. With a batch of one, nobody sees the mistake.
+
+## bug | The gradient that never goes away
+import numpy as np
+
+def train(x, y, lr=0.1, steps=100):
+    w, g = np.zeros(x.shape[1]), np.zeros(x.shape[1])
+    for _ in range(steps):
+        g += 2 / len(x) * x.T @ (x @ w - y)
+        w -= lr * g
+    return np.round(w, 2).tolist()
+---tests
+train(np.array([[1.], [2.]]), np.array([2., 4.])) -> [2.0]
+train(np.array([[1.]]), np.array([0.])) -> [0.0]
+---fix
+import numpy as np
+
+def train(x, y, lr=0.1, steps=100):
+    w = np.zeros(x.shape[1])
+    for _ in range(steps):
+        g = 2 / len(x) * x.T @ (x @ w - y)
+        w -= lr * g
+    return np.round(w, 2).tolist()
+---why
+The old gradients are added up, so the weights swing and never settle. In PyTorch this is the forgotten `optimizer.zero_grad()`.
+
+## bug | Dropout that also runs in production
+import numpy as np
+
+def dropout(x, rate, training, seed=0):
+    keep = np.random.default_rng(seed).random(x.shape) >= rate
+    return x * keep
+---tests
+dropout(np.ones(4), 0.5, False).tolist() -> [1.0, 1.0, 1.0, 1.0]
+abs(dropout(np.ones(100000), 0.5, True).mean() - 1) < 0.02 -> True
+---fix
+import numpy as np
+
+def dropout(x, rate, training, seed=0):
+    if not training:
+        return x
+    keep = np.random.default_rng(seed).random(x.shape) >= rate
+    return x * keep / (1 - rate)
+---why
+Two bugs. Dropout may only run during training. And the values that stay must grow by `1 / (1 - rate)`, so that the average does not change. In PyTorch, `model.eval()` switches it off.
+
+## fill | Gradient of the scores
+import numpy as np
+
+def score_gradient(p, y):
+    """p: probabilities (N, C), y: right classes. Mean cross-entropy."""
+    g = p.copy()
+    g[____] -= 1
+    return np.round(g / len(y), 3).tolist()
+---tests
+score_gradient(np.array([[0.7, 0.3]]), np.array([0])) -> [[-0.3, 0.3]]
+score_gradient(np.array([[0.5, 0.5], [0.2, 0.8]]), np.array([1, 1])) -> [[0.25, -0.25], [0.1, -0.1]]
+---answer
+np.arange(len(y)), y
+---why
+Probability minus one-hot target. The right class gets a negative gradient, so its score goes up in the next step.
+
+## fill | Cut large gradients
+import numpy as np
+
+def clip(grads, limit):
+    """Scale all gradients together, if their common length is larger than limit."""
+    length = sum((g ** 2).sum() for g in grads) ** 0.5
+    factor = ____
+    return [np.round(g * factor, 3).tolist() for g in grads]
+---tests
+clip([np.array([3.]), np.array([4.])], 1.0) -> [[0.6], [0.8]]
+clip([np.array([0.3]), np.array([0.4])], 1.0) -> [[0.3], [0.4]]
+---answer
+min(1.0, limit / (length + 1e-12))
+---why
+The **common** length of all gradients is limited, so the direction stays the same. Small gradients are not changed.
+
+## fill | Momentum
+def momentum(w, grads, lr=0.1, keep=0.5):
+    v = 0.0
+    for g in grads:
+        v = ____
+        w -= lr * v
+    return round(w, 4)
+---tests
+momentum(1.0, [1.0, 1.0]) -> 0.75
+momentum(0.0, [2.0]) -> -0.2
+momentum(1.0, [1.0, 0.0]) -> 0.85
+---answer
+keep * v + g
+---why
+The step keeps a part of the last one, like a ball that rolls downhill. In the third test the second gradient is 0, and the weight still moves.
+
+## cost | Memory of Adam
+# A model with P weights. How many numbers must be stored
+# for weights, gradients and the two averages of Adam?
+---options
+P ; 2 · P ; 3 · P ; 4 · P
+---answer
+4 · P
+---why
+The weights, one gradient for each, and the two averages m and v. For 7 billion weights with 4 bytes each, that is 112 GB, before the activations.
+
+## cost | Backward against forward
+# The forward pass costs F. What does one backward pass cost
+# for ALL P weights together?
+---options
+about F ; P · F ; F² ; P²
+---answer
+about F
+---why
+Each step is walked back once with a similar product. This is the whole point of backpropagation. Small changes of each weight would cost P · F.
+
+## cost | Weights of a convolution
+# Image H × W, kernel K × K, C input channels, F filters.
+# Number of weights, without bias?
+---options
+H · W · F ; K² · F ; K² · C · F ; H · W · C · F
+---answer
+K² · C · F
+---why
+The same kernel is used at every place, so the size of the image does not matter. Each filter has a K × K part for each input channel.

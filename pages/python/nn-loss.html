@@ -1,0 +1,102 @@
+<header class="ph"><div class="eb">Neural networks · Patterns</div><h1>Losses</h1><p class="lead">The loss tells the model what &quot;wrong&quot; means. Cross-entropy is the one you must be able to write without thinking.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Cross-entropy: how surprised are you?</h2>
+<p>A weather app says "90 % sunshine". If the sun shines, you are not surprised. If it rains, you are very surprised. Cross-entropy measures this surprise: <code>-log(probability of what really happened)</code>.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Probability of the right answer</th>
+<th>Loss</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>0.9</td>
+<td>0.11</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>0.69</td>
+</tr>
+<tr>
+<td>0.1</td>
+<td>2.30</td>
+</tr>
+<tr>
+<td>0.001</td>
+<td>6.91</td>
+</tr>
+</tbody>
+</table>
+<p>A confident wrong answer is punished very hard. That is what you want.</p>
+<div class="lad" data-id="cross_entropy"><script type="application/json">{"id": "cross_entropy", "t": "Cross-Entropy from Scores", "app": [{"n": "Brute force: loops", "t": "O(N · C) in Python", "s": "O(C)", "i": "<p>For each row, compute the softmax with the maximum subtracted, and take the logarithm of the right probability.<\/p>", "c": "import numpy as np\nfrom math import exp, log\n\ndef cross_entropy(scores, targets):\n    total, n = 0.0, 0\n    for row, t in zip(scores.tolist(), targets.tolist()):\n        if t == -100:\n            continue\n        top = max(row)\n        total += top - row[t] + log(sum(exp(v - top) for v in row))\n        n += 1\n    return total / n if n else 0.0\n", "k": ["N rows with C numbers, in Python.", "Space: one row."], "q": "Good: the logarithm of the sum is safe. Now for a batch without loops."}, {"n": "Best: log-softmax and two index lists", "t": "O(N · C)", "s": "O(N · C)", "i": "<p>Compute the logarithms of all probabilities at once. Then pick one from each row.<\/p>", "c": "import numpy as np\n\ndef cross_entropy(scores, targets):\n    keep = targets != -100\n    if not keep.any():\n        return 0.0\n    x, t = scores[keep], targets[keep]\n    x = x - x.max(axis=1, keepdims=True)\n    logp = x - np.log(np.exp(x).sum(axis=1, keepdims=True))\n    return float(-logp[np.arange(len(t)), t].mean())\n", "k": ["Each number is touched a few times, in compiled code.", "Space: the logarithms, N · C."], "q": ""}], "why": "<p><code>-100<\/code> is the value that PyTorch uses by default for \"ignore this place\", for example for padding. Two checks that always work: a model that knows nothing has the loss <code>log(C)<\/code>, and a wrong answer with a probability of 0 would give infinity if you take softmax and log separately.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Cross-Entropy from Scores<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Cross-Entropy from Scores","file":"cross_entropy.py","code":"import numpy as np\n\ndef cross_entropy(scores, targets):\n    keep = targets != -100\n    if not keep.any():\n        return 0.0\n    x, t = scores[keep], targets[keep]\n    x = x - x.max(axis=1, keepdims=True)\n    logp = x - np.log(np.exp(x).sum(axis=1, keepdims=True))\n    return float(-logp[np.arange(len(t)), t].mean())","runs":[{"steps":[{"l":4,"n":"1 of 2 rows count.","v":[["scores",{"g":[["2","1","0"],["0","0","0"]],"s":"(2, 3)"}],["targets",{"a":["0","-100"],"s":"(2,)"}],["keep",{"a":["True","False"],"s":"(2,)"}]]},{"l":8,"n":"Subtract the maximum of each row. Now `exp` is safe.","v":[["scores",{"g":[["2","1","0"],["0","0","0"]],"s":"(2, 3)"}],["targets",{"a":["0","-100"],"s":"(2,)"}],["keep",{"a":["True","False"],"s":"(2,)"}],["x",{"g":[["0","-1","-2"]],"s":"(1, 3)"}],["t",{"a":["0"],"s":"(1,)"}]]},{"l":9,"n":"The logarithm of each probability: [[-0.41, -1.41, -2.41]].","v":[["scores",{"g":[["2","1","0"],["0","0","0"]],"s":"(2, 3)"}],["targets",{"a":["0","-100"],"s":"(2,)"}],["keep",{"a":["True","False"],"s":"(2,)"}],["x",{"g":[["0","-1","-2"]],"s":"(1, 3)"}],["t",{"a":["0"],"s":"(1,)"}],["logp",{"g":[["-0.41","-1.41","-2.41"]],"s":"(1, 3)"}]]},{"l":10,"n":"Take the right class of each row, change the sign, and average.","v":[["scores",{"g":[["2","1","0"],["0","0","0"]],"s":"(2, 3)"}],["targets",{"a":["0","-100"],"s":"(2,)"}],["keep",{"a":["True","False"],"s":"(2,)"}],["x",{"g":[["0","-1","-2"]],"s":"(1, 3)"}],["t",{"a":["0"],"s":"(1,)"}],["logp",{"g":[["-0.41","-1.41","-2.41"]],"s":"(1, 3)"}]]}],"res":"0.4076059644443804","tab":null,"call":"cross_entropy(np.array([[2., 1., 0.], [0., 0., 0.]]), np.array([0, -100]))","label":"The second row does not count"}]}</script></div>
+<div class="trick" ><h4>Trick: Join log and softmax</h4><p><code>log(softmax(x)) = x - max - log(sum(exp(x - max)))</code>. Never compute the softmax first and then take the logarithm. A probability of 0 would give infinity. In PyTorch, <code>cross_entropy</code> wants the <strong>raw scores</strong>. Giving it probabilities is a very common bug.</p></div>
+<h2>The gradient is short</h2>
+<p>For the scores, it is <strong>probability minus target</strong>. If the model gives 0.7 to the right class, this class gets −0.3: "a bit more, please". The others get their probability: "less of this".</p>
+<h2>Losses you should know</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Loss</th>
+<th>Formula</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mean squared error</td>
+<td><code>((p - y) ** 2).mean()</code></td>
+<td>Numbers</td>
+</tr>
+<tr>
+<td>Cross-entropy</td>
+<td><code>-log(p[right])</code></td>
+<td>One of many classes, and the next token</td>
+</tr>
+<tr>
+<td>Binary cross-entropy</td>
+<td><code>-(y·log p + (1-y)·log(1-p))</code></td>
+<td>Yes or no, several labels at once</td>
+</tr>
+<tr>
+<td>KL divergence</td>
+<td><code>sum(p · log(p / q))</code></td>
+<td>A small model learns from a large one</td>
+</tr>
+<tr>
+<td>Contrastive (InfoNCE)</td>
+<td>cross-entropy over similarities</td>
+<td>Embedding models</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="Contrastive loss: which text belongs to which question?"><code>import numpy as np
+
+def info_nce(q, d, temperature=0.1):
+    """Row i of q belongs to row i of d. All other rows of the batch are wrong answers."""
+    q = q / np.linalg.norm(q, axis=1, keepdims=True)
+    d = d / np.linalg.norm(d, axis=1, keepdims=True)
+    s = q @ d.T / temperature                            # (N, N): every question with every text
+    s = s - s.max(1, keepdims=True)
+    logp = s - np.log(np.exp(s).sum(1, keepdims=True))
+    return -np.diag(logp).mean()                         # the right answer is on the diagonal
+
+rng = np.random.default_rng(0)
+q = rng.normal(size=(4, 8))
+print("good pairs  ", round(info_nce(q, q + 0.1 * rng.normal(size=(4, 8))), 3))
+print("random pairs", round(info_nce(q, rng.normal(size=(4, 8))), 3))</code></pre><pre data-lang="out" data-file="Output"><code>good pairs   0.001
+random pairs 4.682</code></pre></div>
+<p>This is how embedding models for search are trained. It is only cross-entropy with the targets 0, 1, 2, ...</p>
+<div class="trick" ><h4>Trick: The diagonal is the answer</h4><p>In a batch of pairs, the right partner of row i is column i. So <code>targets = np.arange(N)</code>, and you can use your normal cross-entropy.</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Softmax before <code>cross_entropy</code> in PyTorch.</strong> The softmax is then done twice, and the model learns slowly.</li>
+<li><strong>Counting the padding.</strong> Use the target −100 and divide by the rows that count.</li>
+<li><strong>The mean of means.</strong> With batches of different length, add up the losses and the counts separately.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="cross_entropy">Cross-Entropy from Scores</a> <a class="solve" href="#problems" data-lab="softmax">Softmax that does not overflow</a></p>

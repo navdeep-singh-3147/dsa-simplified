@@ -1,0 +1,34 @@
+<header class="ph"><div class="eb">AI tools · Revise</div><h1>Code drills for AI tools</h1><p class="lead">Twelve short exercises with the bugs that really happen in AI products.</p><div class="meta"><span>Code in Python</span></div></header>
+<div id="drillUI" data-topic="AI tools"></div>
+
+<h2>What to look for</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>In the code</th>
+<th>Ask yourself</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>except Exception</code></td>
+<td>Does a real error disappear?</td>
+</tr>
+<tr>
+<td><code>def f(x, history=[])</code></td>
+<td>Who shares this list?</td>
+</tr>
+<tr>
+<td>A cache key</td>
+<td>Does it contain everything that changes the answer?</td>
+</tr>
+<tr>
+<td>Cutting a list of messages</td>
+<td>Is the system message still there?</td>
+</tr>
+<tr>
+<td>A loop with a model</td>
+<td>What stops it?</td>
+</tr>
+</tbody>
+</table>

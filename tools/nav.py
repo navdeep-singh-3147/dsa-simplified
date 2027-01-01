@@ -58,7 +58,27 @@ NAVS={'python':{
       ['Patterns', [['de-cache', 'Caches LRU and LFU'], ['de-time', 'Count in a time window'], ['de-more', 'Versions and feeds'], ['de-ai', 'Design for AI systems']]],
       ['Revise', [['de-drills', 'Code drills'], ['de-tricks', 'All tricks on one page']]]]}],
    'next':NEXT},
-  {'t':'AI and ML coding','p':[['numpy','NumPy arrays'],['practical','Build small AI tools']]}]}}
+  {'t':'AI and ML coding','topics':[
+    {'t':'NumPy','g':[
+      ['Basics', [['numpy', 'NumPy arrays']]],
+      ['Patterns', [['np-shapes', 'Shapes and broadcasting'], ['np-loops', 'Write it without loops']]],
+      ['Revise', [['np-drills', 'Code drills'], ['np-tricks', 'All tricks on one page']]]]},
+    {'t':'Classic ML from scratch','g':[
+      ['Basics', [['ml-basics', 'How ML coding rounds work'], ['ml-map', 'Which model do I write?']]],
+      ['Patterns', [['ml-regress', 'Linear and logistic regression'], ['ml-cluster', 'Neighbours and clusters'], ['ml-bayes', 'Naive Bayes and PCA'], ['ml-metrics', 'Metrics by hand'], ['ml-data', 'Prepare and split data']]],
+      ['Revise', [['ml-drills', 'Code drills'], ['ml-tricks', 'All tricks on one page']]]]},
+    {'t':'Neural networks','g':[
+      ['Basics', [['nn-basics', 'A network by hand'], ['nn-torch', 'PyTorch in one page']]],
+      ['Patterns', [['nn-loss', 'Losses'], ['nn-optim', 'Optimizers and learning rates'], ['nn-layers', 'Layers'], ['nn-debug', 'Debug a training run']]],
+      ['Revise', [['nn-drills', 'Code drills'], ['nn-tricks', 'All tricks on one page']]]]},
+    {'t':'Transformers and LLMs','g':[
+      ['Basics', [['lm-basics', 'The parts of a language model']]],
+      ['Patterns', [['lm-attention', 'Attention'], ['lm-heads', 'Several heads'], ['lm-position', 'Positions and RoPE'], ['lm-generate', 'Choose the next token'], ['lm-cache', 'KV cache and smaller weights'], ['lm-train', 'Train and fine-tune'], ['lm-debug', 'Debug a transformer']]],
+      ['Revise', [['lm-drills', 'Code drills'], ['lm-tricks', 'All tricks on one page']]]]},
+    {'t':'AI tools','g':[
+      ['Basics', [['practical', 'How practical coding works']]],
+      ['Patterns', [['pt-search', 'Build a small search'], ['pt-reliable', 'Reliable calls'], ['pt-agent', 'Agents and tool calls'], ['pt-eval', 'Evaluate an AI system']]],
+      ['Revise', [['pt-drills', 'Code drills'], ['pt-tricks', 'All tricks on one page']]]]}]}]}}
 def pages(lang):
     """[(id, title, where)] in reading order."""
     n=NAVS[lang];pin={p[0]:p for p in n['pins']};o=[('intro',pin['intro'][1],'')]

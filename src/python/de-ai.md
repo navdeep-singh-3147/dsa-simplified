@@ -79,5 +79,8 @@ print(batches([0, 1, 2, 9, 30], size=3, wait=5))
 - **Mixing vectors of different models.** They cannot be compared. Store the name of the model with each vector.
 - **Cutting a conversation in the middle** and leaving gaps.
 
+## Where to go next
+The loop around the model, with tools: [Agents and tool calls](#pt-agent).
+
 ## Practise
 {{semantic_cache}} {{top_k_docs}} {{chunk_tokens}}

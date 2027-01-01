@@ -1,0 +1,70 @@
+<header class="ph"><div class="eb">NumPy · Revise</div><h1>All NumPy tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Patterns in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>You want</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#numpy">One value per row</a></td>
+<td><code>x.sum(axis=1)</code></td>
+</tr>
+<tr>
+<td><a href="#numpy">Divide each row</a></td>
+<td><code>x / x.sum(axis=1, keepdims=True)</code></td>
+</tr>
+<tr>
+<td><a href="#np-shapes">Every pair</a></td>
+<td><code>a[:, None] - b</code>, or <code>a @ b.T</code></td>
+</tr>
+<tr>
+<td><a href="#np-shapes">Split into heads</a></td>
+<td><code>x.reshape(T, H, -1).transpose(1, 0, 2)</code></td>
+</tr>
+<tr>
+<td><a href="#np-loops">One number per row</a></td>
+<td><code>x[np.arange(n), idx]</code></td>
+</tr>
+<tr>
+<td><a href="#np-loops">Sum by group</a></td>
+<td><code>np.add.at(sums, labels, x)</code></td>
+</tr>
+<tr>
+<td><a href="#numpy">k best</a></td>
+<td><code>np.argpartition(-s, k)[:k]</code>, then sort those</td>
+</tr>
+<tr>
+<td><a href="#numpy">Cosine similarity</a></td>
+<td>length 1 first, then <code>@</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>NumPy arrays</h3>
+<ul>
+<li><strong>The axis you name is the one that disappears.</strong> <code>(2, 3)</code> summed over <code>axis=0</code> gives <code>(3,)</code>. Over <code>axis=1</code> it gives <code>(2,)</code>. So for "one value per row", name the column axis: <code>axis=1</code>. <a href="#numpy">Open</a></li>
+<li><strong>keepdims=True keeps the shape usable.</strong> After <code>sum</code>, <code>max</code> or <code>norm</code> along an axis, <code>keepdims=True</code> leaves a 1 in its place, so the result fits the original again. It is worst when the array is square: then the wrong version gives no error, only wrong numbers. <a href="#numpy">Open</a></li>
+<li><strong>Use &amp; with brackets, not "and".</strong> <code>a &gt; 0 and a &lt; 5</code> raises "The truth value of an array ... is ambiguous". Write <code>(a &gt; 0) &amp; (a &lt; 5)</code>. The brackets are needed. <a href="#numpy">Open</a></li>
+<li><strong>Subtract the maximum before exp.</strong> Subtracting the same number from all scores does not change the probabilities, because it cancels at the top and bottom. The largest exponent is then 0, and <code>exp(0) = 1</code> never overflows. <a href="#numpy">Open</a></li>
+</ul>
+<h3>Shapes and broadcasting</h3>
+<ul>
+<li><strong>Reshape when you split or join axes, transpose when you reorder them.</strong> If you use <code>reshape</code> to swap two axes, the shape is right and every number is in the wrong place. No error appears. This is the classic bug in multi-head attention. <a href="#np-shapes">Open</a></li>
+<li><strong>@ works on the last two axes.</strong> <code>a @ b</code> with more than two axes does one matrix product for each batch. So (B, H, Q, D) @ (B, H, D, K) gives (B, H, Q, K). You do not need a loop over batches or heads. <a href="#np-shapes">Open</a></li>
+</ul>
+<h3>Write it without loops</h3>
+<ul>
+<li><strong>Say the shape of the answer first.</strong> "I want one mean for each of the k groups with D numbers, so (k, D)." With this sentence, half of the solution is clear: you need an array of zeros with this shape, and something that adds into it. <a href="#np-loops">Open</a></li>
+<li><strong>np.add.at counts doubles.</strong> <code>a[idx] += 1</code> adds only once if an index appears twice. <code>np.add.at(a, idx, 1)</code> adds every time. <a href="#np-loops">Open</a></li>
+<li><strong>A loop can be fine.</strong> NMS keeps its <code>while</code>, because each round depends on the one before. But inside the round there is no loop. Say it: "This loop runs once per kept box, so only a few times." Not every loop has to go. <a href="#np-loops">Open</a></li>
+</ul>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Did you say the shape of every line?</li>
+<li><code>keepdims=True</code> where you divide?</li>
+<li>Is a large array built in the middle?</li>
+<li>Did you test with a batch of one, and with different sizes for each axis?</li>
+</ol>

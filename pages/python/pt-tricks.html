@@ -1,0 +1,88 @@
+<header class="ph"><div class="eb">AI tools · Revise</div><h1>All AI tool tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Code in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Part</th>
+<th>The core line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#practical">Chunks with overlap</a></td>
+<td><code>range(0, n, size - overlap)</code></td>
+</tr>
+<tr>
+<td><a href="#pt-search">Inverted index</a></td>
+<td><code>index[word][doc] = count</code></td>
+</tr>
+<tr>
+<td><a href="#practical">Rank fusion</a></td>
+<td><code>score[d] += 1 / (60 + place)</code></td>
+</tr>
+<tr>
+<td><a href="#pt-search">MMR</a></td>
+<td><code>lam * rel - (1 - lam) * largest similarity</code></td>
+</tr>
+<tr>
+<td><a href="#pt-reliable">Backoff</a></td>
+<td><code>min(cap, base * 2 ** i)</code>, plus a random part</td>
+</tr>
+<tr>
+<td><a href="#pt-reliable">Calls in parallel</a></td>
+<td><code>Semaphore(limit)</code> and <code>gather</code></td>
+</tr>
+<tr>
+<td><a href="#pt-agent">JSON in a text</a></td>
+<td><code>raw_decode(text, text.index("{"))</code></td>
+</tr>
+<tr>
+<td><a href="#pt-agent">Agent loop</a></td>
+<td><code>for _ in range(max_steps)</code>: ask, run, add the result</td>
+</tr>
+<tr>
+<td><a href="#pt-eval">Judge</a></td>
+<td>Kappa, and both orders</td>
+</tr>
+<tr>
+<td><a href="#pt-eval">Is it luck?</a></td>
+<td>Bootstrap on the differences</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How practical coding works</h3>
+<ul>
+<li><strong>range(0, n, step) with a slice makes blocks.</strong> A slice past the end gives a shorter list and no error, so the last block needs no special case. You will use this line for batches, pages and chunks. <a href="#practical">Open</a></li>
+<li><strong>After the loop, save what is left.</strong> Every "collect until full" loop has this trap: the last group is never closed inside the loop. Look at the end of the loop first when a result misses its last item. <a href="#practical">Open</a></li>
+<li><strong>list(dict.fromkeys(a)) removes duplicates and keeps the order.</strong> <code>list(set(a))</code> may change the order. A dict keeps the order in which keys were added. <a href="#practical">Open</a></li>
+</ul>
+<h3>Build a small search</h3>
+<ul>
+<li><strong>Turn the table around.</strong> <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">In place</button> of "document → words", store "word → documents". This is the <strong>inverted index</strong>. A query then touches only documents that can have a score. The same turn helps for tags, for shared products and for spam words. <a href="#pt-search">Open</a></li>
+<li><strong>Update with the newest, not with all.</strong> Keep the largest similarity for each document, and compare only with the last choice. The same trick makes k-means++ and Prim's tree fast. <a href="#pt-search">Open</a></li>
+</ul>
+<h3>Reliable calls</h3>
+<ul>
+<li><strong>Pass sleep and clock as arguments.</strong> <code>retry(f, sleep=time.sleep)</code>. In a test you give it a list that only records the numbers. Your test then runs in a millisecond, and interviewers love it. <a href="#pt-reliable">Open</a></li>
+<li><strong>Add a random part.</strong> <code>wait * random.uniform(0.5, 1.5)</code>. This is called jitter. Without it, all clients that failed together come back at the same second, and the server falls over again. <a href="#pt-reliable">Open</a></li>
+<li><strong>Semaphore and gather.</strong> The semaphore limits how many run. <code>gather</code> returns the results in the order of the input, no matter which one is ready first. These two lines answer most questions on this topic. <a href="#pt-reliable">Open</a></li>
+</ul>
+<h3>Agents and tool calls</h3>
+<ul>
+<li><strong>An error is a message, not a crash.</strong> Give the error text back to the model. Very often it repairs its call in the next step. Only the limit of steps stops the loop. <a href="#pt-agent">Open</a></li>
+<li><strong>Test with a fake model.</strong> <code>model</code> is an argument. So your test passes a function that returns prepared answers, one after the other. No network, no cost, always the same result. <a href="#pt-agent">Open</a></li>
+<li><strong>raw_decode reads JSON in the middle of a text.</strong> <code>json.JSONDecoder().raw_decode(text, start)</code> stops at the end of the value and returns where that was. You do not have to count brackets, and a <code>}</code> inside a text is no problem. <a href="#pt-agent">Open</a></li>
+</ul>
+<h3>Evaluate an AI system</h3>
+<ul>
+<li><strong>Agreement minus luck.</strong> A judge that always says "good" agrees with people in 90 % of the cases, if 90 % are good. Kappa shows that it knows nothing. Whenever somebody gives you an agreement in percent, ask for kappa. <a href="#pt-eval">Open</a></li>
+<li><strong>Compare question by question.</strong> Both versions answer the <strong>same</strong> questions. Take the difference for each question first, then the average. Easy and hard questions cancel, so you need far fewer of them. <a href="#pt-eval">Open</a></li>
+</ul>
+<h2>Before you say "done"</h2>
+<ol>
+<li>What happens with an empty input, and with an error?</li>
+<li>Is there a limit for time, steps and cost?</li>
+<li>Can you test it without the network?</li>
+<li>How would you measure that it works?</li>
+</ol>

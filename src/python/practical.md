@@ -1,4 +1,4 @@
-title: Practical coding
+title: How practical coding works
 lead: AI teams often ask you to build a small tool that works. It starts easy, then grows in parts. The array patterns are still there, but you have to find them yourself.
 ---
 ## What is different

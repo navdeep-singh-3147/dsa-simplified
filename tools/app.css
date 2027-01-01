@@ -90,3 +90,5 @@ figure.chz{border-radius:0!important;hyphens:manual}figure.chz li>*{display:flex
 .tw{overflow-x:auto;padding:2px 0}.tw svg{display:block;max-width:100%;height:auto}.tnode rect{fill:var(--card);stroke:var(--rule2);stroke-width:1.2}.tnode text{font:13px var(--mono);text-anchor:middle;fill:var(--ink)}.tnode.path rect{fill:var(--bW);stroke:var(--bB)}.tnode.on rect{fill:var(--bB);stroke:var(--bA);stroke-width:1.6}.tnode .nl{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font:600 11.5px var(--mono);fill:var(--bT)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.duo .dg{margin:0}@media(max-width:700px){.duo{grid-template-columns:1fr}}
 .gar{fill:var(--muted)}.gw{font:12px var(--mono);text-anchor:middle;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.gs .gr{margin:0}.gs{display:flex;flex-wrap:wrap;gap:6px 18px}.gs small{display:block;font:400 11.5px var(--mono);color:var(--muted);line-height:1.5}
+.shp{display:block;font:400 11.5px var(--mono);color:var(--muted);line-height:1.3}

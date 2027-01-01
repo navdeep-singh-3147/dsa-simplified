@@ -1,0 +1,745 @@
+@topic Transformers and LLMs
+#### causal_attention | Causal Self-Attention | - | Attention | ml | 22 | lm-attention
+`q`, `k` and `v` have the shape (T, D): one row for each token. Each token looks at itself and at all tokens **before** it, never at later ones. Return the (T, D) result: for each token, the average of the rows of `v`, weighted by `softmax(q · k / √D)`.
+== hints
+All scores at once: `q @ k.T` has the shape (T, T). Row i holds the scores of token i for every token.
+Which part of this table is the future? Set it to minus infinity **before** the softmax.
+Softmax along each row. Then multiply the weights with `v`.
+== tests
+np.round(causal_attention(np.array([[1., 0.], [0., 1.]]), np.array([[1., 0.], [0., 1.]]), np.array([[1., 2.], [3., 4.]])), 3).tolist() -> [[1.0, 2.0], [2.34, 3.34]]
+np.round(causal_attention(np.zeros((3, 2)), np.zeros((3, 2)), np.array([[3., 0.], [6., 0.], [9., 3.]])), 3).tolist() -> [[3.0, 0.0], [4.5, 0.0], [6.0, 1.0]]
+causal_attention(np.array([[5., 5.]]), np.array([[1., 1.]]), np.array([[7., 8.]])).tolist() -> [[7.0, 8.0]]
+causal_attention(np.ones((6, 4)), np.ones((6, 4)), np.ones((6, 4))).shape -> (6, 4)
+== why
+The mask comes **before** the softmax, as minus infinity. If you set the weights to 0 after the softmax, the rows no longer add up to 1. Why divide by √D? The dot product of two random vectors grows with their length. Without the division, the softmax gives almost everything to one token, and the gradient becomes tiny.
+== ask
+Is there a batch or several heads? | Not yet. That is the follow-up.
+May a token look at itself? | Yes.
+== way Brute force: token by token | O(T² · D) in Python | O(T)
+For each token, compute its scores with all earlier tokens, turn them into weights, and average.
+---code
+import numpy as np
+from math import exp, sqrt
+
+def causal_attention(q, k, v):
+    t, d = q.shape
+    out = np.zeros((t, v.shape[1]))
+    for i in range(t):
+        s = [sum(a * b for a, b in zip(q[i], k[j])) / sqrt(d) for j in range(i + 1)]
+        e = [exp(x - max(s)) for x in s]
+        for j, w in enumerate(e):
+            out[i] += w / sum(e) * v[j]
+    return out
+---count
+About T² / 2 pairs of tokens with D numbers each, in Python.
+Space: the weights of one token.
+---next
+The logic is right, and it never looks at the future. Now without loops. How do you keep the future out?
+== best O(T² · D) | O(T²) | Best: one score table and a mask
+Compute the full (T, T) table, set the upper triangle to minus infinity, and apply the softmax to each row.
+---count
+Two matrix products with T² · D multiplications.
+Space: the (T, T) table. This is why long texts are expensive.
+== run
+shapes: 1
+hide: q, k, e
+run: causal_attention(np.zeros((3, 2)), np.zeros((3, 2)), np.array([[3., 0.], [6., 0.], [9., 3.]])) | Equal scores: a plain average
+run: causal_attention(np.array([[1., 0.], [0., 1.]]), np.array([[1., 0.], [0., 1.]]), np.array([[1., 2.], [3., 4.]])) | Two tokens
+---
+import numpy as np
+
+def causal_attention(q, k, v):
+    t, d = q.shape
+    s = q @ k.T / np.sqrt(d)                                 #: The score of each token (row) for each token (column): {np.round(s, 2).tolist()}.
+    future = np.triu(np.ones((t, t), dtype=bool), 1)
+    s = np.where(future, -np.inf, s)                         #: Everything above the diagonal is the future. Set it to minus infinity.
+    e = np.exp(s - s.max(axis=1, keepdims=True))
+    w = e / e.sum(axis=1, keepdims=True)                     #: Softmax for each row. The future gets exactly 0: {np.round(w, 2).tolist()}.
+    return w @ v                                             #: Average the rows of v with these weights.
+#### multi_head | Multi-Head Attention | - | Attention | ml | 30 | lm-heads
+`x` has the shape (B, T, D). `wq`, `wk`, `wv`, `wo` are (D, D) matrices. Compute causal self-attention with `heads` heads and return (B, T, D).
+
+1. `q = x @ wq`, and the same for `k` and `v`.
+2. Split the last axis into `heads` parts with D / heads numbers.
+3. Attention for each head, scaled with the **size of one head**.
+4. Join the heads and multiply by `wo`.
+== hints
+Write the shape after every line. After the split you want (B, heads, T, D / heads).
+Split with `reshape`, then move the heads forward with `transpose`. One `reshape` alone mixes up tokens and heads.
+`@` works on the last two axes, so you need no loop over batch or heads.
+== tests
+np.round(multi_head(np.array([[[1., 0.], [0., 1.]]]), np.eye(2), np.eye(2), np.eye(2), np.eye(2), 1), 3).tolist() -> [[[1.0, 0.0], [0.33, 0.67]]]
+np.round(multi_head(np.array([[[1., 2., 3., 4.], [4., 3., 2., 1.]]]), np.eye(4), np.eye(4), np.eye(4), np.eye(4), 2), 3).tolist() -> [[[1.0, 2.0, 3.0, 4.0], [4.0, 3.0, 2.972, 3.915]]]
+multi_head(np.ones((2, 5, 8)), np.eye(8), np.eye(8), np.eye(8), np.eye(8), 4).tolist() == np.ones((2, 5, 8)).tolist() -> True
+np.round(multi_head(np.arange(16.).reshape(2, 2, 4) / 8, np.eye(4), np.eye(4), np.eye(4), 2 * np.eye(4), 4)[:, 0], 3).tolist() -> [[0.0, 0.25, 0.5, 0.75], [2.0, 2.25, 2.5, 2.75]]
+== why
+Three places where people lose points: scaling with D in place of D / heads, forgetting to swap the axes back **before** the last reshape, and forgetting `wo`. Why several heads? Each head can look for something else, such as the subject, the last number, or the word before. The cost is the same as with one head.
+== ask
+Is it self-attention with a causal mask? | Yes.
+Is D always divisible by the number of heads? | Yes. I would add an `assert`.
+== way Brute force: a loop over batch and heads | O(B · T² · D), many small steps | O(T²)
+Cut out the part of each head and run the normal attention on it. Put the results next to each other.
+---code
+import numpy as np
+
+def multi_head(x, wq, wk, wv, wo, heads):
+    b, t, d = x.shape
+    n = d // heads
+    out = np.zeros((b, t, d))
+    for i in range(b):
+        q, k, v = x[i] @ wq, x[i] @ wk, x[i] @ wv
+        for h in range(heads):
+            part = slice(h * n, (h + 1) * n)
+            s = q[:, part] @ k[:, part].T / np.sqrt(n)
+            s[np.triu_indices(t, 1)] = -np.inf
+            e = np.exp(s - s.max(axis=1, keepdims=True))
+            out[i, :, part] = e / e.sum(axis=1, keepdims=True) @ v[:, part]
+    return out @ wo
+---count
+B · heads small attention steps. On a GPU, many small steps are slow.
+Space: one (T, T) table at a time.
+---next
+Correct and easy to check. Now all heads and all batches in one product.
+== best O(B · T² · D) | O(B · heads · T²) | Best: heads as an own axis
+Give the heads their own axis. Then one matrix product works on all batches and heads together.
+---count
+For each head T² · D / heads, for all heads T² · D. Times the batch.
+Space: one (T, T) table for each head and batch.
+== run
+shapes: 1
+hide: wq, wk, wv, wo, e, split, b, t, d, x, k, heads
+run: multi_head(np.array([[[1., 0., 2., 1.], [1., 1., 0., 1.]]]), np.eye(4), np.eye(4), np.eye(4), np.eye(4), 2) | Two tokens, two heads
+---
+import numpy as np
+
+def multi_head(x, wq, wk, wv, wo, heads):
+    b, t, d = x.shape
+    def split(a):                                                    # (B, T, D) -> (B, heads, T, D / heads)
+        return a.reshape(b, t, heads, d // heads).transpose(0, 2, 1, 3)
+    q, k, v = split(x @ wq), split(x @ wk), split(x @ wv)            #: Three products, then the split: {q.shape}. Head 0 of the first text holds {q[0, 0].tolist()}.
+    s = q @ k.transpose(0, 1, 3, 2) / np.sqrt(d // heads)            #: Scores for each head: {s.shape}. Divide by the root of {d // heads}, the size of one head.
+    s = np.where(np.triu(np.ones((t, t), dtype=bool), 1), -np.inf, s)        #: The mask is {(t, t)}. Broadcasting uses it for every head.
+    e = np.exp(s - s.max(axis=-1, keepdims=True))
+    w = e / e.sum(axis=-1, keepdims=True)                            #: The weights of head 0: {np.round(w[0, 0], 2).tolist()}.
+    out = (w @ v).transpose(0, 2, 1, 3).reshape(b, t, d)             #: Swap back, then join the heads: {out.shape}.
+    return out @ wo                                                  #: The last matrix mixes the results of the heads.
+#### rope | Rotary Position Embedding (RoPE) | - | Positions | ml | 24 | lm-position
+`x` has the shape (T, D), D is even. Take the numbers in pairs: (0, 1), (2, 3), ... Turn pair `i` of the token at position `p` by the angle `p · base^(−2i / D)`. The first token has the position `start`.
+
+To turn a pair (a, b) by an angle t: `(a · cos t − b · sin t, a · sin t + b · cos t)`.
+== hints
+How many different speeds do you need? One for each pair: D / 2.
+`np.outer(positions, speeds)` gives the angle for every position and every pair: (T, D / 2).
+`x[:, 0::2]` are the first numbers of all pairs, `x[:, 1::2]` the second ones.
+== tests
+np.round(rope(np.array([[1., 0., 1., 0.]])), 3).tolist() -> [[1.0, 0.0, 1.0, 0.0]]
+np.round(rope(np.array([[1., 0., 1., 0.], [1., 0., 1., 0.]])), 3).tolist() -> [[1.0, 0.0, 1.0, 0.0], [0.54, 0.841, 1.0, 0.01]]
+np.round(rope(np.array([[1., 0.]]), start=3), 3).tolist() -> [[-0.99, 0.141]]
+(lambda a, b: round(float(rope(a, 2)[0] @ rope(b, 5)[0] - rope(a, 10)[0] @ rope(b, 13)[0]), 6) == 0)(np.array([[1., 2., 3., 4.]]), np.array([[4., 1., 0., 2.]])) -> True
+== why
+The last test shows why RoPE works: the dot product of two turned vectors depends only on their **distance**, 3 in both cases, and not on the position itself. It is used on `q` and `k`, not on `v`. Two conventions exist: pairs next to each other (here), or the first half with the second half. Weights of one do not fit the other.
+== ask
+Which numbers form a pair? | Neighbours: 0 and 1, 2 and 3.
+Does it start at position 0? | At `start`. I need that for the KV cache.
+== way Brute force: pair by pair | O(T · D) in Python | O(1) extra
+For each token and each pair, compute the angle and turn the pair.
+---code
+import numpy as np
+from math import cos, sin
+
+def rope(x, start=0, base=10000.0):
+    out = np.zeros_like(x, dtype=float)
+    for t, row in enumerate(x):
+        for i in range(0, len(row), 2):
+            angle = (start + t) * base ** (-i / len(row))
+            a, b = row[i], row[i + 1]
+            out[t, i] = a * cos(angle) - b * sin(angle)
+            out[t, i + 1] = a * sin(angle) + b * cos(angle)
+    return out
+---count
+T · D / 2 pairs, each in Python.
+Space: the result.
+---next
+Each pair of each token is independent. So compute all angles at once.
+== best O(T · D) | O(T · D) | Best: a table of angles
+One table with the angle for each position and pair. Then turn all pairs with four products.
+---count
+A few operations for each number, in compiled code.
+Space: the angles. Real code computes cos and sin once and keeps them.
+== run
+shapes: 1
+hide: base, start, out
+run: rope(np.array([[1., 0., 1., 0.], [1., 0., 1., 0.], [1., 0., 1., 0.]])) | The same vector at three positions
+---
+import numpy as np
+
+def rope(x, start=0, base=10000.0):
+    t, d = x.shape
+    speed = base ** (-np.arange(0, d, 2) / d)            #: One speed for each pair: {np.round(speed, 4).tolist()}. The first pair turns fast, the last one slowly.
+    angle = np.outer(np.arange(start, start + t), speed)     #: Position times speed: {np.round(angle, 2).tolist()}.
+    a, b = x[:, 0::2], x[:, 1::2]
+    out = np.empty_like(x, dtype=float)
+    out[:, 0::2] = a * np.cos(angle) - b * np.sin(angle)
+    out[:, 1::2] = a * np.sin(angle) + b * np.cos(angle)
+    return out                                           #: Every pair is turned. Its length does not change: {np.round(out, 2).tolist()}.
+#### kv_cache | Attention with a KV Cache | - | Generation | ml | 26 | lm-cache
+During generation, one token arrives at a time. Write a class with a method `step(x)`: `x` is the vector (D,) of the new token. Return the attention result of **this** token, which looks at itself and all earlier ones. The result must be the same as the last row of the full causal attention.
+
+`q = x @ wq`, `k = x @ wk`, `v = x @ wv`, scaled with √D.
+== hints
+What changes for the old tokens when a new one arrives? Their `k` and `v`? Their results?
+Nothing changes for them. So store the rows of `k` and `v`.
+Do you need a mask? Which tokens are in the cache?
+== tests
+(lambda c: [np.round(c.step(np.array(x)), 3).tolist() for x in ([1., 0.], [0., 1.], [1., 1.])])(Cached(np.eye(2), np.eye(2), np.eye(2))) -> [[1.0, 0.0], [0.33, 0.67], [0.752, 0.752]]
+(lambda c: [c.step(np.array(x)).tolist() for x in ([2., 4.], [4., 8.])])(Cached(np.zeros((2, 2)), np.eye(2), np.eye(2))) -> [[2.0, 4.0], [3.0, 6.0]]
+Cached(np.eye(3), np.eye(3), 2 * np.eye(3)).step(np.array([1., 2., 3.])).tolist() -> [2.0, 4.0, 6.0]
+== why
+Without a cache, token number t costs t² pairs, with it only t. There is no mask, because the future is not in the cache yet. The price is memory: layers × 2 × heads × T × size of a head, for each text. In real code, reserve the full length first and write into it. Growing an array copies it in every step.
+== ask
+One text or a batch? | One text. With a batch, every array gets one more axis.
+Do I need a mask? | No. The cache holds only the past.
+== way Brute force: compute everything again | O(t² · D) per token | O(t · D)
+Keep all token vectors. For each new one, compute the full causal attention and take the last row.
+---code
+import numpy as np
+
+class Cached:
+    def __init__(self, wq, wk, wv):
+        self.w, self.rows = (wq, wk, wv), []
+
+    def step(self, x):
+        self.rows.append(x)
+        q, k, v = (np.array(self.rows) @ w for w in self.w)
+        s = q @ k.T / np.sqrt(q.shape[1])
+        s[np.triu_indices(len(s), 1)] = -np.inf
+        e = np.exp(s - s.max(axis=1, keepdims=True))
+        return (e / e.sum(axis=1, keepdims=True) @ v)[-1]
+---count
+For token t, the full table has t² entries, and you use only the last row. For 1,000 tokens, that is 333 million pairs in place of 500,000.
+Space: all token vectors.
+---next
+You throw away all rows except the last. What of the old work can you keep?
+== best O(t · D) per token | O(t · D) | Best: store k and v
+Compute `q`, `k` and `v` only for the new token. Add its `k` and `v` to the cache, and compare its `q` with all stored `k`.
+---count
+One row of scores with t entries.
+Space: two rows for each token.
+== run
+trace: step
+shapes: 1
+hide: self, e, x
+show: keys in the cache=np.array(self.k) if self.k else None
+run: (lambda c: [c.step(np.array(x)) for x in ([1., 0.], [0., 1.], [1., 1.])])(Cached(np.eye(2), np.eye(2), np.eye(2))) | Three tokens arrive
+---
+import numpy as np
+
+class Cached:
+    def __init__(self, wq, wk, wv):
+        self.wq, self.wk, self.wv = wq, wk, wv
+        self.k, self.v = [], []
+
+    def step(self, x):
+        q = x @ self.wq                              #: A new token {x.tolist()} arrives. Only its own q, k and v are computed.
+        self.k.append(x @ self.wk)
+        self.v.append(x @ self.wv)                   #: Its k and v go into the cache. It now holds {len(self.k)} tokens.
+        s = np.array(self.k) @ q / np.sqrt(len(q))   #: The score of the new token for each token in the cache: {np.round(s, 2).tolist()}.
+        e = np.exp(s - s.max())
+        w = e / e.sum()                              #: The weights: {np.round(w, 2).tolist()}. No mask is needed.
+        return w @ np.array(self.v)
+#### sampling_probs | Temperature, Top-k and Top-p | - | Generation | ml | 24 | lm-generate
+`scores` holds one number for each token. Return the probabilities from which the next token is drawn:
+
+1. Divide the scores by `temperature`. If it is 0, the best token gets 1 and all others 0.
+2. If `top_k > 0`: keep only the `top_k` best tokens.
+3. If `top_p < 1`: sort by probability and keep the **smallest** group whose sum reaches `top_p`. The token that reaches it is kept.
+4. The probabilities of the kept tokens add up to 1 again.
+
+There are no equal scores.
+== hints
+Removing a token means: its score becomes minus infinity. Then one softmax at the end does step 4 for you.
+For top-k, which score is the limit? The k-th largest.
+For top-p, a token is kept if the sum of the tokens **before** it is still below `top_p`.
+== tests
+np.round(sampling_probs(np.log(np.array([0.5, 0.3, 0.15, 0.05]))), 3).tolist() -> [0.5, 0.3, 0.15, 0.05]
+np.round(sampling_probs(np.log(np.array([0.5, 0.3, 0.15, 0.05])), top_k=2), 3).tolist() -> [0.625, 0.375, 0.0, 0.0]
+np.round(sampling_probs(np.log(np.array([0.15, 0.5, 0.05, 0.3])), top_p=0.7), 3).tolist() -> [0.0, 0.625, 0.0, 0.375]
+np.round(sampling_probs(np.array([1., 3., 2.]), temperature=0), 3).tolist() -> [0.0, 1.0, 0.0]
+np.round(sampling_probs(np.array([1., 2., 3.]), temperature=0.5), 3).tolist() -> [0.016, 0.117, 0.867]
+np.round(sampling_probs(np.log(np.array([0.5, 0.3, 0.2])), top_p=0.1), 3).tolist() -> [1.0, 0.0, 0.0]
+np.round(sampling_probs(np.array([5., 1.]), top_k=10), 3).tolist() -> [0.982, 0.018]
+== why
+The fourth and the last two tests are the edges: temperature 0, a top-p so small that only one token is left, and a k larger than the vocabulary. At least one token must always stay. The sum **before** a token decides, not the sum with it. Otherwise the token that crosses the limit is lost.
+== ask
+In which order are the steps done? | Temperature, top-k, top-p.
+What does temperature 0 mean? | Always the best token.
+== way Brute force: sorted lists | O(V log V) in Python | O(V)
+Sort the tokens and go through them one by one, with a running sum.
+---code
+import numpy as np
+from math import exp
+
+def sampling_probs(scores, temperature=1.0, top_k=0, top_p=1.0):
+    order = sorted(range(len(scores)), key=lambda i: -scores[i])
+    out = [0.0] * len(scores)
+    if temperature == 0:
+        out[order[0]] = 1.0
+        return np.array(out)
+    if top_k:
+        order = order[:top_k]
+    top = scores[order[0]]
+    e = [exp((scores[i] - top) / temperature) for i in order]
+    p = [v / sum(e) for v in e]
+    total, kept = 0.0, []
+    for i, q in zip(order, p):
+        if total >= top_p:
+            break
+        kept.append((i, q))
+        total += q
+    for i, q in kept:
+        out[i] = q / total
+    return np.array(out)
+---count
+One sort and a few passes over V tokens, in Python. With 100,000 tokens, for every generated token, that is too slow.
+Space: a few lists.
+---next
+Now with arrays. How do you get back from the sorted order to the original one?
+== best O(V log V) | O(V) | Best: set scores to minus infinity
+Each step only removes tokens by setting their score to minus infinity. The softmax at the end makes the rest add up to 1.
+---count
+One partition for top-k, one sort for top-p, in compiled code.
+Space: a few arrays with V numbers.
+== run
+shapes: 1
+hide: temperature, top_k, top_p, softmax
+run: sampling_probs(np.log(np.array([0.15, 0.5, 0.05, 0.3])), top_k=3, top_p=0.7) | Top-k, then top-p
+run: sampling_probs(np.array([1., 2., 3.]), temperature=0.5) | A low temperature
+---
+import numpy as np
+
+def sampling_probs(scores, temperature=1.0, top_k=0, top_p=1.0):
+    def softmax(a):
+        e = np.exp(a - a.max())
+        return e / e.sum()
+    if temperature == 0:
+        return np.eye(len(scores))[scores.argmax()]
+    s = scores / temperature                             #: Divide by the temperature {temperature}: {np.round(s, 2).tolist()}.
+    if 0 < top_k < len(s):
+        limit = np.partition(s, -top_k)[-top_k]
+        s = np.where(s < limit, -np.inf, s)              #: Top-k: everything below {round(float(limit), 2)}, the score of place {top_k}, is removed.
+    if top_p < 1:
+        order = np.argsort(-s)
+        p = softmax(s)[order]                            #: Sort by probability: {np.round(p, 2).tolist()}.
+        before = np.cumsum(p) - p                        #: The sum before each token: {np.round(before, 2).tolist()}.
+        s[order[before >= top_p]] = -np.inf              #: Top-p: remove a token if the tokens before it already reach {top_p}.
+    return softmax(s)                                    #: One softmax over the tokens that are left.
+#### lm_loss | Loss of a Language Model | - | Training | ml | 18 | lm-train
+`scores` has the shape (T, V): after each of the T tokens, one score for every token of the vocabulary. `tokens` holds the T token numbers. The score row at place t must predict the token at place **t + 1**. Return the mean cross-entropy. Places where the **target** is `pad` do not count. If nothing counts, return 0.0.
+== hints
+Which row of scores belongs to which target? Write both lists below each other for T = 3.
+The last row has no target. The first token is never a target.
+After the shift, it is the normal cross-entropy with a mask.
+== tests
+round(lm_loss(np.zeros((3, 4)), np.array([1, 2, 3])), 4) -> 1.3863
+round(lm_loss(np.array([[0., 50., 0.], [0., 0., 50.], [9., 9., 9.]]), np.array([0, 1, 2])), 4) -> 0.0
+round(lm_loss(np.array([[1., 2., 0.], [3., 0., 0.], [0., 0., 0.]]), np.array([2, 1, 0]), pad=0), 4) -> 0.4076
+lm_loss(np.zeros((1, 5)), np.array([3])) -> 0.0
+== why
+The shift by one is the most frequent bug in training code. Without it, the model learns to repeat its input, and the loss falls to almost 0 within minutes. A loss that is too good is a warning. `exp(loss)` is the **perplexity**: a value of 20 means that the model is as unsure as with 20 equally likely tokens.
+== ask
+Does the padding count? | No.
+Is the answer of a chat the only part that counts? | Here all tokens. In fine-tuning, the question is often masked as well.
+== way Brute force: place by place | O(T · V) in Python | O(V)
+For each place, compute the softmax and take the logarithm of the next token's probability.
+---code
+import numpy as np
+from math import exp, log
+
+def lm_loss(scores, tokens, pad=-1):
+    total, n = 0.0, 0
+    for t in range(len(tokens) - 1):
+        target = int(tokens[t + 1])
+        if target == pad:
+            continue
+        row = scores[t].tolist()
+        top = max(row)
+        total += top - row[target] + log(sum(exp(v - top) for v in row))
+        n += 1
+    return total / n if n else 0.0
+---count
+T rows with V numbers, in Python.
+Space: one row.
+---next
+Good: the shift is right. Now for whole arrays.
+== best O(T · V) | O(T · V) | Best: shift with two slices
+Cut off the last score row and the first token. Then the two fit together.
+---count
+Each score is used a few times, in compiled code.
+Space: the logarithms of all probabilities.
+== run
+shapes: 1
+hide: pad, x
+run: lm_loss(np.array([[1., 2., 0.], [3., 0., 0.], [0., 0., 0.]]), np.array([2, 1, 0]), pad=0) | The last target is padding
+---
+import numpy as np
+
+def lm_loss(scores, tokens, pad=-1):
+    x, target = scores[:-1], tokens[1:]                  #: Shift by one: row 0 must predict token {target[0] if len(target) else None}. The targets are {target.tolist()}.
+    keep = target != pad                                 #: Which places count? {keep.tolist()}.
+    if not keep.any():
+        return 0.0
+    x, target = x[keep], target[keep]
+    x = x - x.max(axis=1, keepdims=True)
+    logp = x - np.log(np.exp(x).sum(axis=1, keepdims=True))          #: The logarithm of each probability: {np.round(logp, 2).tolist()}.
+    return float(-logp[np.arange(len(target)), target].mean())       #: Take the right token of each row, change the sign, and average.
+#### dpo_loss | DPO Loss | - | Training | ml | 16 | lm-train
+People chose the better one of two answers. For each pair you get four numbers: the log-probability of the good and of the bad answer, once from the model that you train and once from the old model (`ref`). Return the mean of `−log(sigmoid(beta · (gain of the good one − gain of the bad one)))`. The gain is the new log-probability minus the old one. It must work for very large differences.
+== hints
+First compute one number z for each pair. Then only `−log(sigmoid(z))` is left.
+`−log(sigmoid(z)) = log(1 + exp(−z))`. What happens for z = −1000?
+`np.logaddexp(0, −z)` computes exactly this without an overflow.
+== tests
+round(dpo_loss(np.array([-5.]), np.array([-5.]), np.array([-5.]), np.array([-5.])), 4) -> 0.6931
+round(dpo_loss(np.array([-3., -4.]), np.array([-9., -4.]), np.array([-5., -4.]), np.array([-7., -6.]), beta=0.5), 4) -> 0.7201
+round(dpo_loss(np.array([-9000.]), np.array([0.]), np.array([0.]), np.array([0.]), beta=1.0), 4) -> 9000.0
+== why
+At the start, both models are equal, so the loss is log(2) = 0.693. Check this first. The loss only looks at the **difference**. So the probability of the good answer can fall too, as long as the bad one falls faster. People watch both numbers during the training.
+== ask
+Are these sums over all tokens of the answer? | Yes, only over the answer, not over the question.
+== way First version: two cases | O(N) in Python | O(1)
+Write out the formula and handle large negative numbers separately.
+---code
+import numpy as np
+from math import exp, log
+
+def dpo_loss(new_good, new_bad, ref_good, ref_bad, beta=0.1):
+    total = 0.0
+    for a, b, c, d in zip(new_good, new_bad, ref_good, ref_bad):
+        z = beta * ((a - c) - (b - d))
+        total += log(1 + exp(-z)) if z > -30 else -z
+    return total / len(new_good)
+---count
+One step for each pair.
+Space: none.
+---next
+Right, and you saw the overflow. Is there a function that does this for you?
+== best O(N) | O(N) | Best: logaddexp
+`log(1 + exp(−z))` is `log(exp(0) + exp(−z))`. NumPy has a safe function for this.
+---count
+A few operations for each pair, in compiled code.
+Space: one number for each pair.
+== run
+shapes: 1
+hide: new_good, new_bad, ref_good, ref_bad
+run: dpo_loss(np.array([-3., -4.]), np.array([-9., -4.]), np.array([-5., -4.]), np.array([-7., -6.]), beta=0.5) | Two pairs
+---
+import numpy as np
+
+def dpo_loss(new_good, new_bad, ref_good, ref_bad, beta=0.1):
+    gain_good = new_good - ref_good                      #: How much more likely did the good answers become? {gain_good.tolist()}.
+    gain_bad = new_bad - ref_bad                         #: And the bad ones? {gain_bad.tolist()}.
+    z = beta * (gain_good - gain_bad)                    #: The good answers should gain more: z = {z.tolist()}.
+    return float(np.logaddexp(0, -z).mean())             #: The loss of each pair: {np.round(np.logaddexp(0, -z), 3).tolist()}. A positive z gives a small loss.
+#### quantize | Quantize Weights to 8 Bits | - | Serving | ml | 16 | lm-cache
+Store each number of `w` (R, C) as a whole number from −127 to 127. Use one `scale` for each **row**: the largest absolute value of the row divided by 127. Return the whole numbers and the scales. A row of zeros gets the scale 1.
+== hints
+The largest value of a row should become 127 or −127.
+Divide by the scale, round, and limit to the range.
+The scales need the shape (R, 1) for the division, but are returned as (R,).
+== tests
+(lambda q, s: (q.tolist(), np.round(s, 4).tolist()))(*quantize(np.array([[1.27, -0.5], [0., 0.]]))) -> ([[127, -50], [0, 0]], [0.01, 1.0])
+(lambda q, s: (q.tolist(), np.round(s, 4).tolist()))(*quantize(np.array([[-254., 127., 2.]]))) -> ([[-127, 64, 1]], [2.0])
+quantize(np.array([[0.3, 0.1]]))[0].dtype.name -> "int8"
+(lambda w: bool((np.abs(quantize(w)[0] * quantize(w)[1][:, None] - w) <= quantize(w)[1][:, None] / 2 + 1e-9).all()))(np.sin(np.arange(40.)).reshape(4, 10)) -> True
+== why
+The last test is the rule to remember: the error is at most half a step. One scale for the whole matrix would be worse, because a single large value makes the steps of all rows large. The same problem comes from outliers in the values between the layers. Methods such as GPTQ and AWQ mainly deal with that.
+== ask
+Is zero kept exactly? | Yes, because the range is the same on both sides.
+One scale for everything or for each row? | For each row.
+== way Brute force: number by number | O(R · C) in Python | O(R · C)
+For each row, find the largest absolute value, then convert each number.
+---code
+import numpy as np
+
+def quantize(w):
+    rows, scales = [], []
+    for row in w.tolist():
+        scale = max(abs(v) for v in row) / 127 or 1.0
+        rows.append([max(-127, min(127, round(v / scale))) for v in row])
+        scales.append(scale)
+    return np.array(rows, dtype=np.int8), np.array(scales)
+---count
+Each number is read twice, in Python. A model has billions of them.
+Space: the result, one byte for each number in place of four.
+---next
+Right. Now on the whole matrix.
+== best O(R · C) | O(R · C) | Best: one line for each step
+The scale of each row with `max` over axis 1, then divide, round and limit.
+---count
+A few operations for each number.
+Space: a quarter of the 32-bit weights, plus one scale for each row.
+== run
+shapes: 1
+run: quantize(np.array([[1.27, -0.5], [0., 0.]])) | One row of zeros
+---
+import numpy as np
+
+def quantize(w):
+    scale = np.abs(w).max(axis=1, keepdims=True) / 127       #: One step is the largest value of the row divided by 127: {np.round(scale.ravel(), 4).tolist()}.
+    scale = np.where(scale == 0, 1, scale)                   #: A scale of 0 becomes 1.
+    q = np.clip(np.round(w / scale), -127, 127).astype(np.int8)      #: How many steps is each number? {q.tolist()}. Each one now needs one byte.
+    return q, scale[:, 0]
+#### fix_transformer | Fix a Broken Transformer Block | - | Debugging | ml | 40 | lm-debug
+This is the forward pass of a tiny language model: embedding, one block with attention and a small network, and the scores for the next token. It runs without an error, but the numbers are wrong. There are **five bugs** in `softmax`, `split` and `forward`. `make` and `norm` are correct.
+
+- `split(x, heads)`: (T, D) → (heads, T, D / heads)
+- `forward(tokens, p, heads)`: returns (T, V)
+== hints
+Test the small functions first. Do the weights of `softmax` add up to 1 for each token? What does `split` give for a small array that you can read?
+Does the score at place 0 change when you change the last token? It must not.
+Compare the formula with the code: `softmax(q · k / √(size of one head))`.
+What happens to `x` after the attention? Look for `x + ...`.
+== start
+import numpy as np
+
+def make(vocab=7, length=8, d=8, seed=0):
+    r = np.random.default_rng(seed)
+    shapes = dict(tok=(vocab, d), pos=(length, d), wq=(d, d), wk=(d, d), wv=(d, d), wo=(d, d), w1=(d, 16), w2=(16, d))
+    return {k: r.normal(size=s) * 0.5 for k, s in shapes.items()}
+
+def norm(x):
+    return (x - x.mean(-1, keepdims=True)) / np.sqrt(x.var(-1, keepdims=True) + 1e-5)
+
+def softmax(x):
+    e = np.exp(x - x.max(axis=-1, keepdims=True))
+    return e / e.sum(axis=-2, keepdims=True)
+
+def split(x, heads):
+    t, d = x.shape
+    return x.reshape(heads, t, d // heads)
+
+def forward(tokens, p, heads=2):
+    t, d = len(tokens), p["tok"].shape[1]
+    x = p["tok"][tokens] + p["pos"][:t]
+    h = norm(x)
+    q, k, v = (split(h @ p[w], heads) for w in ("wq", "wk", "wv"))
+    s = q @ k.transpose(0, 2, 1) / np.sqrt(d)
+    a = softmax(s) @ v
+    x = a.transpose(1, 0, 2).reshape(t, d) @ p["wo"]
+    x = x + np.maximum(0, norm(x) @ p["w1"]) @ p["w2"]
+    return norm(x) @ p["tok"].T
+== tests
+np.round(softmax(np.array([[0., 0.], [0., 9.]])), 2).tolist() -> [[0.5, 0.5], [0.0, 1.0]]
+split(np.array([[1, 2, 3, 4], [5, 6, 7, 8]]), 2).tolist() -> [[[1, 2], [5, 6]], [[3, 4], [7, 8]]]
+np.allclose(forward(np.array([1, 2, 3]), make())[:2], forward(np.array([1, 2, 6]), make())[:2]) -> True
+np.round(forward(np.array([1, 2, 3]), make())[0], 3).tolist() -> [0.62, 0.377, 1.155, -0.707, 0.486, 0.295, -1.768]
+np.round(forward(np.array([4, 0, 5, 2]), make(seed=1), heads=4)[-1], 3).tolist() -> [0.645, -0.317, 0.477, -0.446, -0.024, -0.211, -0.041]
+== why
+None of the five bugs raises an error. That is typical for transformers, because most shapes still fit. The third test is the one to remember: **change a later token, and the earlier results must not move**. It finds every mistake in the mask. Write it in every interview about attention.
+== ask
+Is the norm before or after the attention? | Before (pre-norm), as in most newer models.
+Are the last scores computed with the embedding matrix? | Yes, the weights are shared.
+== best O(T² · D) | O(heads · T²) | Fixed: the five bugs
+1. **`softmax` adds up the wrong axis.** `axis=-2` makes the columns add up to 1. It must be `axis=-1`.
+2. **`split` only cuts.** `reshape(heads, t, ...)` mixes up tokens and heads. Use `reshape(t, heads, ...)`, then `transpose(1, 0, 2)`.
+3. **The scale is wrong.** Divide by the root of the size of **one head**, not of D.
+4. **There is no mask.** Every token can see the future.
+5. **The way around is missing.** It must be `x = x + ...` after the attention.
+---count
+Attention costs T² · D, the small network T · D · 16.
+Space: one (T, T) table for each head.
+== run
+trace: forward
+shapes: 1
+hide: p, h, q, k, v, heads, tokens, d, t
+run: forward(np.array([1, 2, 3]), make()) | Three tokens
+---
+import numpy as np
+
+def make(vocab=7, length=8, d=8, seed=0):
+    r = np.random.default_rng(seed)
+    shapes = dict(tok=(vocab, d), pos=(length, d), wq=(d, d), wk=(d, d), wv=(d, d), wo=(d, d), w1=(d, 16), w2=(16, d))
+    return {k: r.normal(size=s) * 0.5 for k, s in shapes.items()}
+
+def norm(x):
+    return (x - x.mean(-1, keepdims=True)) / np.sqrt(x.var(-1, keepdims=True) + 1e-5)
+
+def softmax(x):
+    e = np.exp(x - x.max(axis=-1, keepdims=True))
+    return e / e.sum(axis=-1, keepdims=True)                         # 1. each row adds up to 1
+
+def split(x, heads):
+    t, d = x.shape
+    return x.reshape(t, heads, d // heads).transpose(1, 0, 2)        # 2. cut, then turn
+
+def forward(tokens, p, heads=2):
+    t, d = len(tokens), p["tok"].shape[1]
+    x = p["tok"][tokens] + p["pos"][:t]                              #: Each token becomes a vector: what it is, plus where it stands. Shape {x.shape}.
+    h = norm(x)
+    q, k, v = (split(h @ p[w], heads) for w in ("wq", "wk", "wv"))   #: q, k and v for each head: {q.shape}.
+    s = q @ k.transpose(0, 2, 1) / np.sqrt(d // heads)               #: Scores, divided by the root of {d // heads}, the size of one head.
+    s = np.where(np.triu(np.ones((t, t), dtype=bool), 1), -np.inf, s)        #: Hide the future.
+    a = softmax(s) @ v                                               #: Average the values: {a.shape}.
+    x = x + a.transpose(1, 0, 2).reshape(t, d) @ p["wo"]             #: Join the heads and add the result to x.
+    x = x + np.maximum(0, norm(x) @ p["w1"]) @ p["w2"]               #: The small network works on each token alone. Its result is added too.
+    return norm(x) @ p["tok"].T                                      #: Compare with the vector of every token: {(t, len(p["tok"]))} scores for the next one.
+==== DRILLS
+## predict | Who sees whom?
+import numpy as np
+print(np.tril(np.ones((3, 3), dtype=int)).tolist())
+---why
+Row i shows what token i can see: itself and everything before it. The last token sees all three.
+
+## predict | The sharp and the flat softmax
+import numpy as np
+def p(x, t):
+    e = np.exp(np.array(x) / t)
+    return (e / e.sum()).round(2).tolist()
+print(p([2., 1.], 0.5), p([2., 1.], 100.))
+---why
+A low temperature makes the best token even more likely. A very high one makes all tokens almost equal.
+
+## predict | Size of the cache
+layers, heads, T, head_size, bytes_each = 32, 32, 1000, 128, 2
+print(layers * 2 * heads * T * head_size * bytes_each / 1e6, "MB")
+---why
+Two arrays (k and v) for each layer, one vector for each head and token. 262 MB for one text with 1,000 tokens.
+
+## bug | The mask comes too late
+import numpy as np
+
+def weights(s):
+    e = np.exp(s - s.max(axis=-1, keepdims=True))
+    w = e / e.sum(axis=-1, keepdims=True)
+    return np.tril(w).round(2).tolist()
+---tests
+weights(np.zeros((2, 2))) -> [[1.0, 0.0], [0.5, 0.5]]
+weights(np.zeros((1, 1))) -> [[1.0]]
+---fix
+import numpy as np
+
+def weights(s):
+    s = np.where(np.triu(np.ones(s.shape, dtype=bool), 1), -np.inf, s)
+    e = np.exp(s - s.max(axis=-1, keepdims=True))
+    w = e / e.sum(axis=-1, keepdims=True)
+    return w.round(2).tolist()
+---why
+After the softmax, the future already took a part of the 100 %. Cutting it off then leaves rows that do not add up to 1. Mask the scores, not the weights.
+
+## bug | The model that is too good
+def pairs(tokens):
+    """(input, target) for training a language model."""
+    return list(zip(tokens, tokens))
+---tests
+pairs([5, 6, 7]) -> [(5, 6), (6, 7)]
+pairs([5]) -> []
+---fix
+def pairs(tokens):
+    """(input, target) for training a language model."""
+    return list(zip(tokens[:-1], tokens[1:]))
+---why
+The target is the **next** token. Without the shift, the model only copies its input, and the loss falls to almost 0.
+
+## bug | A position that starts again at 0
+import numpy as np
+
+class Positions:
+    """Position numbers during generation with a cache."""
+    def __init__(self):
+        self.seen = 0
+    def next(self, n):
+        return list(range(n))
+---tests
+replay(Positions, ("next", 3), ("next", 1), ("next", 1)) -> [[0, 1, 2], [3], [4]]
+replay(Positions, ("next", 1), ("next", 1)) -> [[0], [1]]
+---fix
+import numpy as np
+
+class Positions:
+    """Position numbers during generation with a cache."""
+    def __init__(self):
+        self.seen = 0
+    def next(self, n):
+        out = list(range(self.seen, self.seen + n))
+        self.seen += n
+        return out
+---why
+With a cache, each call gets only the new token. Its position is the number of tokens in the cache, not 0. With this bug, the model writes good text for one token and nonsense afterwards.
+
+## fill | Hide the padding
+import numpy as np
+
+def hide(scores, mask):
+    """mask is 1 for real tokens and 0 for padding."""
+    return np.where(____, scores, -np.inf).tolist()
+---tests
+hide(np.array([[1., 2.]]), np.array([1, 0])) -> [[1.0, float("-inf")]]
+hide(np.array([[3.], [4.]]), np.array([1])) -> [[3.0], [4.0]]
+---answer
+mask == 1
+---why
+The mask belongs to the **columns**: nobody may look at a padded token. Broadcasting uses the same mask for every row.
+
+## fill | Join the heads
+import numpy as np
+
+def join(x):
+    """(heads, T, n) -> (T, heads * n)"""
+    h, t, n = x.shape
+    return x.transpose(____).reshape(t, h * n).tolist()
+---tests
+join(np.array([[[1, 2], [5, 6]], [[3, 4], [7, 8]]])) -> [[1, 2, 3, 4], [5, 6, 7, 8]]
+join(np.array([[[1]], [[2]]])) -> [[1, 2]]
+---answer
+1, 0, 2
+---why
+The tokens must come first, and the heads next to their numbers. Only then may `reshape` join the last two axes.
+
+## fill | LoRA
+import numpy as np
+
+def lora(x, w, a, b, scale):
+    """w (D, E) is frozen. a (D, r) and b (r, E) are trained."""
+    return (x @ w + scale * ____).tolist()
+---tests
+lora(np.array([[1., 0.]]), np.eye(2), np.array([[1.], [0.]]), np.array([[0., 1.]]), 0.5) -> [[1.0, 0.5]]
+lora(np.array([[1., 2.]]), np.eye(2), np.ones((2, 1)), np.zeros((1, 2)), 9.0) -> [[1.0, 2.0]]
+---answer
+(x @ a) @ b
+---why
+First down to r numbers, then up again. `x @ (a @ b)` gives the same result, but it builds the large matrix. `b` starts at 0, so at the beginning nothing changes.
+
+## cost | Attention for a long text
+# T tokens with D numbers
+import numpy as np
+def scores(q, k):
+    return q @ k.T
+---options
+O(T · D) ; O(T² · D) ; O(T · D²) ; O(T³)
+---answer
+O(T² · D)
+---why
+Every token is compared with every token. A text that is twice as long costs four times as much.
+
+## cost | One new token with a cache
+# The cache holds T tokens. Cost of the attention for ONE new token?
+import numpy as np
+def step(q, k, v):        # q: (D,)   k, v: (T, D)
+    s = k @ q
+    e = np.exp(s - s.max())
+    return e / e.sum() @ v
+---options
+O(D) ; O(T · D) ; O(T² · D) ; O(T²)
+---answer
+O(T · D)
+---why
+One row of scores in place of the full table. Without the cache it would be T² · D for every token.
+
+## cost | Numbers to train with LoRA
+# The frozen matrix is D × D, the rank is r. How many numbers are trained?
+---options
+D² ; 2 · D · r ; r² ; D · r²
+---answer
+2 · D · r
+---why
+Two thin matrices: D × r and r × D. For D = 4,096 and r = 8, that is 65,536 in place of 16.8 million, 0.4 %.

@@ -158,19 +158,6 @@
 <li><strong>Start where one step up and one step down are different.</strong> In the top left corner, both directions get larger, so a comparison tells you nothing. In the top right (or bottom left), one gets smaller and one larger. It is two pointers on a grid. <a href="#matrix">Open</a></li>
 <li><strong>max(0, w) and max(0, h) separately.</strong> Two boxes that are apart in both directions have a negative <code>w</code> and a negative <code>h</code>. Their product is positive, so without the two <code>max</code> calls you report a false overlap. <a href="#matrix">Open</a></li>
 </ul>
-<h3>NumPy arrays</h3>
-<ul>
-<li><strong>The axis you name is the one that disappears.</strong> <code>(2, 3)</code> summed over <code>axis=0</code> gives <code>(3,)</code>. Over <code>axis=1</code> it gives <code>(2,)</code>. So for "one value per row", name the column axis: <code>axis=1</code>. <a href="#numpy">Open</a></li>
-<li><strong>keepdims=True keeps the shape usable.</strong> After <code>sum</code>, <code>max</code> or <code>norm</code> along an axis, <code>keepdims=True</code> leaves a 1 in its place, so the result fits the original again. It is worst when the array is square: then the wrong version gives no error, only wrong numbers. <a href="#numpy">Open</a></li>
-<li><strong>Use &amp; with brackets, not "and".</strong> <code>a &gt; 0 and a &lt; 5</code> raises "The truth value of an array ... is ambiguous". Write <code>(a &gt; 0) &amp; (a &lt; 5)</code>. The brackets are needed. <a href="#numpy">Open</a></li>
-<li><strong>Subtract the maximum before exp.</strong> Subtracting the same number from all scores does not change the probabilities, because it cancels at the top and bottom. The largest exponent is then 0, and <code>exp(0) = 1</code> never overflows. <a href="#numpy">Open</a></li>
-</ul>
-<h3>Build small AI tools</h3>
-<ul>
-<li><strong>range(0, n, step) with a slice makes blocks.</strong> A slice past the end gives a shorter list and no error, so the last block needs no special case. You will use this line for batches, pages and chunks. <a href="#practical">Open</a></li>
-<li><strong>After the loop, save what is left.</strong> Every "collect until full" loop has this trap: the last group is never closed inside the loop. Look at the end of the loop first when a result misses its last item. <a href="#practical">Open</a></li>
-<li><strong>list(dict.fromkeys(a)) removes duplicates and keeps the order.</strong> <code>list(set(a))</code> may change the order. A dict keeps the order in which keys were added. <a href="#practical">Open</a></li>
-</ul>
 <h2>Code to write without thinking</h2>
 <pre data-lang="python" data-file="Eight lines that save time"><code>for i, x in enumerate(nums): ...              # index and value
 for a, b in zip(nums, nums[1:]): ...          # neighbours

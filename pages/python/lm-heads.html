@@ -1,0 +1,83 @@
+<header class="ph"><div class="eb">Transformers and LLMs · Patterns</div><h1>Several heads</h1><p class="lead">One head can look for one thing. With eight small ones, the model can look for eight things at the same cost.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p><button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">In place</button> of one person who reads a report, you ask eight. One looks only at the numbers, one at the names, one at the dates. Each has less time, but together they see more. At the end, one editor joins their notes: that is the matrix <code>wo</code>.</p>
+<h2>The shapes are the whole task</h2>
+<pre data-lang="text" data-file="From one vector to heads and back"><code>x                     (B, T, D)
+q = x @ wq            (B, T, D)
+reshape               (B, T, H, D/H)
+transpose(0,2,1,3)    (B, H, T, D/H)        each head has its own table of tokens
+q @ k^T               (B, H, T, T)
+weights @ v           (B, H, T, D/H)
+transpose(0,2,1,3)    (B, T, H, D/H)        first back,
+reshape               (B, T, D)             then join
+@ wo                  (B, T, D)</code></pre>
+<h2>Worked example</h2>
+<div class="lad" data-id="multi_head"><script type="application/json">{"id": "multi_head", "t": "Multi-Head Attention", "app": [{"n": "Brute force: a loop over batch and heads", "t": "O(B · T² · D), many small steps", "s": "O(T²)", "i": "<p>Cut out the part of each head and run the normal attention on it. Put the results next to each other.<\/p>", "c": "import numpy as np\n\ndef multi_head(x, wq, wk, wv, wo, heads):\n    b, t, d = x.shape\n    n = d // heads\n    out = np.zeros((b, t, d))\n    for i in range(b):\n        q, k, v = x[i] @ wq, x[i] @ wk, x[i] @ wv\n        for h in range(heads):\n            part = slice(h * n, (h + 1) * n)\n            s = q[:, part] @ k[:, part].T / np.sqrt(n)\n            s[np.triu_indices(t, 1)] = -np.inf\n            e = np.exp(s - s.max(axis=1, keepdims=True))\n            out[i, :, part] = e / e.sum(axis=1, keepdims=True) @ v[:, part]\n    return out @ wo\n", "k": ["B · heads small attention steps. On a GPU, many small steps are slow.", "Space: one (T, T) table at a time."], "q": "Correct and easy to check. Now all heads and all batches in one product."}, {"n": "Best: heads as an own axis", "t": "O(B · T² · D)", "s": "O(B · heads · T²)", "i": "<p>Give the heads their own axis. Then one matrix product works on all batches and heads together.<\/p>", "c": "import numpy as np\n\ndef multi_head(x, wq, wk, wv, wo, heads):\n    b, t, d = x.shape\n    def split(a):                                                    # (B, T, D) -> (B, heads, T, D / heads)\n        return a.reshape(b, t, heads, d // heads).transpose(0, 2, 1, 3)\n    q, k, v = split(x @ wq), split(x @ wk), split(x @ wv)\n    s = q @ k.transpose(0, 1, 3, 2) / np.sqrt(d // heads)\n    s = np.where(np.triu(np.ones((t, t), dtype=bool), 1), -np.inf, s)\n    e = np.exp(s - s.max(axis=-1, keepdims=True))\n    w = e / e.sum(axis=-1, keepdims=True)\n    out = (w @ v).transpose(0, 2, 1, 3).reshape(b, t, d)\n    return out @ wo\n", "k": ["For each head T² · D / heads, for all heads T² · D. Times the batch.", "Space: one (T, T) table for each head and batch."], "q": ""}], "why": "<p>Three places where people lose points: scaling with D in place of D / heads, forgetting to swap the axes back <strong>before<\/strong> the last reshape, and forgetting <code>wo<\/code>. Why several heads? Each head can look for something else, such as the subject, the last number, or the word before. The cost is the same as with one head.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Multi-Head Attention<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Multi-Head Attention","file":"multi_head.py","code":"import numpy as np\n\ndef multi_head(x, wq, wk, wv, wo, heads):\n    b, t, d = x.shape\n    def split(a):                                                    # (B, T, D) -> (B, heads, T, D / heads)\n        return a.reshape(b, t, heads, d // heads).transpose(0, 2, 1, 3)\n    q, k, v = split(x @ wq), split(x @ wk), split(x @ wv)\n    s = q @ k.transpose(0, 1, 3, 2) / np.sqrt(d // heads)\n    s = np.where(np.triu(np.ones((t, t), dtype=bool), 1), -np.inf, s)\n    e = np.exp(s - s.max(axis=-1, keepdims=True))\n    w = e / e.sum(axis=-1, keepdims=True)\n    out = (w @ v).transpose(0, 2, 1, 3).reshape(b, t, d)\n    return out @ wo","runs":[{"steps":[{"l":7,"n":"Three products, then the split: (1, 2, 2, 2). Head 0 of the first text holds [[1.0, 0.0], [1.0, 1.0]].","v":[["q",{"m":[[["1","0"],["1","1"]],[["2","1"],["0","1"]]],"s":"(1, 2, 2, 2)"}],["v",{"m":[[["1","0"],["1","1"]],[["2","1"],["0","1"]]],"s":"(1, 2, 2, 2)"}]]},{"l":8,"n":"Scores for each head: (1, 2, 2, 2). Divide by the root of 2, the size of one head.","v":[["q",{"m":[[["1","0"],["1","1"]],[["2","1"],["0","1"]]],"s":"(1, 2, 2, 2)"}],["v",{"m":[[["1","0"],["1","1"]],[["2","1"],["0","1"]]],"s":"(1, 2, 2, 2)"}],["s",{"m":[[["0.71","0.71"],["0.71","1.41"]],[["3.54","0.71"],["0.71","0.71"]]],"s":"(1, 2, 2, 2)"}]]},{"l":9,"n":"The mask is (2, 2). Broadcasting uses it for every head.","v":[["q",{"m":[[["1","0"],["1","1"]],[["2","1"],["0","1"]]],"s":"(1, 2, 2, 2)"}],["v",{"m":[[["1","0"],["1","1"]],[["2","1"],["0","1"]]],"s":"(1, 2, 2, 2)"}],["s",{"m":[[["0.71","-inf"],["0.71","1.41"]],[["3.54","-inf"],["0.71","0.71"]]],"s":"(1, 2, 2, 2)"}]]},{"l":11,"n":"The weights of head 0: [[1.0, 0.0], [0.33, 0.67]].","v":[["q",{"m":[[["1","0"],["1","1"]],[["2","1"],["0","1"]]],"s":"(1, 2, 2, 2)"}],["v",{"m":[[["1","0"],["1","1"]],[["2","1"],["0","1"]]],"s":"(1, 2, 2, 2)"}],["s",{"m":[[["0.71","-inf"],["0.71","1.41"]],[["3.54","-inf"],["0.71","0.71"]]],"s":"(1, 2, 2, 2)"}],["w",{"m":[[["1","0"],["0.33","0.67"]],[["1","0"],["0.5","0.5"]]],"s":"(1, 2, 2, 2)"}]]},{"l":12,"n":"Swap back, then join the heads: (1, 2, 4).","v":[["q",{"m":[[["1","0"],["1","1"]],[["2","1"],["0","1"]]],"s":"(1, 2, 2, 2)"}],["v",{"m":[[["1","0"],["1","1"]],[["2","1"],["0","1"]]],"s":"(1, 2, 2, 2)"}],["s",{"m":[[["0.71","-inf"],["0.71","1.41"]],[["3.54","-inf"],["0.71","0.71"]]],"s":"(1, 2, 2, 2)"}],["w",{"m":[[["1","0"],["0.33","0.67"]],[["1","0"],["0.5","0.5"]]],"s":"(1, 2, 2, 2)"}],["out",{"m":[[["1","0","2","1"],["1","0.67","1","1"]]],"s":"(1, 2, 4)"}]]},{"l":13,"n":"The last matrix mixes the results of the heads.","v":[["q",{"m":[[["1","0"],["1","1"]],[["2","1"],["0","1"]]],"s":"(1, 2, 2, 2)"}],["v",{"m":[[["1","0"],["1","1"]],[["2","1"],["0","1"]]],"s":"(1, 2, 2, 2)"}],["s",{"m":[[["0.71","-inf"],["0.71","1.41"]],[["3.54","-inf"],["0.71","0.71"]]],"s":"(1, 2, 2, 2)"}],["w",{"m":[[["1","0"],["0.33","0.67"]],[["1","0"],["0.5","0.5"]]],"s":"(1, 2, 2, 2)"}],["out",{"m":[[["1","0","2","1"],["1","0.67","1","1"]]],"s":"(1, 2, 4)"}]]}],"res":"[[[1.0, 0.0, 2.0, 1.0], [1.0, 0.67, 1.0, 1.0]]]","tab":null,"call":"multi_head(np.array([[[1., 0., 2., 1.], [1., 1., 0., 1.]]]), np.eye(4), np.eye(4), np.eye(4), np.eye(4), 2)","label":"Two tokens, two heads"}]}</script></div>
+<div class="trick" ><h4>Trick: Split with reshape, move with transpose</h4><p>Two steps, always in this order. And on the way back: transpose first, then reshape. If you can say this, you avoid the most frequent bug of the whole topic.</p></div>
+<div class="trick" ><h4>Trick: The test with one head</h4><p>With <code>heads=1</code> and identity matrices, the result must be the same as your simple attention. So write the simple function first. Then it is your test for the difficult one.</p></div>
+<h2>Follow-up: grouped queries (GQA)</h2>
+<p>The <a href="#lm-cache">cache</a> stores <code>k</code> and <code>v</code> for each head. That is a lot of memory. So let several heads <strong>share</strong> one <code>k</code> and one <code>v</code>: 32 heads for the questions, but only 8 for the keys and values.</p>
+<div class="io"><pre data-lang="python" data-file="Grouped-query attention"><code>import numpy as np
+
+def softmax(s):
+    e = np.exp(s - s.max(-1, keepdims=True))
+    return e / e.sum(-1, keepdims=True)
+
+def grouped(x, wq, wk, wv, wo, heads, groups):
+    """wq is (D, D). wk and wv are only (D, groups * n), with n = D / heads."""
+    b, t, d = x.shape
+    n = d // heads
+    q = (x @ wq).reshape(b, t, heads, n).transpose(0, 2, 1, 3)
+    k = (x @ wk).reshape(b, t, groups, n).transpose(0, 2, 1, 3)
+    v = (x @ wv).reshape(b, t, groups, n).transpose(0, 2, 1, 3)
+    k, v = (np.repeat(a, heads // groups, axis=1) for a in (k, v))      # each group serves several heads
+    s = q @ k.transpose(0, 1, 3, 2) / np.sqrt(n)
+    s = np.where(np.triu(np.ones((t, t), dtype=bool), 1), -np.inf, s)
+    return (softmax(s) @ v).transpose(0, 2, 1, 3).reshape(b, t, d) @ wo
+
+rng = np.random.default_rng(0)
+d, heads = 16, 8
+x = rng.normal(size=(2, 5, d))
+for groups in (8, 2, 1):
+    k = groups * d // heads
+    out = grouped(x, rng.normal(size=(d, d)), rng.normal(size=(d, k)), rng.normal(size=(d, k)), np.eye(d), heads, groups)
+    print(f"{groups} groups   result {out.shape}   numbers in the cache per token: {2 * k}")</code></pre><pre data-lang="out" data-file="Output"><code>8 groups   result (2, 5, 16)   numbers in the cache per token: 32
+2 groups   result (2, 5, 16)   numbers in the cache per token: 8
+1 groups   result (2, 5, 16)   numbers in the cache per token: 4</code></pre></div>
+<table class="stack">
+<thead>
+<tr>
+<th>Groups</th>
+<th>Name</th>
+<th>Cache</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>as many as heads</td>
+<td>multi-head</td>
+<td>100 %</td>
+</tr>
+<tr>
+<td>fewer, such as 8 of 32</td>
+<td>grouped-query</td>
+<td>25 %</td>
+</tr>
+<tr>
+<td>1</td>
+<td>multi-query</td>
+<td>3 %</td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: Only three lines change</h4><p>Smaller <code>wk</code> and <code>wv</code>, a reshape with <code>groups</code>, and one <code>np.repeat</code>. If you say this before you type, the interviewer sees that you understand it.</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>reshape(B, H, T, n)</code> directly.</strong> The shape is right, the content is mixed.</li>
+<li><strong>Dividing by √D</strong> in place of √(D / H).</li>
+<li><strong>Forgetting <code>wo</code></strong>, or the transpose before the last reshape.</li>
+<li><strong>PyTorch:</strong> <code>.view()</code> after <code>.transpose()</code> fails. Use <code>.reshape()</code>.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="multi_head">Multi-Head Attention</a> <a class="solve" href="#problems" data-lab="causal_attention">Causal Self-Attention</a></p>

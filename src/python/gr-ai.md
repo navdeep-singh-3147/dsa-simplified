@@ -102,5 +102,8 @@ One round costs O(n + E). The numbers always add up to 1, and that is a good tes
 - **Going backwards in any order.** A node must wait for all its users.
 - **Numbers that do not add up to 1** in PageRank, because pages without links lose their importance.
 
+## Where to go next
+The same gradients with whole matrices in place of single numbers: [A network by hand](#nn-basics).
+
 ## Practise
 {{backprop}}

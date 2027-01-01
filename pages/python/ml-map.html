@@ -1,0 +1,94 @@
+<header class="ph"><div class="eb">Classic ML from scratch · Basics</div><h1>Which model for which question?</h1><p class="lead">Before you write a model, say why you chose it. This page gives you one sentence for each.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Ask these questions, from top to bottom</h2>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>Is the answer a number?</b><span>A price, a time, a temperature.</span></div><ul><li><a href="#ml-regress"><b>Linear regression</b><span>The first model for numbers</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>Is it a class?</b><span>Spam or not, cat or dog.</span></div><ul><li><a href="#ml-regress"><b>Logistic regression</b><span>Probabilities, easy to explain</span></a></li><li><a href="#ml-cluster"><b>Nearest neighbours</b><span>No training, good for vectors</span></a></li><li><a href="#ml-bayes"><b>Naive Bayes</b><span>Very fast for text</span></a></li><li><a href="#tr-ai"><b>Decision tree</b><span>Rules that people can read</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>Are there no labels?</b><span>Find groups, make it smaller.</span></div><ul><li><a href="#ml-cluster"><b>K-means</b><span>Groups around centres</span></a></li><li><a href="#ml-bayes"><b>PCA</b><span>Fewer numbers for each row</span></a></li></ul></section><section class="k3"><div class="ch-q"><b>Is it about quality?</b><span>Compare models fairly.</span></div><ul><li><a href="#ml-metrics"><b>Metrics</b><span>F1, AUC, regression errors</span></a></li><li><a href="#ml-data"><b>Data</b><span>Split, scale, folds</span></a></li></ul></section></figure>
+<h2>Each model in one line</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Model</th>
+<th>Learns</th>
+<th>Training</th>
+<th>One prediction</th>
+<th>Weak point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linear regression</td>
+<td>One weight for each feature</td>
+<td>O(steps · N · D)</td>
+<td>O(D)</td>
+<td>Only straight lines</td>
+</tr>
+<tr>
+<td>Logistic regression</td>
+<td>The same, as a probability</td>
+<td>O(steps · N · D)</td>
+<td>O(D)</td>
+<td>Only straight borders</td>
+</tr>
+<tr>
+<td>k nearest neighbours</td>
+<td>Nothing, it keeps the data</td>
+<td>none</td>
+<td>O(N · D)</td>
+<td>Slow, needs scaled features</td>
+</tr>
+<tr>
+<td>Naive Bayes</td>
+<td>Counts</td>
+<td>O(words)</td>
+<td>O(words · classes)</td>
+<td>Treats words as independent</td>
+</tr>
+<tr>
+<td>K-means</td>
+<td>k centres</td>
+<td>O(steps · N · k · D)</td>
+<td>O(k · D)</td>
+<td>Round groups, k must be given</td>
+</tr>
+<tr>
+<td>PCA</td>
+<td>k directions</td>
+<td>O(N · D²)</td>
+<td>O(k · D)</td>
+<td>Only linear</td>
+</tr>
+<tr>
+<td>Decision tree</td>
+<td>Questions</td>
+<td>O(D · N log N) per level</td>
+<td>O(depth)</td>
+<td>Learns noise if it is deep</td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: Name the simple model first</h4><p>"I would start with logistic regression. It trains in seconds and gives me a number to beat." Interviewers like this more than starting with the most complex model.</p></div>
+<h2>Too simple or too complex?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>You see</th>
+<th>It means</th>
+<th>Do this</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bad on training <strong>and</strong> test data</td>
+<td>The model is too simple</td>
+<td>More features, a stronger model, train longer</td>
+</tr>
+<tr>
+<td>Good on training, bad on test data</td>
+<td>It learned the noise</td>
+<td>More data, regularization, a simpler model, stop earlier</td>
+</tr>
+<tr>
+<td>Good on both, bad in production</td>
+<td>The data is different, or there was a leak</td>
+<td>Compare the data, check every feature for <a href="#ml-data">leakage</a></td>
+</tr>
+</tbody>
+</table>

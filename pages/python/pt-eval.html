@@ -1,0 +1,120 @@
+<header class="ph"><div class="eb">AI tools · Patterns</div><h1>Evaluate an AI system</h1><p class="lead">&quot;How do you know that the new prompt is better?&quot; This question comes in almost every AI interview. Here is the code for a good answer.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A cook changes the recipe. To know if it is better, she does not taste it once herself. She gives both versions to the same 50 guests, counts, and asks: can this difference be luck?</p>
+<ol class="walk">
+<li><strong>A fixed set of questions</strong> with the right answers, or with rules for a good answer. 50 good ones are better than 1,000 random ones.</li>
+<li><strong>A scorer</strong> for each answer. Use the simplest one that works.</li>
+<li><strong>Compare on the same questions,</strong> and say how sure you are.</li>
+<li><strong>Look at the failures</strong> yourself. Every bug from production becomes a new question.</li>
+</ol>
+<h2>Which scorer?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>The answer is</th>
+<th>Scorer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A label or a number</td>
+<td>Equal or not</td>
+</tr>
+<tr>
+<td>JSON or code</td>
+<td>Check the fields, run the tests</td>
+</tr>
+<tr>
+<td>A list of documents</td>
+<td><a href="#practical">Recall at k</a>, MRR, nDCG</td>
+</tr>
+<tr>
+<td>A short fact</td>
+<td>Words in common (token F1)</td>
+</tr>
+<tr>
+<td>Free text</td>
+<td>A model as judge, checked against people</td>
+</tr>
+</tbody>
+</table>
+<h2>A small test bench</h2>
+<div class="io"><pre data-lang="python" data-file="Run, score, and show the failures"><code>def normal(text):
+    return " ".join(text.lower().replace(".", "").split())
+
+def equal(answer, want):
+    return float(normal(answer) == normal(want))
+
+def word_f1(answer, want):
+    from collections import Counter
+    a, b = Counter(normal(answer).split()), Counter(normal(want).split())
+    both = sum((a &amp; b).values())
+    return 2 * both / (sum(a.values()) + sum(b.values())) if both else 0.0
+
+def evaluate(system, cases, scorer):
+    rows = []
+    for c in cases:
+        try:
+            out = system(c["q"])
+        except Exception as e:
+            out = f"error: {e}"                          # one crash must not stop the whole test
+        rows.append((scorer(out, c["want"]), c["q"], out))
+    mean = sum(r[0] for r in rows) / len(rows)
+    return round(mean, 3), [r for r in sorted(rows) if r[0] &lt; 1]
+
+cases = [{"q": "capital of France", "want": "Paris"}, {"q": "capital of Japan", "want": "Tokyo"},
+         {"q": "capital of Peru", "want": "Lima"}]
+system = {"capital of France": "paris.", "capital of Japan": "The city of Tokyo"}.__getitem__
+for scorer in (equal, word_f1):
+    print(scorer.__name__, *evaluate(system, cases, scorer))</code></pre><pre data-lang="out" data-file="Output"><code>equal 0.333 [(0.0, 'capital of Japan', 'The city of Tokyo'), (0.0, 'capital of Peru', "error: 'capital of Peru'")]
+word_f1 0.467 [(0.0, 'capital of Peru', "error: 'capital of Peru'"), (0.4, 'capital of Japan', 'The city of Tokyo')]</code></pre></div>
+<p>Two things are good here: the scorer is an argument, and the failures come back with the score. The number tells you <strong>if</strong> something is wrong, the failures tell you <strong>what</strong>.</p>
+<h2>Can you trust a model as judge?</h2>
+<p>A model can judge free text quickly. But first compare it with people. Plain agreement is misleading when most answers are good.</p>
+<div class="lad" data-id="cohen_kappa"><script type="application/json">{"id": "cohen_kappa", "t": "Cohen's Kappa: Can You Trust the Judge?", "app": [{"n": "Brute force: every pair", "t": "O(n²)", "s": "O(1)", "i": "<p><code>p_e<\/code> is also the share of all pairs (i, j) where <code>a[i]<\/code> equals <code>b[j]<\/code>. So count all pairs.<\/p>", "c": "def cohen_kappa(a, b):\n    n = len(a)\n    seen = sum(x == y for x, y in zip(a, b)) / n\n    chance = sum(x == y for x in a for y in b) / n ** 2\n    return 1.0 if chance == 1 else round((seen - chance) / (1 - chance), 3)\n", "k": ["Every label of a with every label of b.", "Space: none."], "q": "It shows nicely what \"by chance\" means. But n² pairs for a count? You know a faster way."}, {"n": "Best: count each label", "t": "O(n)", "s": "O(labels)", "i": "<p>Count the labels in both lists, and multiply the shares of each label.<\/p>", "c": "from collections import Counter\n\ndef cohen_kappa(a, b):\n    n = len(a)\n    seen = sum(x == y for x, y in zip(a, b)) / n\n    ca, cb = Counter(a), Counter(b)\n    chance = sum(ca[x] * cb[x] for x in ca) / n ** 2\n    return 1.0 if chance == 1 else round((seen - chance) / (1 - chance), 3)\n", "k": ["Three passes over the lists.", "Space: one counter for each label."], "q": ""}], "why": "<p>The third test is the reason for this number. The model always says \"good\", and it agrees with the person in 90 % of all cases. That sounds great, but kappa is 0: it knows nothing. A common reading: above 0.6 is good, above 0.8 is very good. Before you use a model as a judge, measure this on 50 to 100 answers that people judged.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Cohen&#x27;s Kappa: Can You Trust the Judge?<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Cohen's Kappa: Can You Trust the Judge?","file":"cohen_kappa.py","code":"from collections import Counter\n\ndef cohen_kappa(a, b):\n    n = len(a)\n    seen = sum(x == y for x, y in zip(a, b)) / n\n    ca, cb = Counter(a), Counter(b)\n    chance = sum(ca[x] * cb[x] for x in ca) / n ** 2\n    return 1.0 if chance == 1 else round((seen - chance) / (1 - chance), 3)","runs":[{"steps":[{"l":5,"n":"They agree in 90 % of the cases.","v":[["n",{"x":"10"}],["seen",{"x":"0.9"}]]},{"l":6,"n":"How often does each of them use each label? {1: 9, 0: 1} and {1: 10}.","v":[["n",{"x":"10"}],["seen",{"x":"0.9"}],["ca",{"d":[["1","9"],["0","1"]]}],["cb",{"d":[["1","10"]]}]]},{"l":7,"n":"By chance alone they would agree in 90 %.","v":[["n",{"x":"10"}],["seen",{"x":"0.9"}],["chance",{"x":"0.9"}],["ca",{"d":[["1","9"],["0","1"]]}],["cb",{"d":[["1","10"]]}]]},{"l":8,"n":"How much of the rest did they reach? (0.9 − 0.9) / (1 − 0.9).","v":[["n",{"x":"10"}],["seen",{"x":"0.9"}],["chance",{"x":"0.9"}],["ca",{"d":[["1","9"],["0","1"]]}],["cb",{"d":[["1","10"]]}]]}],"res":"0.0","tab":null,"call":"cohen_kappa([1] * 9 + [0], [1] * 10)","label":"A judge that always says 1"},{"steps":[{"l":5,"n":"They agree in 83 % of the cases.","v":[["n",{"x":"6"}],["seen",{"x":"0.8333"}]]},{"l":6,"n":"How often does each of them use each label? {1: 3, 0: 3} and {1: 2, 0: 4}.","v":[["n",{"x":"6"}],["seen",{"x":"0.8333"}],["ca",{"d":[["1","3"],["0","3"]]}],["cb",{"d":[["1","2"],["0","4"]]}]]},{"l":7,"n":"By chance alone they would agree in 50 %.","v":[["n",{"x":"6"}],["seen",{"x":"0.8333"}],["chance",{"x":"0.5"}],["ca",{"d":[["1","3"],["0","3"]]}],["cb",{"d":[["1","2"],["0","4"]]}]]},{"l":8,"n":"How much of the rest did they reach? (0.83 − 0.5) / (1 − 0.5).","v":[["n",{"x":"6"}],["seen",{"x":"0.8333"}],["chance",{"x":"0.5"}],["ca",{"d":[["1","3"],["0","3"]]}],["cb",{"d":[["1","2"],["0","4"]]}]]}],"res":"0.667","tab":null,"call":"cohen_kappa([1, 1, 1, 0, 0, 0], [1, 1, 0, 0, 0, 0])","label":"A good judge"}]}</script></div>
+<div class="trick" ><h4>Trick: Agreement minus luck</h4><p>A judge that always says "good" agrees with people in 90 % of the cases, if 90 % are good. Kappa shows that it knows nothing. Whenever somebody gives you an agreement in percent, ask for kappa.</p></div>
+<p><strong>A judge has habits:</strong> it prefers the first of two answers, long answers, and its own style. So ask twice with the order changed, and count only if both agree.</p>
+<div class="io"><pre data-lang="python" data-file="Remove the preference for the first place"><code>def compare(judge, a, b):
+    """judge(x, y) returns 1 or 2: which one is better?"""
+    one, two = judge(a, b), judge(b, a)
+    return "a" if (one, two) == (1, 2) else "b" if (one, two) == (2, 1) else "equal"
+
+lazy = lambda x, y: 1                                # always says: the first one
+fair = lambda x, y: 1 if len(set(x.split())) &gt;= len(set(y.split())) else 2
+print(compare(lazy, "good answer", "bad"), compare(fair, "a good answer", "bad"))</code></pre><pre data-lang="out" data-file="Output"><code>equal a</code></pre></div>
+<h2>Is the difference real?</h2>
+<p>Version B is better in 55 of 100 questions. Is that luck? Draw from your results again and again, and see how often B stays better. This is the <strong>bootstrap</strong>, and you can explain it without any formula.</p>
+<div class="io"><pre data-lang="python" data-file="Bootstrap on the same questions"><code>import numpy as np
+rng = np.random.default_rng(0)
+old = (rng.random(200) &lt; 0.70).astype(float)         # 1 = right, for each question
+new = np.where(rng.random(200) &lt; 0.15, 1.0, old)     # mostly the same answers, some are repaired
+
+diff = new - old                                     # question by question
+draws = diff[rng.integers(0, len(diff), (10000, len(diff)))].mean(axis=1)
+low, high = np.percentile(draws, [2.5, 97.5])
+print(f"old {old.mean():.3f}   new {new.mean():.3f}   difference {diff.mean():.3f}, between {low:.3f} and {high:.3f}")</code></pre><pre data-lang="out" data-file="Output"><code>old 0.635   new 0.695   difference 0.060, between 0.030 and 0.095</code></pre></div>
+<p>If the range does not contain 0, the difference is probably real.</p>
+<div class="trick" ><h4>Trick: Compare question by question</h4><p>Both versions answer the <strong>same</strong> questions. Take the difference for each question first, then the average. Easy and hard questions cancel, so you need far fewer of them.</p></div>
+<h2>nDCG: good results should be on top</h2>
+<div class="io"><pre data-lang="python" data-file="A ranking with grades"><code>from math import log2
+
+def ndcg(grades, k):
+    """grades: how good is each result, in the order of the ranking (0 = useless)"""
+    def dcg(g):
+        return sum(x / log2(i + 2) for i, x in enumerate(g[:k]))
+    best = dcg(sorted(grades, reverse=True))
+    return round(dcg(grades) / best, 3) if best else 0.0
+
+print(ndcg([3, 2, 0, 1], 4), ndcg([0, 1, 2, 3], 4))</code></pre><pre data-lang="out" data-file="Output"><code>0.985 0.614</code></pre></div>
+<p>Each place counts less than the one before. The result is divided by the best possible order, so that 1 is perfect.</p>
+<div class="say"><h4>"The score went up by 2 points. Do we ship it?"</h4><p>"On how many questions? With 100 questions, 2 points are two answers, and that can be luck. I look at the range, at the questions that got worse, and at the price and the speed. Then I would test it on a small part of the users."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Testing on the examples</strong> that are in the prompt.</li>
+<li><strong>Only an average.</strong> A model that is better in English and broken in Hindi can have a good average. Look at groups.</li>
+<li><strong>Changing the test set</strong> and comparing with old numbers.</li>
+<li><strong>One run.</strong> With a temperature above 0, run each question several times.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="cohen_kappa">Cohen&#x27;s Kappa: Can You Trust the Judge?</a> <a class="solve" href="#problems" data-lab="recall_at_k">Precision and recall at k</a> <a class="solve" href="#problems" data-lab="auc">ROC AUC</a> <a class="solve" href="#problems" data-lab="macro_f1">Precision, Recall and Macro F1</a></p>

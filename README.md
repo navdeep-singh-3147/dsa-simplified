@@ -1,6 +1,6 @@
 # DSA Simplified
 
-Data structures, algorithms and practical coding in Python, for **AI and ML interviews**. Every problem goes from brute force to the best solution in simple words, with code you can watch line by line.
+Data structures, algorithms and machine learning code in Python, for **AI and ML interviews**. Every problem goes from brute force to the best solution in simple words, with code you can watch line by line.
 
 **Read it:** https://navdeep-singh-3147.github.io/dsa-simplified/
 
@@ -9,7 +9,7 @@ Data structures, algorithms and practical coding in Python, for **AI and ML inte
 | Topic | What it covers | Code for AI and ML roles |
 |---|---|---|
 | First steps | A method for 35 minutes, Big O, a map of all data structures, recursion | |
-| Arrays | Hash map, two pointers, sliding window, prefix sums, intervals, matrix, sorting | NumPy, cosine search, softmax, metrics |
+| Arrays | Hash map, two pointers, sliding window, prefix sums, intervals, matrix, sorting | |
 | Binary search | Two templates, `bisect`, rotated lists, search the answer | |
 | Strings | Counting, palindromes, windows, parsing, matching | BPE, WordPiece, stop text in a stream |
 | Linked lists | Reverse, slow and fast pointers, merge | |
@@ -22,18 +22,31 @@ Data structures, algorithms and practical coding in Python, for **AI and ML inte
 | Dynamic programming | One line, picking items, grids, two texts, states | Viterbi, word error rate, ROUGE-L |
 | Design a data structure | LRU, LFU, rate limiter, snapshots, feed | Semantic cache, request batching |
 
+### AI and ML coding
+
+Written from scratch with NumPy. Most of it was compared with PyTorch and scikit-learn.
+
+| Topic | What you write |
+|---|---|
+| NumPy | Cosine search, softmax, distances, broadcasting, non-maximum suppression |
+| Classic ML from scratch | Linear and logistic regression, k-means, nearest neighbours, Naive Bayes, PCA, AUC, F1, folds |
+| Neural networks | Backpropagation, cross-entropy, Adam, layer norm, convolution, schedules, a training with five bugs |
+| Transformers and LLMs | Attention, multi-head and grouped queries, RoPE, KV cache, sampling, LoRA, DPO, 8-bit weights, a transformer with five bugs |
+| AI tools | Chunks, BM25, MMR, rank fusion, retry, agent loop, tool calls, Cohen's kappa |
+
 Each topic ends with code drills and a page with all its tricks.
 
-- **182 problems:** 96 "Must do", 68 "Extra" and 18 for AI and ML. Each one has hints, tests, solutions in stages with time and space worked out, and the questions an interviewer asks in between.
-- **Dry runs** of every best solution, recorded from the real code. They draw the lists, trees, heaps, tries and graphs as they change.
+- **216 problems:** 96 "Must do", 68 "Extra" and 52 for AI and ML. Each one has hints, tests, solutions in stages with time and space worked out, and the questions an interviewer asks in between.
+- **Dry runs** of every best solution, recorded from the real code. They draw the lists, trees, heaps, tries and graphs as they change, and show the shape of every array.
 - **An editor in the page** that runs your Python against the tests.
-- **190 drills:** predict the output, fix the bug, fill the gap, name the cost.
+- **250 drills:** predict the output, fix the bug, fill the gap, name the cost.
 - **Mock interviews** for any problem.
 
 ## Where to start
 
-- **New to this:** open the Introduction and follow the 16-week plan. The sidebar is in learning order, and each topic uses only what came before it.
+- **New to this:** open the Introduction and follow the 20-week plan. The sidebar is in learning order, and each topic uses only what came before it.
 - **About four weeks left:** the Introduction has a shorter order with only the "Must do" problems.
+- **An ML or LLM coding round:** open *Classic ML from scratch*, "The ML coding round". It lists the twelve tasks to do first.
 - **Interview this week:** read the page "All tricks on one page" of each topic, then do a mock interview.
 
 ## Run it locally
@@ -65,7 +78,7 @@ tools/nav.py              sidebar: languages, topics and page order
 Edit a file in `src/`, then rebuild:
 
 ```bash
-pip install markdown numpy
+pip install markdown numpy torch
 python3 tools/build.py
 ```
 

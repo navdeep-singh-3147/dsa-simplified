@@ -82,5 +82,8 @@ print(rouge_l("the cat sat on the mat", "the cat lay on a mat"))
 - **The best state for each observation alone.** It ignores the moves between states.
 - **Dividing the WER by the wrong length.** It is the number of words in the **correct** text.
 
+## Where to go next
+How to compare two systems, and when to trust a model as judge: [Evaluate an AI system](#pt-eval).
+
 ## Practise
 {{viterbi}} {{edit_distance}} {{lcs}}

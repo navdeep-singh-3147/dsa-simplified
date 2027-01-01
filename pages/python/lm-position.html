@@ -1,0 +1,77 @@
+<header class="ph"><div class="eb">Transformers and LLMs · Patterns</div><h1>Positions and RoPE</h1><p class="lead">Attention does not know the order of the words. &quot;Dog bites man&quot; and &quot;man bites dog&quot; are the same to it, until you tell it the positions.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The problem</h2>
+<p>Attention is a weighted average. An average does not care about the order.</p>
+<div class="io"><pre data-lang="python" data-file="Mix up the words, and the result is the same"><code>import numpy as np
+rng = np.random.default_rng(0)
+x = rng.normal(size=(4, 6))                       # four tokens, no mask
+
+def last(x):
+    s = x @ x[-1] / np.sqrt(6)
+    e = np.exp(s - s.max())
+    return e / e.sum() @ x
+
+mixed = x[[2, 0, 1, 3]]                           # the first three in another order
+print(np.allclose(last(x), last(mixed)))</code></pre><pre data-lang="out" data-file="Output"><code>True</code></pre></div>
+<h2>Three solutions</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Way</th>
+<th>Idea</th>
+<th>Used in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Learned</td>
+<td>A table with one vector for each position, added to the token</td>
+<td>GPT-2, BERT</td>
+</tr>
+<tr>
+<td>Sine and cosine</td>
+<td>Fixed waves with different speeds, added to the token</td>
+<td>The first transformer</td>
+</tr>
+<tr>
+<td><strong>RoPE</strong></td>
+<td>Turn <code>q</code> and <code>k</code> by an angle that grows with the position</td>
+<td>Most newer language models</td>
+</tr>
+</tbody>
+</table>
+<h2>RoPE: clocks with different speeds</h2>
+<p>Take the vector in pairs of numbers. Each pair is a hand of a clock. At position 0 no hand has moved. With each position, every hand turns a bit: the first pair fast, the last one very slowly.</p>
+<p>Now compare two tokens. What counts is the <strong>angle between</strong> their hands. And this depends only on how far apart they are, not on where they stand.</p>
+<div class="lad" data-id="rope"><script type="application/json">{"id": "rope", "t": "Rotary Position Embedding (RoPE)", "app": [{"n": "Brute force: pair by pair", "t": "O(T · D) in Python", "s": "O(1) extra", "i": "<p>For each token and each pair, compute the angle and turn the pair.<\/p>", "c": "import numpy as np\nfrom math import cos, sin\n\ndef rope(x, start=0, base=10000.0):\n    out = np.zeros_like(x, dtype=float)\n    for t, row in enumerate(x):\n        for i in range(0, len(row), 2):\n            angle = (start + t) * base ** (-i / len(row))\n            a, b = row[i], row[i + 1]\n            out[t, i] = a * cos(angle) - b * sin(angle)\n            out[t, i + 1] = a * sin(angle) + b * cos(angle)\n    return out\n", "k": ["T · D / 2 pairs, each in Python.", "Space: the result."], "q": "Each pair of each token is independent. So compute all angles at once."}, {"n": "Best: a table of angles", "t": "O(T · D)", "s": "O(T · D)", "i": "<p>One table with the angle for each position and pair. Then turn all pairs with four products.<\/p>", "c": "import numpy as np\n\ndef rope(x, start=0, base=10000.0):\n    t, d = x.shape\n    speed = base ** (-np.arange(0, d, 2) / d)\n    angle = np.outer(np.arange(start, start + t), speed)\n    a, b = x[:, 0::2], x[:, 1::2]\n    out = np.empty_like(x, dtype=float)\n    out[:, 0::2] = a * np.cos(angle) - b * np.sin(angle)\n    out[:, 1::2] = a * np.sin(angle) + b * np.cos(angle)\n    return out\n", "k": ["A few operations for each number, in compiled code.", "Space: the angles. Real code computes cos and sin once and keeps them."], "q": ""}], "why": "<p>The last test shows why RoPE works: the dot product of two turned vectors depends only on their <strong>distance<\/strong>, 3 in both cases, and not on the position itself. It is used on <code>q<\/code> and <code>k<\/code>, not on <code>v<\/code>. Two conventions exist: pairs next to each other (here), or the first half with the second half. Weights of one do not fit the other.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Rotary Position Embedding (RoPE)<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Rotary Position Embedding (RoPE)","file":"rope.py","code":"import numpy as np\n\ndef rope(x, start=0, base=10000.0):\n    t, d = x.shape\n    speed = base ** (-np.arange(0, d, 2) / d)\n    angle = np.outer(np.arange(start, start + t), speed)\n    a, b = x[:, 0::2], x[:, 1::2]\n    out = np.empty_like(x, dtype=float)\n    out[:, 0::2] = a * np.cos(angle) - b * np.sin(angle)\n    out[:, 1::2] = a * np.sin(angle) + b * np.cos(angle)\n    return out","runs":[{"steps":[{"l":5,"n":"One speed for each pair: [1.0, 0.01]. The first pair turns fast, the last one slowly.","v":[["x",{"g":[["1","0","1","0"],["1","0","1","0"],["1","0","1","0"]],"s":"(3, 4)"}],["t",{"x":"3"}],["d",{"x":"4"}],["speed",{"a":["1","0.01"],"s":"(2,)"}]]},{"l":6,"n":"Position times speed: [[0.0, 0.0], [1.0, 0.01], [2.0, 0.02]].","v":[["x",{"g":[["1","0","1","0"],["1","0","1","0"],["1","0","1","0"]],"s":"(3, 4)"}],["t",{"x":"3"}],["d",{"x":"4"}],["speed",{"a":["1","0.01"],"s":"(2,)"}],["angle",{"g":[["0","0"],["1","0.01"],["2","0.02"]],"s":"(3, 2)"}]]},{"l":11,"n":"Every pair is turned. Its length does not change: [[1.0, 0.0, 1.0, 0.0], [0.54, 0.84, 1.0, 0.01], [-0.42, 0.91, 1.0, 0.02]].","v":[["x",{"g":[["1","0","1","0"],["1","0","1","0"],["1","0","1","0"]],"s":"(3, 4)"}],["t",{"x":"3"}],["d",{"x":"4"}],["speed",{"a":["1","0.01"],"s":"(2,)"}],["angle",{"g":[["0","0"],["1","0.01"],["2","0.02"]],"s":"(3, 2)"}],["a",{"g":[["1","1"],["1","1"],["1","1"]],"s":"(3, 2)"}],["b",{"g":[["0","0"],["0","0"],["0","0"]],"s":"(3, 2)"}]]}],"res":"[[1.0, 0.0, 1.0, 0.0], [0.54, 0.84, 1.0, 0.01], [-0.42, 0.91, 1.0, 0.02]]","tab":null,"call":"rope(np.array([[1., 0., 1., 0.], [1., 0., 1., 0.], [1., 0., 1., 0.]]))","label":"The same vector at three positions"}]}</script></div>
+<div class="trick" ><h4>Trick: Two quick tests</h4><p>Position 0 must not change anything. And the length of each vector must stay the same, because turning does not stretch. Both tests are one line each.</p></div>
+<div class="io"><pre data-lang="python" data-file="Only the distance counts"><code>import numpy as np
+
+def rope(x, start):
+    d = x.shape[-1]
+    t = np.arange(start, start + len(x))[:, None] * 10000.0 ** (-np.arange(0, d, 2) / d)
+    a, b, out = x[:, 0::2], x[:, 1::2], np.empty_like(x)
+    out[:, 0::2], out[:, 1::2] = a * np.cos(t) - b * np.sin(t), a * np.sin(t) + b * np.cos(t)
+    return out
+
+rng = np.random.default_rng(0)
+q, k = rng.normal(size=(1, 8)), rng.normal(size=(1, 8))
+for i, j in ((3, 1), (53, 51), (53, 1)):
+    print(f"positions {i:2} and {j:2}:", round((rope(q, i) @ rope(k, j).T).item(), 4))</code></pre><pre data-lang="out" data-file="Output"><code>positions  3 and  1: -1.7631
+positions 53 and 51: -1.7631
+positions 53 and  1: -1.3429</code></pre></div>
+<div class="trick" ><h4>Trick: With a cache, the position goes on</h4><p>The new token is at position <code>len(cache)</code>, not at 0. That is why <code>rope</code> has the argument <code>start</code>. This is the first question after you add a KV cache.</p></div>
+<h2>Where does it go in the code?</h2>
+<pre data-lang="python" data-file="Inside multi-head attention, after the split"><code>q, k, v = split(x @ wq), split(x @ wk), split(x @ wv)
+q, k = rope(q, start), rope(k, start)          # not v</code></pre>
+<p>Only <code>q</code> and <code>k</code> are turned, because only they decide who looks at whom. The value is the information itself.</p>
+<div class="say"><h4>"Why RoPE and not a learned table?"</h4><p>"A table has a fixed length. At position 1,025 a table with 1,024 rows has nothing to say. RoPE has no table, it only depends on the distance, and it needs no weights. For much longer texts, one can slow down the clocks, which is what position scaling does."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Turning <code>v</code> too.</strong></li>
+<li><strong>Starting at 0</strong> for each new token with a cache.</li>
+<li><strong>Mixing the two conventions</strong> for the pairs: neighbours, or first half with second half.</li>
+<li><strong>Applying it before the split.</strong> The pairs belong to one head.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="rope">Rotary Position Embedding (RoPE)</a></p>

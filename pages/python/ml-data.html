@@ -1,0 +1,90 @@
+<header class="ph"><div class="eb">Classic ML from scratch · Patterns</div><h1>Split, scale, leak</h1><p class="lead">Most models in production fail because of the data and not because of the algorithm. Interviewers hide these mistakes in their questions.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The rule</h2>
+<p><strong>Everything that learns something from the data is part of the model.</strong> The mean for scaling, the words of the vocabulary, the value for gaps: all of them may only see the training data.</p>
+<figure class="ix flow"><div class="fs"><svg viewBox="0 0 500 55" style="width:500px" role="img" aria-label="The safe order"><defs><marker id="mkmldata1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" class="ah"/></marker></defs><path class="ed" d="M92.4 27.5H121.4" marker-end="url(#mkmldata1)"/><path class="ed" d="M249.0 27.5H278.0" marker-end="url(#mkmldata1)"/><path class="ed" d="M360.0 27.5H389.0" marker-end="url(#mkmldata1)"/><g class="nd n-b" data-t="Split" data-d="Before anything else. The test rows are put away."><rect x="2.0" y="2.0" width="88.4" height="51" rx="9"/><text class="nt" x="46.2" y="24.0" text-anchor="middle">Split</text><text class="ns" x="46.2" y="39.0" text-anchor="middle">first of all</text></g><g class="nd n-a" data-t="Fit" data-d="Mean, deviation, vocabulary, and the model itself."><rect x="124.4" y="2.0" width="122.6" height="51" rx="9"/><text class="nt" x="185.7" y="24.0" text-anchor="middle">Fit</text><text class="ns" x="185.7" y="39.0" text-anchor="middle">training rows only</text></g><g class="nd n-g" data-t="Apply" data-d="The same numbers are used for training and test rows."><rect x="281.0" y="2.0" width="77.0" height="51" rx="9"/><text class="nt" x="319.5" y="24.0" text-anchor="middle">Apply</text><text class="ns" x="319.5" y="39.0" text-anchor="middle">both parts</text></g><g class="nd n-g" data-t="Measure" data-d="Only now look at the test result."><rect x="392.0" y="2.0" width="105.5" height="51" rx="9"/><text class="nt" x="444.8" y="24.0" text-anchor="middle">Measure</text><text class="ns" x="444.8" y="39.0" text-anchor="middle">test rows, once</text></g></svg></div><figcaption>The safe order</figcaption></figure>
+<p>First split the data and put the test rows away. Then fit everything on the training rows. Apply the same numbers to both parts. Measure on the test rows only at the end.</p>
+<h2>Worked example 1: scale without a leak</h2>
+<div class="lad" data-id="standardize"><script type="application/json">{"id": "standardize", "t": "Standardize without a Leak", "app": [{"n": "Brute force: column by column", "t": "O(N · D) in Python", "s": "O(D)", "i": "<p>Compute mean and standard deviation of each column with loops.<\/p>", "c": "import numpy as np\n\ndef standardize(train, test):\n    a, b = train.astype(float).copy(), test.astype(float).copy()\n    for j in range(train.shape[1]):\n        col = [float(v) for v in train[:, j]]\n        mean = sum(col) / len(col)\n        std = (sum((v - mean) ** 2 for v in col) / len(col)) ** 0.5\n        for part in (a, b):\n            for i in range(len(part)):\n                part[i, j] = (part[i, j] - mean) / (std if std > 0 else 1)\n    return a, b\n", "k": ["Each number is read twice, in Python.", "Space: both results."], "q": "Good rules. Now in three lines."}, {"n": "Best: mean and deviation along axis 0", "t": "O(N · D)", "s": "O(D)", "i": "<p>Two numbers for each column from the training rows. Broadcasting applies them to both arrays.<\/p>", "c": "import numpy as np\n\ndef standardize(train, test):\n    mean, std = train.mean(axis=0), train.std(axis=0)\n    std = np.where(std == 0, 1, std)\n    return (train - mean) / std, (test - mean) / std\n", "k": ["Two passes over the training data, one over the test data, in compiled code.", "Space: two rows with D numbers, besides the results."], "q": ""}], "why": "<p>If you compute the mean with the test rows, the test data has influenced the training. This is called <strong>leakage<\/strong>, and the result looks better than it is. The same rule holds for filling gaps, choosing features and building a vocabulary: fit on the training data, apply to both.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Standardize without a Leak<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Standardize without a Leak","file":"standardize.py","code":"import numpy as np\n\ndef standardize(train, test):\n    mean, std = train.mean(axis=0), train.std(axis=0)\n    std = np.where(std == 0, 1, std)\n    return (train - mean) / std, (test - mean) / std","runs":[{"steps":[{"l":4,"n":"From the training rows only: mean [2.0, 5.0], deviation [1.0, 0.0].","v":[["train",{"g":[["1","5"],["3","5"]],"s":"(2, 2)"}],["test",{"g":[["2","5"],["5","6"]],"s":"(2, 2)"}],["mean",{"a":["2","5"],"s":"(2,)"}],["std",{"a":["1","0"],"s":"(2,)"}]]},{"l":5,"n":"A deviation of 0 becomes 1, so the division is safe: [1.0, 1.0].","v":[["train",{"g":[["1","5"],["3","5"]],"s":"(2, 2)"}],["test",{"g":[["2","5"],["5","6"]],"s":"(2, 2)"}],["mean",{"a":["2","5"],"s":"(2,)"}],["std",{"a":["1","1"],"s":"(2,)"}]]},{"l":6,"n":"Use the same numbers for both arrays.","v":[["train",{"g":[["1","5"],["3","5"]],"s":"(2, 2)"}],["test",{"g":[["2","5"],["5","6"]],"s":"(2, 2)"}],["mean",{"a":["2","5"],"s":"(2,)"}],["std",{"a":["1","1"],"s":"(2,)"}]]}],"res":"(array([[-1.,  0.],\n       [ 1.,  0.]]), array([[0., 0.],\n       [3., 1.]]))","tab":null,"call":"standardize(np.array([[1., 5.], [3., 5.]]), np.array([[2., 5.], [5., 6.]]))","label":"One constant column"}]}</script></div>
+<div class="trick" ><h4>Trick: Fit on train, apply to both</h4><p>Say this sentence whenever you touch the data. <code>fit_transform</code> on the training rows, only <code>transform</code> on the test rows.</p></div>
+<h2>Worked example 2: folds with a fair mix</h2>
+<p>Cross-validation uses each row once for testing. If a class is rare, a random fold may not contain it at all. So spread every class evenly.</p>
+<div class="lad" data-id="stratified_folds"><script type="application/json">{"id": "stratified_folds", "t": "Stratified Folds", "app": [{"n": "Brute force: count the rows before", "t": "O(n²)", "s": "O(n)", "i": "<p>For each row, count how many earlier rows have the same class.<\/p>", "c": "def folds(labels, k):\n    return [labels[:i].count(c) % k for i, c in enumerate(labels)]\n", "k": ["Row i reads all rows before it: n · n / 2 steps.", "Space: a copy of the part before, O(n)."], "q": "You count the same rows again and again. Remember the counts."}, {"n": "Best: one counter for each class", "t": "O(n)", "s": "O(classes)", "i": "<p>Keep how many rows of each class you have seen. The count modulo k is the fold.<\/p>", "c": "from collections import Counter\n\ndef folds(labels, k):\n    seen, out = Counter(), []\n    for i, c in enumerate(labels):\n        out.append(seen[c] % k)\n        seen[c] += 1\n    return out\n", "k": ["One dict step for each row.", "Space: one number for each class."], "q": ""}], "why": "<p>Shuffle the rows before this step if their order has a meaning. Two cases need another way: rows that belong together (several rows of one user) must be in the <strong>same<\/strong> fold, and data with a time order needs the past for training and the future for testing.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Stratified Folds<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Stratified Folds","file":"stratified_folds.py","code":"from collections import Counter\n\ndef folds(labels, k):\n    seen, out = Counter(), []\n    for i, c in enumerate(labels):\n        out.append(seen[c] % k)\n        seen[c] += 1\n    return out","runs":[{"steps":[{"l":6,"n":"0 rows with class a came before. Fold 0 % 2 = 0.","v":[["seen",{"d":[]}],["out",{"a":["0"]}],["i",{"x":"0"}],["c",{"x":"'a'"}],["seen",{"d":[]}]],"p":{"labels":[["i",0]]}},{"l":6,"n":"1 row with class a came before. Fold 1 % 2 = 1.","v":[["seen",{"d":[["a","1"]]}],["out",{"a":["0","1"]}],["i",{"x":"1"}],["c",{"x":"'a'"}],["seen",{"d":[["a","1"]]}]],"p":{"labels":[["i",1]]}},{"l":6,"n":"2 rows with class a came before. Fold 2 % 2 = 0.","v":[["seen",{"d":[["a","2"]]}],["out",{"a":["0","1","0"]}],["i",{"x":"2"}],["c",{"x":"'a'"}],["seen",{"d":[["a","2"]]}]],"p":{"labels":[["i",2]]}},{"l":6,"n":"0 rows with class b came before. Fold 0 % 2 = 0.","v":[["seen",{"d":[["a","3"]]}],["out",{"a":["0","1","0","0"]}],["i",{"x":"3"}],["c",{"x":"'b'"}],["seen",{"d":[["a","3"]]}]],"p":{"labels":[["i",3]]}},{"l":6,"n":"1 row with class b came before. Fold 1 % 2 = 1.","v":[["seen",{"d":[["a","3"],["b","1"]]}],["out",{"a":["0","1","0","0","1"]}],["i",{"x":"4"}],["c",{"x":"'b'"}],["seen",{"d":[["a","3"],["b","1"]]}]],"p":{"labels":[["i",4]]}},{"l":6,"n":"3 rows with class a came before. Fold 3 % 2 = 1.","v":[["seen",{"d":[["a","3"],["b","2"]]}],["out",{"a":["0","1","0","0","1","1"]}],["i",{"x":"5"}],["c",{"x":"'a'"}],["seen",{"d":[["a","3"],["b","2"]]}]],"p":{"labels":[["i",5]]}}],"res":"[0, 1, 0, 0, 1, 1]","tab":null,"call":"folds([\"a\", \"a\", \"a\", \"b\", \"b\", \"a\"], 2)","label":"Two classes"}]}</script></div>
+<h2>Five leaks that interviewers like</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Leak</th>
+<th>Example</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scaling before the split</td>
+<td>Mean over all rows</td>
+<td>Split first</td>
+</tr>
+<tr>
+<td>The same person in both parts</td>
+<td>Two X-rays of one patient</td>
+<td>Split by person</td>
+</tr>
+<tr>
+<td>The future in the training data</td>
+<td>Random split of sales data</td>
+<td>Split by time</td>
+</tr>
+<tr>
+<td>A feature that knows the answer</td>
+<td>"Date of cancellation" when you predict cancellations</td>
+<td>Ask: do I know this at prediction time?</td>
+</tr>
+<tr>
+<td>Near-duplicates</td>
+<td>The same text twice with small changes</td>
+<td><a href="#gr-union">Group them</a>, then split by group</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="Split by person"><code>import random
+
+def split_by_group(groups, share, seed=0):
+    """Rows of one group always stay together."""
+    names = sorted(set(groups))
+    random.Random(seed).shuffle(names)
+    test = set(names[:max(1, round(len(names) * share))])
+    return ([i for i, g in enumerate(groups) if g not in test],
+            [i for i, g in enumerate(groups) if g in test])
+
+print(split_by_group(["ana", "ben", "ana", "cy", "ben", "dia"], 0.25))</code></pre><pre data-lang="out" data-file="Output"><code>([0, 1, 2, 4, 5], [3])</code></pre></div>
+<h2>Random samples from a stream</h2>
+<p><strong>Task.</strong> Choose k rows at random from a stream whose length you do not know, with the same chance for each row. Keep the first k. Then row number i (from 0) replaces a random one with the chance k / (i + 1).</p>
+<div class="io"><pre data-lang="python" data-file="Reservoir sampling"><code>import random
+from collections import Counter
+
+def sample(stream, k, rng):
+    kept = []
+    for i, x in enumerate(stream):
+        if i &lt; k:
+            kept.append(x)
+        else:
+            j = rng.randrange(i + 1)
+            if j &lt; k:
+                kept[j] = x
+    return kept
+
+rng = random.Random(0)
+count = Counter(x for _ in range(20000) for x in sample(range(5), 2, rng))
+print({x: round(count[x] / 20000, 2) for x in range(5)})        # each one should be near 0.4</code></pre><pre data-lang="out" data-file="Output"><code>{0: 0.4, 1: 0.39, 2: 0.41, 3: 0.4, 4: 0.4}</code></pre></div>
+<div class="trick" ><h4>Trick: Test random code with many runs</h4><p>You cannot check one random result. Run it 20,000 times and compare the shares with what you expect. Do this in the interview. It takes three lines.</p></div>
+<div class="say"><h4>"The model is great offline and bad in production"</h4><p>"I check three things in this order. Does a feature use information from the future? Is the same value computed differently in production? And has the data changed since the training?" </p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Choosing the model by its test result</strong> many times. Use a validation part for this.</li>
+<li><strong>Balancing the classes in the test data.</strong> The test must look like reality.</li>
+<li><strong>Shuffling data with a time order.</strong></li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="standardize">Standardize without a Leak</a> <a class="solve" href="#problems" data-lab="stratified_folds">Stratified Folds</a></p>

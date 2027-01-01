@@ -1,0 +1,84 @@
+<header class="ph"><div class="eb">Classic ML from scratch · Patterns</div><h1>K-means and nearest neighbours</h1><p class="lead">Both need only one thing: distances between vectors. That makes them the most popular warm-up questions, and the base of vector search.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p><strong>K-means</strong> finds groups without labels. Put k flags on a map. Every house belongs to the nearest flag. Then move each flag to the middle of its houses. Some houses are now closer to another flag, so repeat.</p>
+<p><strong>K nearest neighbours</strong> (k-NN) answers with a vote. What is this new animal? Look at the five most similar ones that you know, and take the most frequent name.</p>
+<h2>Worked example 1: k-means</h2>
+<div class="lad" data-id="kmeans"><script type="application/json">{"id": "kmeans", "t": "K-Means", "app": [{"n": "Brute force: loops", "t": "O(steps · N · k · D) in Python", "s": "O(N + k · D)", "i": "<p>Compute each distance with plain Python and collect the rows of each cluster.<\/p>", "c": "import numpy as np\n\ndef kmeans(x, k, steps=100):\n    rows = [tuple(map(float, r)) for r in x]\n    centres, labels = rows[:k], None\n    for _ in range(steps):\n        new = []\n        for r in rows:\n            d = [sum((a - b) ** 2 for a, b in zip(r, c)) for c in centres]\n            new.append(d.index(min(d)))\n        if new == labels:\n            break\n        labels = new\n        for g in range(k):\n            mine = [r for r, t in zip(rows, labels) if t == g]\n            if mine:\n                centres[g] = tuple(sum(v) / len(mine) for v in zip(*mine))\n    return np.array(labels)\n", "k": ["Each step compares N rows with k centres, D numbers each.", "Space: the labels and the centres."], "q": "The idea is complete. Now make the two inner loops disappear."}, {"n": "Best: a distance matrix and group means", "t": "O(steps · N · k · D) in NumPy", "s": "O(N · k)", "i": "<p>Get all distances in one step, take the smallest in each row, and average the rows of each cluster.<\/p>", "c": "import numpy as np\n\ndef kmeans(x, k, steps=100):\n    centres, labels = x[:k].astype(float).copy(), None\n    for _ in range(steps):\n        dist = (x ** 2).sum(1)[:, None] + (centres ** 2).sum(1) - 2 * x @ centres.T\n        new = dist.argmin(axis=1)\n        if labels is not None and (new == labels).all():\n            break\n        labels = new\n        for g in range(k):\n            if (labels == g).any():\n                centres[g] = x[labels == g].mean(axis=0)\n    return labels\n", "k": ["The same number of multiplications, but in compiled code.", "Space: N · k distances. <code>a² + b² − 2ab<\/code> avoids the larger (N, k, D) array."], "q": ""}], "why": "<p>Interviewers look for four things: the distances without loops, a stop rule, the empty cluster, and the start. Real k-means depends on the start, so one runs it several times, or uses <strong>k-means++<\/strong>: choose the next centre far away from the ones you have. The loss (the sum of squared distances) never grows. That is a good test.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>K-Means<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"K-Means","file":"kmeans.py","code":"import numpy as np\n\ndef kmeans(x, k, steps=100):\n    centres, labels = x[:k].astype(float).copy(), None\n    for _ in range(steps):\n        dist = (x ** 2).sum(1)[:, None] + (centres ** 2).sum(1) - 2 * x @ centres.T\n        new = dist.argmin(axis=1)\n        if labels is not None and (new == labels).all():\n            break\n        labels = new\n        for g in range(k):\n            if (labels == g).any():\n                centres[g] = x[labels == g].mean(axis=0)\n    return labels","runs":[{"steps":[{"l":4,"n":"The first 2 rows are the first centres: [[1.0], [2.0]].","v":[["centres",{"g":[["1"],["2"]],"s":"(2, 1)"}],["labels",{"x":"None"}]]},{"l":6,"n":"The squared distance of each row to each centre.","v":[["centres",{"g":[["1"],["2"]],"s":"(2, 1)"}],["labels",{"x":"None"}],["dist",{"g":[["0","1"],["1","0"],["81","64"],["100","81"]],"s":"(4, 2)"}]]},{"l":7,"n":"The nearest centre of each row: [0, 1, 1, 1].","v":[["centres",{"g":[["1"],["2"]],"s":"(2, 1)"}],["labels",{"x":"None"}],["dist",{"g":[["0","1"],["1","0"],["81","64"],["100","81"]],"s":"(4, 2)"}]]},{"l":8,"n":"At least one row has a new cluster. Go on.","v":[["centres",{"g":[["1"],["2"]],"s":"(2, 1)"}],["labels",{"x":"None"}],["dist",{"g":[["0","1"],["1","0"],["81","64"],["100","81"]],"s":"(4, 2)"}]]},{"l":13,"n":"Move centre 0 to the mean of its rows: [1.0].","v":[["centres",{"g":[["1"],["2"]],"s":"(2, 1)"}],["labels",{"a":["0","1","1","1"],"s":"(4,)"}],["dist",{"g":[["0","1"],["1","0"],["81","64"],["100","81"]],"s":"(4, 2)"}]]},{"l":13,"n":"Move centre 1 to the mean of its rows: [7.67].","v":[["centres",{"g":[["1"],["7.67"]],"s":"(2, 1)"}],["labels",{"a":["0","1","1","1"],"s":"(4,)"}],["dist",{"g":[["0","1"],["1","0"],["81","64"],["100","81"]],"s":"(4, 2)"}]]},{"l":6,"n":"The squared distance of each row to each centre.","v":[["centres",{"g":[["1"],["7.67"]],"s":"(2, 1)"}],["labels",{"a":["0","1","1","1"],"s":"(4,)"}],["dist",{"g":[["0","44.44"],["1","32.11"],["81","5.44"],["100","11.11"]],"s":"(4, 2)"}]]},{"l":7,"n":"The nearest centre of each row: [0, 0, 1, 1].","v":[["centres",{"g":[["1"],["7.67"]],"s":"(2, 1)"}],["labels",{"a":["0","1","1","1"],"s":"(4,)"}],["dist",{"g":[["0","44.44"],["1","32.11"],["81","5.44"],["100","11.11"]],"s":"(4, 2)"}]]},{"l":8,"n":"At least one row has a new cluster. Go on.","v":[["centres",{"g":[["1"],["7.67"]],"s":"(2, 1)"}],["labels",{"a":["0","1","1","1"],"s":"(4,)"}],["dist",{"g":[["0","44.44"],["1","32.11"],["81","5.44"],["100","11.11"]],"s":"(4, 2)"}]]},{"l":13,"n":"Move centre 0 to the mean of its rows: [1.5].","v":[["centres",{"g":[["1.5"],["7.67"]],"s":"(2, 1)"}],["labels",{"a":["0","0","1","1"],"s":"(4,)"}],["dist",{"g":[["0","44.44"],["1","32.11"],["81","5.44"],["100","11.11"]],"s":"(4, 2)"}]]},{"l":13,"n":"Move centre 1 to the mean of its rows: [10.5].","v":[["centres",{"g":[["1.5"],["10.5"]],"s":"(2, 1)"}],["labels",{"a":["0","0","1","1"],"s":"(4,)"}],["dist",{"g":[["0","44.44"],["1","32.11"],["81","5.44"],["100","11.11"]],"s":"(4, 2)"}]]},{"l":6,"n":"The squared distance of each row to each centre.","v":[["centres",{"g":[["1.5"],["10.5"]],"s":"(2, 1)"}],["labels",{"a":["0","0","1","1"],"s":"(4,)"}],["dist",{"g":[["0.25","90.25"],["0.25","72.25"],["72.25","0.25"],["90.25","0.25"]],"s":"(4, 2)"}]]},{"l":7,"n":"The nearest centre of each row: [0, 0, 1, 1].","v":[["centres",{"g":[["1.5"],["10.5"]],"s":"(2, 1)"}],["labels",{"a":["0","0","1","1"],"s":"(4,)"}],["dist",{"g":[["0.25","90.25"],["0.25","72.25"],["72.25","0.25"],["90.25","0.25"]],"s":"(4, 2)"}]]},{"l":8,"n":"No row has changed its cluster. Stop.","v":[["centres",{"g":[["1.5"],["10.5"]],"s":"(2, 1)"}],["labels",{"a":["0","0","1","1"],"s":"(4,)"}],["dist",{"g":[["0.25","90.25"],["0.25","72.25"],["72.25","0.25"],["90.25","0.25"]],"s":"(4, 2)"}]]}],"res":"[0, 0, 1, 1]","tab":null,"call":"kmeans(np.array([[1.], [2.], [10.], [11.]]), 2)","label":"Four points on a line"}]}</script></div>
+<div class="trick" ><h4>Trick: Two steps, two names</h4><p>Call them <strong>assign</strong> and <strong>update</strong>, and say these words. Assign is <code>argmin</code> over a distance matrix, update is the <a href="#np-loops">mean of each group</a>. Both parts are short NumPy problems that you know already.</p></div>
+<h3>A better start: k-means++</h3>
+<p>A bad start gives bad groups. K-means++ chooses each new centre with a chance that grows with the squared distance to the centres that exist. So centres start far apart.</p>
+<div class="io"><pre data-lang="python" data-file="k-means++ and the loss"><code>import numpy as np
+
+def plus_plus(x, k, rng):
+    centres = [x[rng.integers(len(x))]]
+    while len(centres) &lt; k:
+        d = ((x[:, None] - np.array(centres)) ** 2).sum(-1).min(axis=1)     # to the nearest centre
+        centres.append(x[rng.choice(len(x), p=d / d.sum())])
+    return np.array(centres)
+
+rng = np.random.default_rng(1)
+x = np.concatenate([rng.normal(c, 0.3, (50, 2)) for c in ((0, 0), (5, 0), (0, 5))])
+c = plus_plus(x, 3, rng)
+for step in range(4):
+    d = ((x[:, None] - c) ** 2).sum(-1)
+    labels = d.argmin(1)
+    print("loss", round(d.min(1).sum(), 2))                     # never grows
+    c = np.array([x[labels == g].mean(0) for g in range(3)])
+print(c.round(1))</code></pre><pre data-lang="out" data-file="Output"><code>loss 36.62
+loss 22.64
+loss 22.64
+loss 22.64
+[[-0.1  5. ]
+ [ 5.  -0. ]
+ [-0.  -0. ]]</code></pre></div>
+<p><strong>How do you choose k?</strong> Draw the loss for k = 1, 2, 3, ... and look for the point where it stops falling fast. Or use what you need: "we have five sales teams, so five groups".</p>
+<h2>Worked example 2: nearest neighbours</h2>
+<div class="lad" data-id="knn_predict"><script type="application/json">{"id": "knn_predict", "t": "K Nearest Neighbours", "app": [{"n": "Brute force: sort everything", "t": "O(Q · N log N) in Python", "s": "O(N)", "i": "<p>For each question, compute all distances, sort them, and count the classes of the first k.<\/p>", "c": "import numpy as np\nfrom collections import Counter\n\ndef knn_predict(x, y, q, k):\n    out = []\n    for p in q:\n        near = sorted(range(len(x)), key=lambda i: sum((a - b) ** 2 for a, b in zip(x[i], p)))[:k]\n        count = Counter(int(y[i]) for i in near)\n        out.append(min(count, key=lambda c: (-count[c], c)))\n    return out\n", "k": ["For each of the Q questions: N distances and a sort.", "Space: N distances."], "q": "You need only the k nearest, not their order, and no Python loop over the rows."}, {"n": "Best: distance matrix and argpartition", "t": "O(Q · N · D)", "s": "O(Q · N)", "i": "<p>Compute all distances at once. <code>argpartition<\/code> puts the k smallest to the front without sorting the rest.<\/p>", "c": "import numpy as np\n\ndef knn_predict(x, y, q, k):\n    dist = (q ** 2).sum(1)[:, None] + (x ** 2).sum(1) - 2 * q @ x.T\n    near = np.argpartition(dist, k - 1, axis=1)[:, :k]\n    classes = y[near]\n    return [int(np.bincount(c).argmax()) for c in classes]\n", "k": ["Q · N distances with D numbers each. Finding the k smallest is O(N) for each question.", "Space: the (Q, N) matrix. For many questions, work in blocks."], "q": ""}], "why": "<p>The square root is not needed, because it does not change the order. Scale the features first, or the one with the largest numbers decides alone. In many dimensions all distances become similar. And each prediction reads all N rows, so large systems use an index.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>K Nearest Neighbours<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"K Nearest Neighbours","file":"knn_predict.py","code":"import numpy as np\n\ndef knn_predict(x, y, q, k):\n    dist = (q ** 2).sum(1)[:, None] + (x ** 2).sum(1) - 2 * q @ x.T\n    near = np.argpartition(dist, k - 1, axis=1)[:, :k]\n    classes = y[near]\n    return [int(np.bincount(c).argmax()) for c in classes]","runs":[{"steps":[{"l":4,"n":"Squared distances. One row for each question, one column for each known point.","v":[["dist",{"g":[["4","1","64","81"],["81","64","1","4"]],"s":"(2, 4)"}]]},{"l":5,"n":"The positions of the 3 nearest points, in any order.","v":[["dist",{"g":[["4","1","64","81"],["81","64","1","4"]],"s":"(2, 4)"}],["near",{"g":[["1","0","2"],["2","3","1"]],"s":"(2, 3)"}]]},{"l":6,"n":"Their classes: [[0, 0, 1], [1, 1, 0]].","v":[["dist",{"g":[["4","1","64","81"],["81","64","1","4"]],"s":"(2, 4)"}],["near",{"g":[["1","0","2"],["2","3","1"]],"s":"(2, 3)"}],["classes",{"g":[["0","0","1"],["1","1","0"]],"s":"(2, 3)"}]]},{"l":7,"n":"The most frequent class in each row wins.","v":[["dist",{"g":[["4","1","64","81"],["81","64","1","4"]],"s":"(2, 4)"}],["near",{"g":[["1","0","2"],["2","3","1"]],"s":"(2, 3)"}],["classes",{"g":[["0","0","1"],["1","1","0"]],"s":"(2, 3)"}]]}],"res":"[0, 1]","tab":null,"call":"knn_predict(np.array([[0.], [1.], [10.], [11.]]), np.array([0, 0, 1, 1]), np.array([[2.], [9.]]), 3)","label":"Two questions"}]}</script></div>
+<div class="trick" ><h4>Trick: The root is not needed</h4><p>If you only compare distances, leave out the square root. The order stays the same.</p></div>
+<h2>From here to vector search</h2>
+<p>A vector database is k-NN for millions of vectors. Comparing with every one is exact but slow. Two common shortcuts use what you have just written:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Index</th>
+<th>Idea</th>
+<th>Uses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IVF</td>
+<td>Put the vectors into groups with k-means. Search only in the few nearest groups</td>
+<td>assign, then k-NN</td>
+</tr>
+<tr>
+<td>HNSW</td>
+<td>Each vector knows some neighbours. Walk from neighbour to neighbour towards the question</td>
+<td>a graph and a <a href="#hp-topk">heap</a></td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="IVF in a few lines"><code>import numpy as np
+rng = np.random.default_rng(0)
+x = rng.normal(size=(20000, 16))
+q = x[123] + 0.05 * rng.normal(size=16)
+c = x[rng.choice(len(x), 100, replace=False)]                               # 100 centres, no training here
+far = lambda a, b: (a ** 2).sum(1)[:, None] + (b ** 2).sum(1) - 2 * a @ b.T
+group = far(x, c).argmin(1)
+near = np.argsort(far(q[None], c)[0])[:5]                                   # look into 5 groups only
+rows = np.flatnonzero(np.isin(group, near))
+best = rows[far(q[None], x[rows])[0].argmin()]
+print("found", best, "after comparing", round(100 * len(rows) / len(x), 1), "% of the vectors")</code></pre><pre data-lang="out" data-file="Output"><code>found 123 after comparing 6.6 % of the vectors</code></pre></div>
+<div class="say"><h4>The trade-off</h4><p>"I can look into more groups. Then the search is slower but finds the true nearest one more often. I measure this as recall at k against the exact search."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>An empty cluster</strong> gives <code>nan</code>.</li>
+<li><strong>Not scaling.</strong> Income in dollars beats age in years.</li>
+<li><strong>(N, k, D) arrays.</strong> Use <code>a² + b² − 2ab</code>.</li>
+<li><strong>Comparing floats with <code>==</code></strong> as a stop rule. Compare the labels.</li>
+<li><strong>k-means for long or nested shapes.</strong> It only finds round groups.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="kmeans">K-Means</a> <a class="solve" href="#problems" data-lab="knn_predict">K Nearest Neighbours</a> <a class="solve" href="#problems" data-lab="pairwise_distances">Distances between all pairs</a></p>

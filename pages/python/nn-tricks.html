@@ -1,0 +1,84 @@
+<header class="ph"><div class="eb">Neural networks · Revise</div><h1>All neural network tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Code in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Part</th>
+<th>The core line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#nn-loss">Gradient of the scores</a></td>
+<td><code>p - one_hot</code>, divided by N</td>
+</tr>
+<tr>
+<td><a href="#nn-basics">Back through a product</a></td>
+<td><code>w</code> gets <code>h.T @ g</code>, <code>h</code> gets <code>g @ w.T</code></td>
+</tr>
+<tr>
+<td><a href="#nn-basics">Back through ReLU</a></td>
+<td><code>g * (z &gt; 0)</code></td>
+</tr>
+<tr>
+<td><a href="#nn-loss">Cross-entropy</a></td>
+<td><code>-(x - logsumexp(x))[np.arange(n), t].mean()</code></td>
+</tr>
+<tr>
+<td><a href="#nn-optim">Adam</a></td>
+<td><code>w -= lr * m_hat / (sqrt(v_hat) + eps)</code></td>
+</tr>
+<tr>
+<td><a href="#nn-layers">Layer norm</a></td>
+<td><code>(x - mean) / sqrt(var + eps)</code> over the last axis</td>
+</tr>
+<tr>
+<td><a href="#nn-layers">Convolution size</a></td>
+<td><code>(H + 2 * pad - K) // stride + 1</code></td>
+</tr>
+<tr>
+<td><a href="#nn-torch">PyTorch step</a></td>
+<td><code>zero_grad</code>, <code>backward</code>, <code>step</code></td>
+</tr>
+<tr>
+<td><a href="#nn-debug">First loss</a></td>
+<td>about <code>log(C)</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>A network by hand</h3>
+<ul>
+<li><strong>The gradient has the shape of its weight.</strong> <code>w2</code> is (H, C). You have <code>h</code> (N, H) and <code>g</code> (N, C). Only <code>h.T @ g</code> gives (H, C). So you can build most formulas from the shapes. <a href="#nn-basics">Open</a></li>
+</ul>
+<h3>PyTorch in one page</h3>
+<ul>
+<li><strong>Zero, backward, step.</strong> Say these three words while you write. Forgetting <code>zero_grad</code> is the most frequent hidden bug: the gradients of all batches are added up. <a href="#nn-torch">Open</a></li>
+<li><strong>Count the parameters.</strong> <code>sum(p.numel() for p in model.parameters())</code> is the fastest test that all layers are registered. Compare the number with what you compute by hand. <a href="#nn-torch">Open</a></li>
+</ul>
+<h3>Losses</h3>
+<ul>
+<li><strong>Join log and softmax.</strong> <code>log(softmax(x)) = x - max - log(sum(exp(x - max)))</code>. Never compute the softmax first and then take the logarithm. A probability of 0 would give infinity. In PyTorch, <code>cross_entropy</code> wants the <strong>raw scores</strong>. Giving it probabilities is a very common bug. <a href="#nn-loss">Open</a></li>
+<li><strong>The diagonal is the answer.</strong> In a batch of pairs, the right partner of row i is column i. So <code>targets = np.arange(N)</code>, and you can use your normal cross-entropy. <a href="#nn-loss">Open</a></li>
+</ul>
+<h3>Optimizers and learning rates</h3>
+<ul>
+<li><strong>Three things people forget.</strong> The correction of the start, <code>t</code> beginning with 1, and <code>eps</code> <strong>outside</strong> of the root. Say them aloud while you write. <a href="#nn-optim">Open</a></li>
+<li><strong>Divide by the number of parts.</strong> Without <code>/ 4</code>, the step is four times too large. In PyTorch: <code>(loss / parts).backward()</code>, and only after the last part <code>step()</code> and <code>zero_grad()</code>. <a href="#nn-optim">Open</a></li>
+</ul>
+<h3>Layers</h3>
+<ul>
+<li><strong>axis=-1 works for every shape.</strong> (N, D) or (B, T, D): the features are always the last axis. Write <code>axis=-1</code>, and your layer works for both. <a href="#nn-layers">Open</a></li>
+<li><strong>The size formula.</strong> <code>(H + 2 · pad − K) // stride + 1</code>. Two shortcuts: kernel 3 with padding 1 keeps the size. With stride 2 it is halved. <a href="#nn-layers">Open</a></li>
+</ul>
+<h3>Debug a training run</h3>
+<ul>
+<li><strong>Learn five rows by heart.</strong> A healthy network can always do it. If yours cannot, stop tuning: it is a bug. This one test separates "bad settings" from "broken code" in a minute. <a href="#nn-debug">Open</a></li>
+</ul>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Does each gradient have the shape of its weight?</li>
+<li>Did you check one gradient with a small change?</li>
+<li>Can the model learn five rows by heart?</li>
+<li>Training and prediction: what is different?</li>
+</ol>

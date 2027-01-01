@@ -1,0 +1,119 @@
+<header class="ph"><div class="eb">NumPy · Patterns</div><h1>Replace the loop</h1><p class="lead">&quot;Now without Python loops&quot; is the most common follow-up in an ML coding round. There are only about eight loops to replace.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>Do not think "for each row, do this". Think "which array holds the answer for <strong>all</strong> rows, and how do I build it from the others?". Write the shape of the result first. Then look for the operation that gives it.</p>
+<h2>The eight loops</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>The loop does</th>
+<th>Use</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Something with each number</td>
+<td>the operation itself</td>
+<td><code>x * 2 + 1</code>, <code>np.exp(x)</code></td>
+</tr>
+<tr>
+<td><code>if</code> for each number</td>
+<td><code>np.where</code>, or a mask</td>
+<td><code>np.where(x &gt; 0, x, 0)</code></td>
+</tr>
+<tr>
+<td>Add up, largest, mean</td>
+<td><code>sum</code>, <code>max</code>, <code>mean</code> with <code>axis</code></td>
+<td><code>x.mean(axis=0)</code></td>
+</tr>
+<tr>
+<td>Take one number from each row</td>
+<td>two index lists</td>
+<td><code>x[np.arange(n), idx]</code></td>
+</tr>
+<tr>
+<td>Count labels</td>
+<td><code>np.bincount</code></td>
+<td><code>np.bincount(labels, minlength=k)</code></td>
+</tr>
+<tr>
+<td>Add up by group</td>
+<td><code>np.add.at</code></td>
+<td><code>np.add.at(sums, labels, x)</code></td>
+</tr>
+<tr>
+<td>Every pair</td>
+<td>a new axis, or <code>@</code></td>
+<td><code>a[:, None] - b</code></td>
+</tr>
+<tr>
+<td>Running sum</td>
+<td><code>np.cumsum</code></td>
+<td><code>np.cumsum(x)</code></td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="Four of them, next to the loop"><code>import numpy as np
+x = np.array([[3., 9., 1.], [4., 2., 8.]])
+idx = np.array([1, 2])
+print(x[np.arange(2), idx], [x[i][idx[i]] for i in range(2)])          # one per row
+print(np.where(x &gt; 2, x, 0))                                           # if for each number
+print(np.bincount(np.array([0, 2, 2, 1, 2]), minlength=4))             # count labels
+print(np.cumsum([1, 2, 3, 4]))                                         # running sum</code></pre><pre data-lang="out" data-file="Output"><code>[9. 8.] [np.float64(9.0), np.float64(8.0)]
+[[3. 9. 0.]
+ [4. 0. 8.]]
+[1 1 3 0]
+[ 1  3  6 10]</code></pre></div>
+<div class="trick" ><h4>Trick: Say the shape of the answer first</h4><p>"I want one mean for each of the k groups with D numbers, so (k, D)." With this sentence, half of the solution is clear: you need an array of zeros with this shape, and something that adds into it.</p></div>
+<h2>Worked example 1: the mean of each group</h2>
+<div class="lad" data-id="group_means"><script type="application/json">{"id": "group_means", "t": "Mean of Each Group", "app": [{"n": "Brute force: one row at a time", "t": "O(N · D) in Python", "s": "O(k · D)", "i": "<p>Go through the rows. Add each one to the sum of its group and count it.<\/p>", "c": "import numpy as np\n\ndef group_means(x, labels, k):\n    sums = [[0.0] * x.shape[1] for _ in range(k)]\n    counts = [0] * k\n    for row, g in zip(x, labels):\n        counts[g] += 1\n        for j, v in enumerate(row):\n            sums[g][j] += v\n    return np.array([[v / max(c, 1) for v in s] for s, c in zip(sums, counts)])\n", "k": ["N rows with D numbers, each in a slow Python step.", "Space: k sums and k counts."], "q": "The number of steps is fine, but they all run in Python. Can NumPy do the inner part?"}, {"n": "Better: one mask for each group", "t": "O(k · N + N · D)", "s": "O(N)", "i": "<p>For each group, select its rows with a mask and take their mean.<\/p>", "c": "import numpy as np\n\ndef group_means(x, labels, k):\n    out = np.zeros((k, x.shape[1]))\n    for g in range(k):\n        rows = x[labels == g]\n        if len(rows):\n            out[g] = rows.mean(axis=0)\n    return out\n", "k": ["Each of the k masks reads all N labels: k · N. Good for 10 groups, slow for 50,000.", "Space: one mask, O(N)."], "q": "Every group reads all labels again. Can you do all groups in one pass?"}, {"n": "Best: add all rows at once", "t": "O(N · D + k · D)", "s": "O(k · D)", "i": "<p><code>np.add.at<\/code> adds each row to the sum of its group. <code>np.bincount<\/code> counts the rows of each group.<\/p>", "c": "import numpy as np\n\ndef group_means(x, labels, k):\n    sums = np.zeros((k, x.shape[1]))\n    np.add.at(sums, labels, x)\n    counts = np.bincount(labels, minlength=k)\n    return sums / np.maximum(counts, 1)[:, None]\n", "k": ["One pass over N rows for the sums, one over N labels for the counts.", "Space: the sums and the counts."], "q": ""}], "why": "<p><code>sums[labels] += x<\/code> looks the same but is wrong: if a label appears twice, only the last row counts. <code>np.add.at<\/code> counts every row. This is the update step of k-means, and also \"mean embedding for each document\".<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Mean of Each Group<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Mean of Each Group","file":"group_means.py","code":"import numpy as np\n\ndef group_means(x, labels, k):\n    sums = np.zeros((k, x.shape[1]))\n    np.add.at(sums, labels, x)\n    counts = np.bincount(labels, minlength=k)\n    return sums / np.maximum(counts, 1)[:, None]","runs":[{"steps":[{"l":4,"n":"One row of zeros for each of the 3 groups.","v":[["x",{"g":[["1","1"],["3","5"],["9","9"]],"s":"(3, 2)"}],["labels",{"a":["0","0","1"],"s":"(3,)"}],["k",{"x":"3"}],["sums",{"g":[["0","0"],["0","0"],["0","0"]],"s":"(3, 2)"}]]},{"l":5,"n":"Add each row of x to the row of its label. Labels: [0, 0, 1].","v":[["x",{"g":[["1","1"],["3","5"],["9","9"]],"s":"(3, 2)"}],["labels",{"a":["0","0","1"],"s":"(3,)"}],["k",{"x":"3"}],["sums",{"g":[["4","6"],["9","9"],["0","0"]],"s":"(3, 2)"}]]},{"l":6,"n":"Count the rows of each group: [2, 1, 0].","v":[["x",{"g":[["1","1"],["3","5"],["9","9"]],"s":"(3, 2)"}],["labels",{"a":["0","0","1"],"s":"(3,)"}],["k",{"x":"3"}],["sums",{"g":[["4","6"],["9","9"],["0","0"]],"s":"(3, 2)"}],["counts",{"a":["2","1","0"],"s":"(3,)"}]]},{"l":7,"n":"Divide each row by its count. `[:, None]` makes the counts a column, and the maximum with 1 protects the empty group.","v":[["x",{"g":[["1","1"],["3","5"],["9","9"]],"s":"(3, 2)"}],["labels",{"a":["0","0","1"],"s":"(3,)"}],["k",{"x":"3"}],["sums",{"g":[["4","6"],["9","9"],["0","0"]],"s":"(3, 2)"}],["counts",{"a":["2","1","0"],"s":"(3,)"}]]}],"res":"[[2.0, 3.0], [9.0, 9.0], [0.0, 0.0]]","tab":null,"call":"group_means(np.array([[1., 1.], [3., 5.], [9., 9.]]), np.array([0, 0, 1]), 3)","label":"One empty group"}]}</script></div>
+<div class="trick" ><h4>Trick: np.add.at counts doubles</h4><p><code>a[idx] += 1</code> adds only once if an index appears twice. <code>np.add.at(a, idx, 1)</code> adds every time.</p></div>
+<h2>Worked example 2: remove overlapping boxes</h2>
+<p>This is the standard question for vision roles. First the overlap of two boxes, then the loop over the best ones.</p>
+<pre data-lang="text" data-file="Overlap (IoU) of two boxes"><code>left  = the larger of both left sides          width  = right - left, at least 0
+right = the smaller of both right sides        height = the same for top and bottom
+
+IoU = shared area / (area A + area B - shared area)</code></pre>
+<div class="lad" data-id="nms"><script type="application/json">{"id": "nms", "t": "Remove Overlapping Boxes (NMS)", "app": [{"n": "Brute force: compare box by box", "t": "O(N²) in Python", "s": "O(N)", "i": "<p>Go through the boxes from the best score down. Keep a box if it does not overlap too much with any kept one.<\/p>", "c": "import numpy as np\n\ndef nms(boxes, scores, limit):\n    def iou(a, b):\n        w = max(0, min(a[2], b[2]) - max(a[0], b[0]))\n        h = max(0, min(a[3], b[3]) - max(a[1], b[1]))\n        both = w * h\n        area = lambda q: (q[2] - q[0]) * (q[3] - q[1])\n        return both / (area(a) + area(b) - both)\n    keep = []\n    for i in sorted(range(len(boxes)), key=lambda i: -scores[i]):\n        if all(iou(boxes[i], boxes[j]) <= limit for j in keep):\n            keep.append(i)\n    return keep\n", "k": ["Up to N · (N − 1) / 2 pairs, each in Python.", "Space: the kept indexes."], "q": "Right. Now the detector returns 10,000 boxes for each image, 30 images per second."}, {"n": "Best: one box against all the rest", "t": "O(N · kept) in NumPy", "s": "O(N)", "i": "<p>Take the best box. Compute its overlap with all remaining boxes in one step, and keep only those below the limit.<\/p>", "c": "import numpy as np\n\ndef nms(boxes, scores, limit):\n    x1, y1, x2, y2 = boxes.T\n    area = (x2 - x1) * (y2 - y1)\n    order = np.argsort(-scores)\n    keep = []\n    while len(order):\n        i, rest = order[0], order[1:]\n        keep.append(int(i))\n        w = np.maximum(0, np.minimum(x2[i], x2[rest]) - np.maximum(x1[i], x1[rest]))\n        h = np.maximum(0, np.minimum(y2[i], y2[rest]) - np.maximum(y1[i], y1[rest]))\n        both = w * h\n        iou = both / (area[i] + area[rest] - both)\n        order = rest[iou <= limit]\n    return keep\n", "k": ["One NumPy step for each kept box, over at most N boxes. Mostly only a few boxes are kept.", "Space: a few arrays with N numbers."], "q": ""}], "why": "<p>Two traps: forgetting <code>np.maximum(0, ...)<\/code>, so that two boxes far apart get a positive \"area\" from two negative sides, and dividing by the sum of both areas without subtracting the shared part. \"Write IoU, then NMS\" is one of the most common tasks for computer vision roles.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Remove Overlapping Boxes (NMS)<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Remove Overlapping Boxes (NMS)","file":"nms.py","code":"import numpy as np\n\ndef nms(boxes, scores, limit):\n    x1, y1, x2, y2 = boxes.T\n    area = (x2 - x1) * (y2 - y1)\n    order = np.argsort(-scores)\n    keep = []\n    while len(order):\n        i, rest = order[0], order[1:]\n        keep.append(int(i))\n        w = np.maximum(0, np.minimum(x2[i], x2[rest]) - np.maximum(x1[i], x1[rest]))\n        h = np.maximum(0, np.minimum(y2[i], y2[rest]) - np.maximum(y1[i], y1[rest]))\n        both = w * h\n        iou = both / (area[i] + area[rest] - both)\n        order = rest[iou <= limit]\n    return keep","runs":[{"steps":[{"l":5,"n":"The areas of all boxes: [100.0, 81.0, 100.0].","v":[]},{"l":6,"n":"The boxes from the best score down: [0, 1, 2].","v":[["order",{"a":["0","1","2"],"s":"(3,)"}],["order",{"a":["0","1","2"],"s":"(3,)"}]]},{"l":10,"n":"Box 0 has the best score of those that are left. Keep it.","v":[["order",{"a":["0","1","2"],"s":"(3,)"}],["keep",{"a":["0"]}],["i",{"x":"0"}],["rest",{"a":["1","2"],"s":"(2,)"}],["order",{"a":["0","1","2"],"s":"(3,)"}]]},{"l":14,"n":"Its overlap with the rest: [0.81, 0.0].","v":[["order",{"a":["0","1","2"],"s":"(3,)"}],["keep",{"a":["0"]}],["i",{"x":"0"}],["rest",{"a":["1","2"],"s":"(2,)"}],["w",{"a":["9","0"],"s":"(2,)"}],["h",{"a":["9","0"],"s":"(2,)"}],["both",{"a":["81","0"],"s":"(2,)"}],["iou",{"a":["0.81","0"],"s":"(2,)"}],["order",{"a":["0","1","2"],"s":"(3,)"}]]},{"l":15,"n":"Remove everything above 0.5. Left: [2].","v":[["order",{"a":["2"],"s":"(1,)"}],["keep",{"a":["0"]}],["i",{"x":"0"}],["rest",{"a":["1","2"],"s":"(2,)"}],["w",{"a":["9","0"],"s":"(2,)"}],["h",{"a":["9","0"],"s":"(2,)"}],["both",{"a":["81","0"],"s":"(2,)"}],["iou",{"a":["0.81","0"],"s":"(2,)"}],["order",{"a":["2"],"s":"(1,)"}]]},{"l":10,"n":"Box 2 has the best score of those that are left. Keep it.","v":[["order",{"a":["2"],"s":"(1,)"}],["keep",{"a":["0","2"]}],["i",{"x":"2"}],["rest",{"a":[],"s":"(0,)"}],["w",{"a":["9","0"],"s":"(2,)"}],["h",{"a":["9","0"],"s":"(2,)"}],["both",{"a":["81","0"],"s":"(2,)"}],["iou",{"a":["0.81","0"],"s":"(2,)"}],["order",{"a":["2"],"s":"(1,)"}]]},{"l":14,"n":"Its overlap with the rest: [].","v":[["order",{"a":["2"],"s":"(1,)"}],["keep",{"a":["0","2"]}],["i",{"x":"2"}],["rest",{"a":[],"s":"(0,)"}],["w",{"a":[],"s":"(0,)"}],["h",{"a":[],"s":"(0,)"}],["both",{"a":[],"s":"(0,)"}],["iou",{"a":[],"s":"(0,)"}],["order",{"a":["2"],"s":"(1,)"}]]},{"l":15,"n":"Remove everything above 0.5. Left: [].","v":[["order",{"a":[],"s":"(0,)"}],["keep",{"a":["0","2"]}],["i",{"x":"2"}],["rest",{"a":[],"s":"(0,)"}],["w",{"a":[],"s":"(0,)"}],["h",{"a":[],"s":"(0,)"}],["both",{"a":[],"s":"(0,)"}],["iou",{"a":[],"s":"(0,)"}],["order",{"a":[],"s":"(0,)"}]]}],"res":"[0, 2]","tab":null,"call":"nms(np.array([[0., 0., 10., 10.], [1., 1., 10., 10.], [20., 20., 30., 30.]]), np.array([0.9, 0.8, 0.7]), 0.5)","label":"Two objects"}]}</script></div>
+<div class="trick" ><h4>Trick: A loop can be fine</h4><p>NMS keeps its <code>while</code>, because each round depends on the one before. But inside the round there is no loop. Say it: "This loop runs once per kept box, so only a few times." Not every loop has to go.</p></div>
+<h2>Rolling windows</h2>
+<p><strong>Task.</strong> The mean of every window of 3. A running sum does it without a loop, as in <a href="#prefix-sums">prefix sums</a>.</p>
+<div class="io"><pre data-lang="python" data-file="Mean of each window"><code>import numpy as np
+x = np.array([1., 2., 6., 4., 5.])
+k = 3
+s = np.concatenate([[0], np.cumsum(x)])
+print((s[k:] - s[:-k]) / k)
+w = np.lib.stride_tricks.sliding_window_view(x, k)       # (3, 3): a view, no copy
+print(w.mean(axis=1), w.max(axis=1))</code></pre><pre data-lang="out" data-file="Output"><code>[3. 4. 5.]
+[3. 4. 5.] [6. 6. 6.]</code></pre></div>
+<h2>When is a loop better?</h2>
+<ul>
+<li><strong>Each step needs the result of the one before</strong>, as in gradient descent or text generation.</li>
+<li><strong>The array with all pairs does not fit into memory.</strong> Then work in blocks: a loop over blocks of 1,000 rows, with NumPy inside.</li>
+</ul>
+<div class="io"><pre data-lang="python" data-file="Work in blocks"><code>import numpy as np
+
+def nearest(a, b, block=1000):
+    """Index of the nearest row of b for each row of a, without the full distance matrix."""
+    out = []
+    bb = (b ** 2).sum(1)
+    for i in range(0, len(a), block):
+        q = a[i:i + block]
+        d = (q ** 2).sum(1)[:, None] + bb - 2 * q @ b.T
+        out.append(d.argmin(axis=1))
+    return np.concatenate(out)
+
+rng = np.random.default_rng(0)
+a, b = rng.random((5000, 16)), rng.random((300, 16))
+print(nearest(a, b)[:5], nearest(a, b).shape)</code></pre><pre data-lang="out" data-file="Output"><code>[155  69  82 200 282] (5000,)</code></pre></div>
+<div class="say"><h4>The answer to "what if it does not fit into memory?"</h4><p>"I keep the same code, but I call it for blocks of rows. The time stays the same, and the memory falls from N · M to block · M."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>np.vectorize</code>.</strong> It is only a Python loop with a nicer name. It is not faster.</li>
+<li><strong><code>for row in x</code></strong> with a large array. Each row becomes a Python object.</li>
+<li><strong>Masks with a changing length.</strong> <code>x[mask]</code> is flat, so the rows are lost. Use <code>np.where</code> if the shape must stay.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="group_means">Mean of Each Group</a> <a class="solve" href="#problems" data-lab="nms">Remove Overlapping Boxes (NMS)</a> <a class="solve" href="#problems" data-lab="pairwise_distances">Distances between all pairs</a></p>

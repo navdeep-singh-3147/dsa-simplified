@@ -1,0 +1,118 @@
+<header class="ph"><div class="eb">NumPy · Patterns</div><h1>Reshape, transpose, einsum</h1><p class="lead">Most bugs in ML code are wrong shapes. Three tools move the axes around: reshape cuts, transpose turns, einsum names them.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Reshape only cuts</h2>
+<p>An array is one long row of numbers in memory. The shape tells NumPy where to cut it. <code>reshape</code> changes the cuts, not the order.</p>
+<div class="io"><pre data-lang="python" data-file="Cut the same 12 numbers in different ways"><code>import numpy as np
+x = np.arange(12)
+print(x.reshape(3, 4))
+print(x.reshape(2, 2, 3).shape, x.reshape(-1, 6).shape)    # -1: work it out yourself</code></pre><pre data-lang="out" data-file="Output"><code>[[ 0  1  2  3]
+ [ 4  5  6  7]
+ [ 8  9 10 11]]
+(2, 2, 3) (2, 6)</code></pre></div>
+<h2>Transpose turns</h2>
+<p><code>x.T</code> turns rows into columns. With more than two axes, <code>x.transpose(0, 2, 1)</code> gives the new order of the old axes, and <code>np.swapaxes(x, 1, 2)</code> swaps two of them.</p>
+<div class="trick" ><h4>Trick: Reshape when you split or join axes, transpose when you reorder them</h4><p>If you use <code>reshape</code> to swap two axes, the shape is right and every number is in the wrong place. No error appears. This is the classic bug in multi-head attention.</p></div>
+<div class="io"><pre data-lang="python" data-file="The silent bug"><code>import numpy as np
+x = np.array([["a1", "a2"], ["b1", "b2"], ["c1", "c2"]])    # (3 tokens, 2 heads)
+print("transpose:", x.T.tolist())                           # per head: correct
+print("reshape:  ", x.reshape(2, 3).tolist())               # same shape, mixed up</code></pre><pre data-lang="out" data-file="Output"><code>transpose: [['a1', 'b1', 'c1'], ['a2', 'b2', 'c2']]
+reshape:   [['a1', 'a2', 'b1'], ['b2', 'c1', 'c2']]</code></pre></div>
+<h2>Split a vector into heads, step by step</h2>
+<p>Multi-head attention cuts each vector of D numbers into H parts. This example appears in almost every transformer interview.</p>
+<ol class="walk">
+<li><strong>Start:</strong> (T, D), for example 3 tokens with 4 numbers.</li>
+<li><strong>Split the last axis:</strong> <code>reshape(T, H, D // H)</code> gives (3, 2, 2). Each token has 2 heads with 2 numbers.</li>
+<li><strong>Move the heads to the front:</strong> <code>transpose(1, 0, 2)</code> gives (2, 3, 2). Now each head has its own small table of tokens.</li>
+<li><strong>Back again:</strong> the same transpose, then <code>reshape(T, D)</code>.</li>
+</ol>
+<div class="io"><pre data-lang="python" data-file="There and back"><code>import numpy as np
+T, D, H = 3, 4, 2
+x = np.arange(T * D).reshape(T, D)
+heads = x.reshape(T, H, D // H).transpose(1, 0, 2)
+print("head 0:\n", heads[0])
+back = heads.transpose(1, 0, 2).reshape(T, D)
+print("same again:", (back == x).all())</code></pre><pre data-lang="out" data-file="Output"><code>head 0:
+ [[0 1]
+ [4 5]
+ [8 9]]
+same again: True</code></pre></div>
+<h2>einsum: give the axes names</h2>
+<p><code>einsum</code> describes a product with letters. The rule is short:</p>
+<ul>
+<li>Each input gets one letter for each axis.</li>
+<li>The same letter means: these axes go together.</li>
+<li>A letter that is <strong>not</strong> in the output is summed.</li>
+</ul>
+<table class="stack">
+<thead>
+<tr>
+<th>You want</th>
+<th>einsum</th>
+<th>Without it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Matrix product</td>
+<td><code>"ij,jk-&gt;ik"</code></td>
+<td><code>a @ b</code></td>
+</tr>
+<tr>
+<td>Dot product of each pair of rows</td>
+<td><code>"nd,nd-&gt;n"</code></td>
+<td><code>(a * b).sum(1)</code></td>
+</tr>
+<tr>
+<td>Every row with every row</td>
+<td><code>"nd,md-&gt;nm"</code></td>
+<td><code>a @ b.T</code></td>
+</tr>
+<tr>
+<td>Sum of each row</td>
+<td><code>"ij-&gt;i"</code></td>
+<td><code>a.sum(1)</code></td>
+</tr>
+<tr>
+<td>Attention scores with a batch and heads</td>
+<td><code>"bhqd,bhkd-&gt;bhqk"</code></td>
+<td><code>q @ k.swapaxes(-1, -2)</code></td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="Read it from left to right"><code>import numpy as np
+q = np.random.rand(2, 4, 5, 8)        # batch, heads, queries, numbers
+k = np.random.rand(2, 4, 7, 8)        # batch, heads, keys, numbers
+s = np.einsum("bhqd,bhkd-&gt;bhqk", q, k)
+print(s.shape, np.allclose(s, q @ k.swapaxes(-1, -2)))</code></pre><pre data-lang="out" data-file="Output"><code>(2, 4, 5, 7) True</code></pre></div>
+<div class="trick" ><h4>Trick: @ works on the last two axes</h4><p><code>a @ b</code> with more than two axes does one matrix product for each batch. So (B, H, Q, D) @ (B, H, D, K) gives (B, H, Q, K). You do not need a loop over batches or heads.</p></div>
+<h2>Puzzle: what is the shape?</h2>
+<p>Interviewers like short questions like these. Say the answer before you look.</p>
+<div class="io"><pre data-lang="python" data-file="Six small puzzles"><code>import numpy as np
+a, b = np.ones((5, 1, 3)), np.ones((4, 3))
+print("1:", (a + b).shape)
+print("2:", (a @ b.T).shape)
+print("3:", a.squeeze(1).shape)
+print("4:", b[:, [0, 2]].shape)
+print("5:", b[b &gt; 0].shape)
+print("6:", np.stack([b, b]).shape, np.concatenate([b, b]).shape)</code></pre><pre data-lang="out" data-file="Output"><code>1: (5, 4, 3)
+2: (5, 1, 4)
+3: (5, 3)
+4: (4, 2)
+5: (12,)
+6: (2, 4, 3) (8, 3)</code></pre></div>
+<ol>
+<li>Compare from the right: 3 and 3, 1 and 4, 5 and nothing. So (5, 4, 3).</li>
+<li>(5, 1, 3) @ (3, 4) is one product for each of the 5 blocks: (5, 1, 4).</li>
+<li><code>squeeze</code> removes an axis of size 1.</li>
+<li>A list of indexes selects two columns.</li>
+<li>A mask always gives a flat array.</li>
+<li><code>stack</code> makes a <strong>new</strong> axis, <code>concatenate</code> extends an existing one.</li>
+</ol>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>reshape</code> <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of <code>transpose</code>.</strong> See above.</li>
+<li><strong><code>reshape</code> after <code>transpose</code> in PyTorch:</strong> <code>view</code> fails, because the memory is not in order any more. Use <code>.reshape(...)</code> or <code>.contiguous().view(...)</code>.</li>
+<li><strong>(N,) in place of (N, 1).</strong> A flat array has no direction. <code>x.T</code> does nothing to it.</li>
+<li><strong><code>squeeze()</code> without an axis.</strong> With a batch of one, it also removes the batch.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="pairwise_distances">Distances between all pairs</a> <a class="solve" href="#problems" data-lab="group_means">Mean of Each Group</a></p>

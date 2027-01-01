@@ -1,0 +1,653 @@
+@topic AI tools
+#### bm25 | BM25 Keyword Search | - | Search | ml | 24 | pt-search
+Each document is a list of words. Return one score per document for the query (a list of words), rounded to 3 digits. For each query word `w` and document `d` add
+
+`idf(w) · f · (k1 + 1) / (f + k1 · (1 − b + b · len(d) / avg))`
+
+- `f` is how often `w` is in `d`, `avg` is the average length of the documents
+- `idf(w) = log(1 + (N − n + 0.5) / (n + 0.5))`, where `n` documents of `N` contain `w`
+
+```
+bm25(["cat"], [["cat", "sat"], ["dog"]])  ->  [0.603, 0.0]
+```
+== hints
+What can you count once, before the query comes?
+For each word, you need: how many documents contain it, and how often it is in each of them.
+A dictionary `word -> {document: count}` gives both. Documents without the word are never touched.
+== tests
+bm25(["cat"], [["cat", "sat"], ["dog"]]) -> [0.603, 0.0]
+bm25(["a", "b"], [["a", "a", "b"], ["b", "c"], ["c", "c", "c", "c"]]) -> [1.871, 0.553, 0.0]
+bm25(["zebra"], [["cat"], ["dog"]]) -> [0.0, 0.0]
+bm25([], [["cat"]]) -> [0.0]
+big: len(bm25(["w1", "w2"], [[f"w{(i * j) % 500}" for j in range(40)] for i in range(5000)])) -> 5000
+== why
+Know what the two numbers do. `k1` (about 1.5) limits how much a repeated word helps: ten times is not ten times better. `b` (0.75) makes long documents pay, because they contain every word more often by chance. Rare words get a high `idf`. Keyword search finds exact names and error codes, where embeddings are weak. That is why real systems use both.
+== ask
+Are the words already lower case and split? | Yes.
+Are there many queries for the same documents? | Yes. Then the index is built only once.
+== way Brute force: count again for each word | O(Q · total words) | O(1) extra
+For each word of the query, go through all documents and count.
+---code
+from math import log
+
+def bm25(query, docs, k1=1.5, b=0.75):
+    n, avg = len(docs), sum(len(d) for d in docs) / len(docs)
+    scores = [0.0] * n
+    for w in query:
+        have = sum(w in d for d in docs)
+        idf = log(1 + (n - have + 0.5) / (have + 0.5))
+        for i, d in enumerate(docs):
+            f = d.count(w)
+            scores[i] += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * len(d) / avg))
+    return [round(s, 3) for s in scores]
+---count
+Every word of every document is read for each of the Q query words, and again for the next query.
+Space: the scores.
+---next
+Right for ten documents. With a million documents, you read all of them for each query. What could you prepare?
+== best O(Q · documents with the word) | O(total words) | Best: an inverted index
+Go through the documents once and store for each word in which documents it is, and how often. A query only looks at these lists.
+---count
+Building: each word once. A query then touches only the documents that contain one of its words.
+Space: one number for each different word of each document.
+== run
+hide: docs, k1, b, n, avg
+run: bm25(["cat", "sat"], [["cat", "sat"], ["cat"], ["dog", "ran"]]) | Two words, three documents
+---
+from collections import Counter, defaultdict
+from math import log
+
+def bm25(query, docs, k1=1.5, b=0.75):
+    index = defaultdict(dict)
+    for i, d in enumerate(docs):
+        for w, f in Counter(d).items():
+            index[w][i] = f                              #: Store that "{w}" is {f} times in document {i}.
+    n, avg = len(docs), sum(map(len, docs)) / len(docs)
+    scores = [0.0] * n
+    for w in query:
+        found = index.get(w, {})
+        idf = log(1 + (n - len(found) + 0.5) / (len(found) + 0.5))       #: "{w}" is in {len(found)} of {n} documents. Its weight is {round(idf, 2)}. Rare words count more.
+        for i, f in found.items():
+            scores[i] += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * len(docs[i]) / avg))    #: Document {i} now has {round(scores[i], 3)}.
+    return [round(s, 3) for s in scores]
+#### mmr | Different Results with MMR | - | Search | ml | 22 | pt-search
+A search found documents, but the best three say almost the same. `rel[i]` tells how well document `i` fits the query. `sim[i][j]` tells how similar two documents are. Choose `k` documents, one after the other. Each time take the one with the largest
+
+`lam · rel[i] − (1 − lam) · (largest similarity to a chosen document)`
+
+For the first one, the second part is 0. With equal values, take the smaller index. Return the indexes in the order of choice.
+== hints
+What changes for a document after another one was chosen? Only its largest similarity.
+Do you have to compare with all chosen ones again, or only with the newest?
+Keep `close[i]`, the largest similarity so far, and update it with the newest choice.
+== tests
+mmr([0.9, 0.85, 0.5], [[1, 0.95, 0.1], [0.95, 1, 0.1], [0.1, 0.1, 1]], 2) -> [0, 2]
+mmr([0.9, 0.85, 0.5], [[1, 0.95, 0.1], [0.95, 1, 0.1], [0.1, 0.1, 1]], 2, lam=1.0) -> [0, 1]
+mmr([0.3, 0.3], [[1, 0], [0, 1]], 5) -> [0, 1]
+mmr([0.5], [[1]], 0) -> []
+== why
+MMR means maximal marginal relevance. In RAG it saves tokens: five copies of the same paragraph bring no new facts. `lam = 1` is the normal ranking, a small `lam` gives more variety. Keeping the largest similarity is the same trick as in the farthest-point and Prim algorithms: update with the newest, not with all.
+== ask
+Is the similarity already computed? | Yes.
+What if k is larger than the number of documents? | Return all.
+== way Brute force: compare with all chosen | O(k² · n) | O(k)
+In each round, compute for every document its largest similarity to all chosen ones.
+---code
+def mmr(rel, sim, k, lam=0.5):
+    chosen = []
+    while len(chosen) < min(k, len(rel)):
+        best, best_value = -1, float("-inf")
+        for i in range(len(rel)):
+            if i in chosen:
+                continue
+            value = lam * rel[i] - (1 - lam) * max((sim[i][j] for j in chosen), default=0)
+            if value > best_value:
+                best, best_value = i, value
+        chosen.append(best)
+    return chosen
+---count
+k rounds, n documents, and up to k comparisons for each.
+Space: the chosen ones.
+---next
+In round 10 you compare with nine documents, and eight of these comparisons are the same as in the round before.
+== best O(k · n) | O(n) | Best: remember the largest similarity
+Keep one number for each document. After each choice, compare only with the new one.
+---count
+k rounds with n steps each.
+Space: one number for each document.
+== run
+cells: close
+show: fit to the query=rel
+hide: sim, left, i
+run: mmr([0.9, 0.85, 0.5], [[1, 0.95, 0.1], [0.95, 1, 0.1], [0.1, 0.1, 1]], 2) | Document 1 is almost a copy of 0
+---
+def mmr(rel, sim, k, lam=0.5):
+    close = [0.0] * len(rel)
+    left, chosen = list(range(len(rel))), []
+    while left and len(chosen) < k:
+        new = max(left, key=lambda i: lam * rel[i] - (1 - lam) * close[i])       #: The best value has document {new}: {lam} · {rel[new]} − {round(1 - lam, 2)} · {close[new]} = {round(lam * rel[new] - (1 - lam) * close[new], 3)}.
+        chosen.append(new)
+        left.remove(new)
+        for i in left:
+            close[i] = max(close[i], sim[i][new])        #: Document {i} is now {close[i]} similar to a chosen one.
+    return chosen
+#### retry | Retry with Backoff | - | Reliable calls | ml | 18 | pt-reliable
+Call `f()`. If it raises `TimeoutError`, wait and try again, at most `tries` calls in total. The waiting time is `base`, `2 · base`, `4 · base`, ... but never more than `cap`. Other errors go out **at once**. After the last failed call, raise the error, without waiting again.
+
+`sleep` is a function that you call with the waiting time. In the tests it only records the numbers.
+== hints
+How many waits are there for `tries` calls? One less.
+Catch only the error that can be repaired by waiting.
+`raise` without a name raises the same error again.
+== tests
+play([Late, Late, "ok"], tries=4) -> ("ok", [1, 2])
+play(["ok"], tries=4) -> ("ok", [])
+play([Late] * 9, tries=4) -> ("TimeoutError", [1, 2, 4])
+play([ValueError, "ok"], tries=4) -> ("ValueError", [])
+play([Late] * 9, tries=6, cap=5) -> ("TimeoutError", [1, 2, 4, 5, 5])
+play([Late, "ok"], tries=1) -> ("TimeoutError", [])
+== why
+Three details separate a good answer from an average one: only errors that can go away are repeated (too many requests, timeouts, 5xx, never a wrong key), no wait after the last try, and a **random part** in the waiting time. Without it, a thousand clients that failed together also come back together. Passing `sleep` as an argument makes the function testable in milliseconds.
+== ask
+Which errors may be repeated? | Only `TimeoutError`.
+Do we add a random part? | Not here, so that the tests are exact. I would say it.
+== way First version: recursion | O(tries) calls | O(tries)
+If the call fails, wait and call yourself with one try less and the double time.
+---code
+Late = TimeoutError
+
+def play(script, **kw):
+    script, waits = iter(script), []
+    def f():
+        item = next(script)
+        if isinstance(item, type):
+            raise item()
+        return item
+    try:
+        return retry(f, sleep=waits.append, **kw), waits
+    except (TimeoutError, ValueError) as e:
+        return type(e).__name__, waits
+
+def retry(f, tries, sleep, base=1, cap=60):
+    try:
+        return f()
+    except TimeoutError:
+        if tries == 1:
+            raise
+    sleep(min(base, cap))
+    return retry(f, tries - 1, sleep, base * 2, cap)
+---count
+At most `tries` calls of f.
+Space: one level of the call stack for each try.
+---next
+Nice and short. Can you write it as a loop? It is easier to extend with logging or a time limit.
+== best O(tries) calls | O(1) | Best: a loop
+Try number 0, 1, 2, ... The waiting time follows from the number.
+---count
+At most `tries` calls of f.
+Space: none.
+== start
+Late = TimeoutError
+
+def play(script, **kw):
+    """Helper for the tests: each call gives the next item of the script."""
+    script, waits = iter(script), []
+    def f():
+        item = next(script)
+        if isinstance(item, type):
+            raise item()
+        return item
+    try:
+        return retry(f, sleep=waits.append, **kw), waits
+    except (TimeoutError, ValueError) as e:
+        return type(e).__name__, waits
+
+def retry(f, tries, sleep, base=1, cap=60):
+    # write your code here
+    pass
+== run
+trace: retry
+hide: f, sleep, base, cap, tries
+run: play([Late, Late, "ok"], tries=4) | The third call works
+run: play([Late] * 9, tries=3) | It never works
+---
+Late = TimeoutError
+
+def play(script, **kw):
+    script, waits = iter(script), []
+    def f():
+        item = next(script)
+        if isinstance(item, type):
+            raise item()
+        return item
+    try:
+        return retry(f, sleep=waits.append, **kw), waits
+    except (TimeoutError, ValueError) as e:
+        return type(e).__name__, waits
+
+def retry(f, tries, sleep, base=1, cap=60):
+    for i in range(tries):
+        try:
+            return f()                           #: Call number {i + 1}.
+        except TimeoutError:
+            if i == tries - 1:                   #: That was the last try. Raise the error. || It failed with a timeout. There are tries left.
+                raise
+            wait = min(cap, base * 2 ** i)       #: The next waiting time is {wait}.
+            sleep(wait)
+#### parse_tool_call | Read and Check a Tool Call | - | Agents | ml | 24 | pt-agent
+A model answers with text that should contain **one** JSON object such as `{"tool": "search", "args": {"q": "cats"}}`. There may be other text or ``` marks around it. `tools` tells for each tool which arguments it needs and their types, for example `{"search": {"q": str}}`.
+
+Return `("ok", tool, args)`, or `("error", message)` with the first problem:
+
+1. `no JSON found`: there is no valid object that starts at the first `{`
+2. `unknown tool: NAME`
+3. `missing: NAME`: in the order of `tools`
+4. `wrong type: NAME`
+
+Arguments that the tool does not know are left out.
+== hints
+Where does the object end? Nested objects and a `}` inside a text make this difficult.
+`json.JSONDecoder().raw_decode(text, start)` reads one value and ignores what follows.
+Return messages, do not raise. The message goes back to the model, so that it can correct itself.
+== tests
+parse_tool_call('{"tool": "search", "args": {"q": "cats"}}', {"search": {"q": str}}) -> ("ok", "search", {"q": "cats"})
+parse_tool_call('Sure! ```json\n{"tool": "search", "args": {"q": "a } b", "x": 1}}\n``` Done {1}', {"search": {"q": str}}) -> ("ok", "search", {"q": "a } b"})
+parse_tool_call('I do not know.', {"search": {"q": str}}) -> ("error", "no JSON found")
+parse_tool_call('{"tool": "search", "args": {"q": ', {"search": {"q": str}}) -> ("error", "no JSON found")
+parse_tool_call('{"tool": "delete", "args": {}}', {"search": {"q": str}}) -> ("error", "unknown tool: delete")
+parse_tool_call('{"tool": "add", "args": {"a": 1}}', {"add": {"a": int, "b": int}}) -> ("error", "missing: b")
+parse_tool_call('{"tool": "add", "args": {"a": 1, "b": "2"}}', {"add": {"a": int, "b": int}}) -> ("error", "wrong type: b")
+parse_tool_call('{"tool": "add"}', {"add": {"a": int}}) -> ("error", "missing: a")
+== why
+Never trust what a model returns. Check the name, the arguments and the types **before** anything runs, and send a clear message back. In production, you would use a schema (Pydantic, JSON Schema) or let the model server only allow [valid tokens](#ti-ai). Say both, and then write the small version.
+== ask
+Is it always at most one call? | Yes.
+What about extra arguments? | Ignore them.
+== way Brute force: try every end | O(n²) | O(n)
+Take the first `{` and try each `}` as the end, until `json.loads` accepts the piece.
+---code
+import json
+
+def parse_tool_call(text, tools):
+    start, call = text.find("{"), None
+    for end in range(start + 1, len(text) + 1) if start >= 0 else ():
+        if text[end - 1] == "}":
+            try:
+                call = json.loads(text[start:end])
+                break
+            except ValueError:
+                pass
+    if not isinstance(call, dict):
+        return "error", "no JSON found"
+    name, args = call.get("tool"), call.get("args", {})
+    if name not in tools:
+        return "error", f"unknown tool: {name}"
+    for key, kind in tools[name].items():
+        if key not in args:
+            return "error", f"missing: {key}"
+        if not isinstance(args[key], kind):
+            return "error", f"wrong type: {key}"
+    return "ok", name, {key: args[key] for key in tools[name]}
+---count
+For each closing bracket, the piece is read from the start again.
+Space: one piece of the text.
+---next
+It works, also with a bracket inside a text. But you read the beginning many times. Does Python have something that stops by itself?
+== best O(n) | O(n) | Best: raw_decode
+The JSON reader of Python can start at any place and stops at the end of the value. Then check step by step.
+---count
+The text is read once.
+Space: the object.
+== run
+hide: text, tools, start, call, kind
+run: parse_tool_call('Sure! {"tool": "add", "args": {"a": 1, "b": "2"}} ok?', {"add": {"a": int, "b": int}}) | One wrong type
+run: parse_tool_call('{"tool": "search", "args": {"q": "cats", "x": 1}}', {"search": {"q": str}}) | One argument too many
+---
+import json
+
+def parse_tool_call(text, tools):
+    try:
+        start = text.index("{")                                      #: The first bracket is at place {start}.
+        call, _ = json.JSONDecoder().raw_decode(text, start)         #: Read one value from there. The rest of the text does not matter.
+    except ValueError:
+        return "error", "no JSON found"
+    name, args = call.get("tool"), call.get("args", {})              #: The tool is "{name}", the arguments are {args}.
+    if name not in tools:                                            #: This tool does not exist. || The tool exists.
+        return "error", f"unknown tool: {name}"
+    for key, kind in tools[name].items():
+        if key not in args:                                          #: "{key}" is missing. || "{key}" is there.
+            return "error", f"missing: {key}"
+        if not isinstance(args[key], kind):                          #: Its type is {type(args[key]).__name__}, but it must be {kind.__name__}. || It has the right type {kind.__name__}.
+            return "error", f"wrong type: {key}"
+    return "ok", name, {key: args[key] for key in tools[name]}       #: Return only the arguments that the tool knows.
+#### run_agent | Agent Loop with Tools | - | Agents | ml | 28 | pt-agent
+`model(messages)` gets the list of messages and returns a dictionary: either `{"text": ...}`, the final answer, or `{"calls": [{"id": ..., "tool": ..., "args": {...}}, ...]}`. `tools` maps names to Python functions.
+
+Write the loop. Start with `[{"role": "user", "content": question}]`. In each step, call the model and add its answer as `{"role": "assistant", "content": answer}`. Run all calls in order and add one message for each: `{"role": "tool", "id": ..., "content": str(result)}`. If a tool is unknown or raises an error, the content is `"error: ..."` with the message (`unknown tool NAME`).
+
+Return `(text, messages)`. After `max_steps` model calls without a final answer, the text is `None`.
+== hints
+What ends the loop? Two things: a final answer, or the limit.
+Errors of a tool must not stop the program. The model should read them and try something else.
+Each result needs the id of its call, because one answer can contain several calls.
+== tests
+talk([{"text": "hi"}]) -> ("hi", ["user", "assistant"], [])
+talk([{"calls": [{"id": 1, "tool": "add", "args": {"a": 2, "b": 3}}]}, {"text": "5"}]) -> ("5", ["user", "assistant", "tool", "assistant"], [(1, "5")])
+talk([{"calls": [{"id": 1, "tool": "div", "args": {"a": 1, "b": 0}}, {"id": 2, "tool": "fly", "args": {}}]}, {"text": "sorry"}]) -> ("sorry", ["user", "assistant", "tool", "tool", "assistant"], [(1, "error: division by zero"), (2, "error: unknown tool fly")])
+talk([{"calls": [{"id": 1, "tool": "add", "args": {"a": 1, "b": 1}}]}] * 9, max_steps=2)[0] -> None
+talk([{"calls": [{"id": 7, "tool": "add", "args": {"a": 1}}]}, {"text": "ok"}])[2][0][1].startswith("error: ") -> True
+== why
+This loop is the heart of every agent framework. The points that interviewers check: a limit for the steps, errors that go back to the model as text, and the id of each call. What you add in production: a time limit for each tool, a limit for the cost, running independent calls at the same time, and a human who must agree before something is deleted or sent.
+== ask
+Should tools run in parallel? | One after the other is fine. I would mention it.
+What happens at the limit? | Return `None`, with all messages.
+== best O(steps + calls) | O(messages) | Best: one loop with a limit
+Ask the model, run its calls, add the results, and ask again.
+---count
+One model call for each step, and one run for each tool call.
+Space: all messages. They are sent again in every step, so the number of tokens grows with the square of the steps.
+== start
+def add(a, b):
+    return a + b
+
+def div(a, b):
+    return a / b
+
+def talk(script, **kw):
+    """Helper for the tests: a fake model that gives the next item of the script."""
+    script = iter(script)
+    text, messages = run_agent(lambda messages: next(script), {"add": add, "div": div}, "?", **kw)
+    return text, [m["role"] for m in messages], [(m["id"], m["content"]) for m in messages if m["role"] == "tool"]
+
+def run_agent(model, tools, question, max_steps=5):
+    # write your code here
+    pass
+== run
+trace: run_agent
+hide: model, tools, question, max_steps, messages, _, call, answer
+show: roles=[m["role"] for m in messages]
+run: talk([{"calls": [{"id": 1, "tool": "div", "args": {"a": 1, "b": 0}}]}, {"calls": [{"id": 2, "tool": "div", "args": {"a": 6, "b": 2}}]}, {"text": "It is 3."}]) | An error, a second try, and an answer
+---
+def add(a, b):
+    return a + b
+
+def div(a, b):
+    return a / b
+
+def talk(script, **kw):
+    script = iter(script)
+    text, messages = run_agent(lambda messages: next(script), {"add": add, "div": div}, "?", **kw)
+    return text, [m["role"] for m in messages], [(m["id"], m["content"]) for m in messages if m["role"] == "tool"]
+
+def run_agent(model, tools, question, max_steps=5):
+    messages = [{"role": "user", "content": question}]
+    for _ in range(max_steps):
+        answer = model(messages)                                     #: Ask the model. It answers: {answer}.
+        messages.append({"role": "assistant", "content": answer})
+        if "text" in answer:                                         #: This is the final answer. || It wants to use tools. Run each call.
+            return answer["text"], messages
+        for call in answer["calls"]:
+            try:
+                if call["tool"] not in tools:
+                    raise KeyError
+                out = str(tools[call["tool"]](**call["args"]))
+            except KeyError:
+                out = f"error: unknown tool {call['tool']}"
+            except Exception as e:
+                out = f"error: {e}"
+            messages.append({"role": "tool", "id": call["id"], "content": out})      #: The result of call {call["id"]} is "{out}". Add it, so that the model can read it.
+    return None, messages
+#### cohen_kappa | Cohen's Kappa: Can You Trust the Judge? | - | Evaluation | ml | 16 | pt-eval
+A person and a model judge the same answers. `a[i]` and `b[i]` are their labels. They can also agree **by chance**. Return Cohen's kappa, rounded to 3 digits:
+
+`(p_o − p_e) / (1 − p_e)`
+
+`p_o` is the share of equal labels. `p_e` is the sum over all labels of (share in `a`) · (share in `b`). If `p_e` is 1, return 1.0.
+== hints
+Agreement is one line with `zip`.
+For the chance part, you need how often each label appears in each list.
+A label that is missing in one of the lists adds 0.
+== tests
+cohen_kappa(["good", "bad"], ["good", "bad"]) -> 1.0
+cohen_kappa([1, 1, 0, 0], [1, 0, 1, 0]) -> 0.0
+cohen_kappa([1] * 9 + [0], [1] * 10) -> 0.0
+cohen_kappa([1, 1, 1, 0, 0, 0], [1, 1, 0, 0, 0, 0]) -> 0.667
+cohen_kappa([1, 1], [1, 1]) -> 1.0
+cohen_kappa([0, 1], [1, 0]) -> -1.0
+== why
+The third test is the reason for this number. The model always says "good", and it agrees with the person in 90 % of all cases. That sounds great, but kappa is 0: it knows nothing. A common reading: above 0.6 is good, above 0.8 is very good. Before you use a model as a judge, measure this on 50 to 100 answers that people judged.
+== ask
+Are there always two judges? | Yes. For more, there is Fleiss' kappa.
+== way Brute force: every pair | O(n²) | O(1)
+`p_e` is also the share of all pairs (i, j) where `a[i]` equals `b[j]`. So count all pairs.
+---code
+def cohen_kappa(a, b):
+    n = len(a)
+    seen = sum(x == y for x, y in zip(a, b)) / n
+    chance = sum(x == y for x in a for y in b) / n ** 2
+    return 1.0 if chance == 1 else round((seen - chance) / (1 - chance), 3)
+---count
+Every label of a with every label of b.
+Space: none.
+---next
+It shows nicely what "by chance" means. But n² pairs for a count? You know a faster way.
+== best O(n) | O(labels) | Best: count each label
+Count the labels in both lists, and multiply the shares of each label.
+---count
+Three passes over the lists.
+Space: one counter for each label.
+== run
+hide: a, b
+run: cohen_kappa([1] * 9 + [0], [1] * 10) | A judge that always says 1
+run: cohen_kappa([1, 1, 1, 0, 0, 0], [1, 1, 0, 0, 0, 0]) | A good judge
+---
+from collections import Counter
+
+def cohen_kappa(a, b):
+    n = len(a)
+    seen = sum(x == y for x, y in zip(a, b)) / n             #: They agree in {round(seen * 100)} % of the cases.
+    ca, cb = Counter(a), Counter(b)                          #: How often does each of them use each label? {dict(ca)} and {dict(cb)}.
+    chance = sum(ca[x] * cb[x] for x in ca) / n ** 2         #: By chance alone they would agree in {round(chance * 100)} %.
+    return 1.0 if chance == 1 else round((seen - chance) / (1 - chance), 3)      #: How much of the rest did they reach? ({round(seen, 2)} − {round(chance, 2)}) / (1 − {round(chance, 2)}).
+==== DRILLS
+## predict | A generator runs once
+def words():
+    yield "a"
+    yield "b"
+
+stream = words()
+print("".join(stream), "|", "".join(stream))
+---why
+A generator is empty after the first pass. If you need the text of a stream twice, store it in a list.
+
+## predict | The list that remembers
+def add(message, history=[]):
+    history.append(message)
+    return len(history)
+
+print(add("a"), add("b"), add("c", []))
+---why
+The default list is made only once and shared by all calls. In a chat service, users would see the messages of others. Write `history=None` and make a new list inside.
+
+## predict | Waiting times
+print([min(10, 2 ** i) for i in range(6)])
+---why
+1, 2, 4, 8, and then the limit 10. Without a limit, try number 12 would wait more than an hour.
+
+## bug | Retry that hides real mistakes
+def retry(f, tries):
+    for _ in range(tries):
+        try:
+            return f()
+        except Exception:
+            pass
+
+def outcome(script, tries=3):
+    script = iter(script)
+    def f():
+        item = next(script)
+        if isinstance(item, type):
+            raise item()
+        return item
+    try:
+        return retry(f, tries)
+    except (TimeoutError, ValueError) as e:
+        return type(e).__name__
+---tests
+outcome([TimeoutError, "ok"]) -> "ok"
+outcome([ValueError, "ok"]) -> "ValueError"
+outcome([TimeoutError] * 5) -> "TimeoutError"
+---fix
+def retry(f, tries):
+    for i in range(tries):
+        try:
+            return f()
+        except TimeoutError:
+            if i == tries - 1:
+                raise
+
+def outcome(script, tries=3):
+    script = iter(script)
+    def f():
+        item = next(script)
+        if isinstance(item, type):
+            raise item()
+        return item
+    try:
+        return retry(f, tries)
+    except (TimeoutError, ValueError) as e:
+        return type(e).__name__
+---why
+Two bugs. It repeats every error, also a wrong argument. And after the last try it returns `None`, as if nothing had happened. Errors must not disappear.
+
+## bug | The same key for different questions
+def cached(model):
+    store = {}
+    def ask(prompt, temperature=0):
+        if prompt not in store:
+            store[prompt] = model(prompt, temperature)
+        return store[prompt]
+    return ask
+---tests
+(lambda ask: [ask("a"), ask("a", 1), ask("a")])(cached(lambda p, t: f"{p}{t}")) -> ["a0", "a1", "a0"]
+---fix
+def cached(model):
+    store = {}
+    def ask(prompt, temperature=0):
+        key = (prompt, temperature)
+        if key not in store:
+            store[key] = model(prompt, temperature)
+        return store[key]
+    return ask
+---why
+Everything that changes the answer belongs into the key: the prompt, the settings, the name of the model, and its version.
+
+## bug | Cut the history
+def trim(messages, limit):
+    """Keep the system message and the newest messages. limit: number of words."""
+    out, used = [], 0
+    for role, text in reversed(messages):
+        used += len(text.split())
+        if used > limit:
+            break
+        out.append((role, text))
+    return out[::-1]
+---tests
+trim([("system", "be kind"), ("user", "one two three"), ("user", "four five")], 4) -> [("system", "be kind"), ("user", "four five")]
+trim([("system", "be kind"), ("user", "hi")], 10) -> [("system", "be kind"), ("user", "hi")]
+---fix
+def trim(messages, limit):
+    """Keep the system message and the newest messages. limit: number of words."""
+    system, rest = messages[0], messages[1:]
+    out, used = [], len(system[1].split())
+    for role, text in reversed(rest):
+        used += len(text.split())
+        if used > limit:
+            break
+        out.append((role, text))
+    return [system] + out[::-1]
+---why
+The oldest message is the system message. If it is cut off first, the model forgets its rules in the middle of a long chat.
+
+## fill | Precision at k
+def precision_at_k(found, right, k):
+    """Share of the first k results that are right."""
+    return sum(____) / k
+---tests
+precision_at_k(["a", "b", "c"], {"a", "c"}, 2) -> 0.5
+precision_at_k(["a"], {"a"}, 1) -> 1.0
+---answer
+d in right for d in found[:k]
+---why
+True counts as 1. Recall divides by the number of **right** documents, precision by k.
+
+## fill | Group into batches
+def batches(items, size):
+    """Yield lists with at most size items, also from a stream."""
+    part = []
+    for x in items:
+        part.append(x)
+        if ____:
+            yield part
+            part = []
+    if part:
+        yield part
+---tests
+list(batches(iter(range(5)), 2)) -> [[0, 1], [2, 3], [4]]
+list(batches([], 3)) -> []
+---answer
+len(part) == size
+---why
+This also works for a stream whose length you do not know. The last `if part` saves the rest, which people often forget.
+
+## fill | Best mean reciprocal rank
+def mrr(results, right):
+    """results: one ranked list for each question. right: the one right id."""
+    total = 0
+    for found, r in zip(results, right):
+        if r in found:
+            total += ____
+    return round(total / len(right), 3)
+---tests
+mrr([["a", "b"], ["c", "d"]], ["a", "d"]) -> 0.75
+mrr([["a"], ["b"]], ["x", "b"]) -> 0.5
+---answer
+1 / (found.index(r) + 1)
+---why
+First place gives 1, second 1/2, third 1/3, and not found gives 0. The `+ 1` is needed, because the index starts at 0.
+
+## cost | Tokens of an agent
+# An agent makes S steps. Each step adds m tokens, and the
+# whole history is sent again every time. Tokens in total?
+---options
+O(S · m) ; O(S² · m) ; O(S · m²) ; O(2^S)
+---answer
+O(S² · m)
+---why
+m + 2m + 3m + ... + S·m. Twice as many steps cost four times as much. That is why old results are shortened, and why prompt caching matters.
+
+## cost | Search with an inverted index
+# N documents, Q words in the query. Each word is in p documents.
+def search(query, index):
+    scores = {}
+    for w in query:
+        for doc in index.get(w, ()):
+            scores[doc] = scores.get(doc, 0) + 1
+    return scores
+---options
+O(N) ; O(Q · p) ; O(Q · N) ; O(N log N)
+---answer
+O(Q · p)
+---why
+Only documents that contain a word are touched. For rare words, this is a tiny part of the N documents.
+
+## cost | Find near copies
+# N texts, each pair is compared once
+def pairs(texts, same):
+    return [(i, j) for i in range(len(texts)) for j in range(i) if same(texts[i], texts[j])]
+---options
+O(N) ; O(N log N) ; O(N²) ; O(2^N)
+---answer
+O(N²)
+---why
+N · (N − 1) / 2 pairs. For a million texts, that is 500 billion. MinHash or a vector index first finds a few candidates for each text.

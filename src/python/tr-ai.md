@@ -85,5 +85,8 @@ Here the tree needs only one question: the income. This version counts new for e
 - **No stop rule.** Without one, the recursion ends only when each group is pure.
 - **Gini without weights.** A tiny pure group would look too good.
 
+## Where to go next
+More models from scratch: [Classic ML](#ml-basics).
+
 ## Practise
 {{best_split}}

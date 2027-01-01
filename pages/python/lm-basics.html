@@ -1,0 +1,94 @@
+<header class="ph"><div class="eb">Transformers and LLMs · Basics</div><h1>The parts of a language model</h1><p class="lead">A transformer is a short program. Learn its six parts and their shapes, and you can write each of them in an interview.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A group sits around a table and continues a story, one word at a time. Before the next word, everybody looks back at what was said (attention), then thinks alone for a moment (the small network). This happens in several rounds. At the end, they vote for the next word.</p>
+<figure class="ix flow"><div class="fs"><svg viewBox="0 0 547 55" style="width:547px" role="img" aria-label="The way of a text through the model"><defs><marker id="mklmbasics1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" class="ah"/></marker></defs><path class="ed" d="M70.0 27.5H99.0" marker-end="url(#mklmbasics1)"/><path class="ed" d="M177.0 27.5H206.0" marker-end="url(#mklmbasics1)"/><path class="ed" d="M298.0 27.5H327.0" marker-end="url(#mklmbasics1)"/><path class="ed" d="M447.0 27.5H476.0" marker-end="url(#mklmbasics1)"/><g class="nd n-b" data-t="Tokens" data-d="The text as a list of numbers."><rect x="2.0" y="2.0" width="66.0" height="51" rx="9"/><text class="nt" x="35.0" y="24.0" text-anchor="middle">Tokens</text><text class="ns" x="35.0" y="39.0" text-anchor="middle">(T,)</text></g><g class="nd n-b" data-t="Vectors" data-d="Each token becomes a vector from a table. Its position is added here or inside the attention."><rect x="102.0" y="2.0" width="73.0" height="51" rx="9"/><text class="nt" x="138.5" y="24.0" text-anchor="middle">Vectors</text><text class="ns" x="138.5" y="39.0" text-anchor="middle">(T, D)</text></g><g class="nd n-a" data-t="Attention" data-d="Each token collects information from the tokens before it."><rect x="209.0" y="2.0" width="87.0" height="51" rx="9"/><text class="nt" x="252.5" y="24.0" text-anchor="middle">Attention</text><text class="ns" x="252.5" y="39.0" text-anchor="middle">(T, D)</text></g><g class="nd n-a" data-t="Small network" data-d="Each token is processed alone: wider, a bend, and back to D."><rect x="330.0" y="2.0" width="115.0" height="51" rx="9"/><text class="nt" x="387.5" y="24.0" text-anchor="middle">Small network</text><text class="ns" x="387.5" y="39.0" text-anchor="middle">(T, D)</text></g><g class="nd n-g" data-t="Scores" data-d="Each vector is compared with the vector of every token in the vocabulary."><rect x="479.0" y="2.0" width="66.0" height="51" rx="9"/><text class="nt" x="512.0" y="24.0" text-anchor="middle">Scores</text><text class="ns" x="512.0" y="39.0" text-anchor="middle">(T, V)</text></g></svg></div><figcaption>The way of a text through the model</figcaption></figure>
+<p>Read the picture from left to right. The text becomes token numbers, and each number becomes a vector with D values. Attention mixes information between the tokens. The small network then works on each token alone. Attention and network together are one <strong>block</strong>, and a model repeats it many times. At the end, each vector is turned into one score for every token of the vocabulary.</p>
+<h2>The six parts</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Part</th>
+<th>You write</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Attention with a mask</td>
+<td><code>softmax(q @ k.T / sqrt(d)) @ v</code></td>
+<td><a href="#lm-attention">Attention</a></td>
+</tr>
+<tr>
+<td>Several heads</td>
+<td>Split, attend, join</td>
+<td><a href="#lm-heads">Heads</a></td>
+</tr>
+<tr>
+<td>Positions</td>
+<td>Turn <code>q</code> and <code>k</code></td>
+<td><a href="#lm-position">Positions</a></td>
+</tr>
+<tr>
+<td>Normalization and way around</td>
+<td><code>x + f(norm(x))</code></td>
+<td><a href="#nn-layers">Layers</a></td>
+</tr>
+<tr>
+<td>Loss</td>
+<td>Predict the <strong>next</strong> token</td>
+<td><a href="#lm-train">Training</a></td>
+</tr>
+<tr>
+<td>Generation</td>
+<td>Cache, temperature, top-p</td>
+<td><a href="#lm-cache">Cache</a>, <a href="#lm-generate">generation</a></td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: Four letters for every shape</h4><p>B is the batch, T the number of tokens, D the size of a vector, V the vocabulary. Write them next to each line. Interviewers use the same letters.</p></div>
+<h2>How many weights does it have?</h2>
+<p>This is a common quick question. Count the matrices.</p>
+<div class="io"><pre data-lang="python" data-file="Count the weights of a GPT-2 style model"><code>def count(vocab, length, d, layers):
+    embed = vocab * d + length * d
+    attention = 4 * (d * d + d)              # q, k, v, out, each with a bias
+    network = (d * 4 * d + 4 * d) + (4 * d * d + d)
+    norms = 2 * 2 * d
+    return embed + layers * (attention + network + norms) + 2 * d
+
+n = count(vocab=50257, length=1024, d=768, layers=12)
+print(f"{n:,}")                              # GPT-2 small has 124 million</code></pre><pre data-lang="out" data-file="Output"><code>124,439,808</code></pre></div>
+<p><strong>Short form:</strong> about <code>12 · D²</code> for each layer, plus <code>V · D</code>. For D = 768 and 12 layers: 12 · 12 · 590,000 = 85 million, plus 39 million for the vocabulary.</p>
+<h2>The smallest language model</h2>
+<p>Before transformers, there were counts: which letter follows which? This warm-up is asked too, because it has all parts of a language model: probabilities, sampling and a loss.</p>
+<div class="io"><pre data-lang="python" data-file="A model that only knows the last letter"><code>import numpy as np
+names = ["anna", "hannah", "nina", "ina", "dana", "diana", "hana"]
+chars = sorted(set("".join(names))) + ["."]                       # "." is start and end
+at = {c: i for i, c in enumerate(chars)}
+count = np.ones((len(chars), len(chars)))                         # + 1 for everything
+for n in names:
+    for a, b in zip("." + n, n + "."):
+        count[at[a], at[b]] += 1
+p = count / count.sum(axis=1, keepdims=True)                      # each row: what comes next?
+
+rng = np.random.default_rng(3)
+for _ in range(4):
+    out, c = "", "."
+    while len(out) &lt; 9:
+        c = chars[rng.choice(len(chars), p=p[at[c]])]
+        if c == ".":
+            break
+        out += c
+    print(out, end="  ")
+loss = np.mean([-np.log(p[at[a], at[b]]) for n in names for a, b in zip("." + n, n + ".")])
+print("\nloss", round(loss, 3), " knowing nothing:", round(np.log(len(chars)), 3))</code></pre><pre data-lang="out" data-file="Output"><code>ainhanahn  andhin  dinaa  dd  
+loss 1.224  knowing nothing: 1.792</code></pre></div>
+<p>A transformer does the same, but it looks at all letters before and not only at the last one.</p>
+<h2>How to prepare</h2>
+<ol class="walk">
+<li>Write <a href="#lm-attention">causal attention</a> until you can do it in ten minutes without help.</li>
+<li>Add <a href="#lm-heads">heads</a>, then a <a href="#lm-cache">cache</a>. Many rounds follow exactly this order.</li>
+<li>Do the <a href="#lm-debug">broken transformer</a> with a timer: 40 minutes.</li>
+<li>Write everything once in PyTorch. The names change, the shapes do not.</li>
+</ol>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="causal_attention">Causal Self-Attention</a> <a class="solve" href="#problems" data-lab="multi_head">Multi-Head Attention</a> <a class="solve" href="#problems" data-lab="kv_cache">Attention with a KV Cache</a> <a class="solve" href="#problems" data-lab="fix_transformer">Fix a Broken Transformer Block</a></p>

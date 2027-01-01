@@ -57,5 +57,8 @@ Top-k is O(V log k) with a heap. Top-p needs the order of all tokens, so it is O
 - **Comparing beams with different lengths** without a correction.
 - **Copying long token lists** in each step. Store the last token and a pointer to the beam before.
 
+## Where to go next
+The settings temperature, top-k and top-p as one function, and the whole generation loop: [Choose the next token](#lm-generate).
+
 ## Practise
 {{beam_search}} {{top_k_docs}}

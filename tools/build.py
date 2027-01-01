@@ -96,6 +96,8 @@ def topics():
                 line=lambda q:'\n'.join(src[q.lineno-1:q.body[0].lineno-1]).split('#')[0].rstrip() if q.body[0].lineno>q.lineno else src[q.lineno-1]
                 if isinstance(n,ast.FunctionDef) and re.search(r'\b'+n.name+r'\b',S['tests']):st.append(src[n.lineno-1].split('  #')[0].rstrip()+'\n    pass\n')
                 if isinstance(n,ast.ClassDef) and re.search(r'\b'+n.name+r'\b',S['tests']):st.append(src[n.lineno-1]+'\n'+'\n'.join(src[m.lineno-1].split('  #')[0].rstrip()+'\n        pass\n' for m in n.body if isinstance(m,ast.FunctionDef) and (m.name=='__init__' or not m.name.startswith('_'))))
+            if 'start' in S:st=[S['start']]                  # a debugging round starts with broken code
+            elif re.search(r'\bnp\.',S['tests']+sol) and not any('import numpy' in x for x in st):st.insert(0,'import numpy as np\n')
             assert st,i
             P+=f"#### {head}\n== task\n{first.strip()}\n== hints\n{S['hints'].strip()}\n== start\n"+'\n'.join(st)+f"== tests\n{S['tests'].strip()}\n== sol\n{sol}\n== why\n{S['why'].strip()}\n"
             A+=f'#### {i}\n'+''.join(f'ask: {l}\n' for l in S['ask'].strip().split('\n'))+ways
@@ -125,7 +127,7 @@ def bestruns():
         for r in d['runs']:assert r['steps'],(i,r['call'])
     miss=set(LABS)-set(RUNS);assert not miss,('no dry run',miss)
 def dorun(pid,head,body):
-    f,_,title=head.partition('|');conf,code=body.split('\n---\n',1);ptr={};win={};hide=set();tab=[];runs=[];only=None;show=[];cells=[];stack=None;heaps=[];nms=[];trie=None;G={}
+    f,_,title=head.partition('|');conf,code=body.split('\n---\n',1);ptr={};win={};hide=set();tab=[];runs=[];only=None;show=[];cells=[];stack=None;heaps=[];nms=[];trie=None;G={};tracer.SHAPES[0]=0
     for l in conf.strip().splitlines():
         k,_,v=l.partition(': ')
         if k.startswith('ptr '):ptr[k[4:]]=names(v)
@@ -136,6 +138,7 @@ def dorun(pid,head,body):
         elif k=='stack':stack=v
         elif k=='heap':heaps=[x.strip() for x in v.split(',')]
         elif k=='trie':trie=v
+        elif k=='shapes':tracer.SHAPES[0]=1
         elif k in('graph','edges','on','done','label','arrow','many'):G[k]=v.split(' || ')
         elif k=='names':nms=names(v)
         elif k=='cells':cells=[x.strip() for x in v.split(',')]
@@ -294,6 +297,7 @@ def drills():
                 except Exception as x:e=repr(x)
                 finally:signal.alarm(0)
                 assert e,('no bug',t)
+        if 'np.' in code+D.get('tests','')+D.get('answer',''):d['np']=1
         DRILLS.append(d)
 def ladder(i):
     L=LABS[i];d=dict(id=i,t=L['t'],app=L['app'],why=L['why'])

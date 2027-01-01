@@ -18,7 +18,7 @@ There are two kinds of coding round, and the same ideas appear in both.
 | Round | Example | Where to prepare |
 |---|---|---|
 | **Classic problem** | Find the subarrays that add up to k | The topics in the sidebar, from top to bottom. Each one has a page "Which pattern do I use?" |
-| **Practical or ML coding** | Rank documents by similarity with NumPy | [NumPy](#numpy), [practical coding](#practical) and [text code](#text-ai) |
+| **Practical or ML coding** | Write multi-head attention, or find the bugs in a training loop | The section **AI and ML coding** in the sidebar: [NumPy](#numpy), [classic ML](#ml-basics), [neural networks](#nn-basics), [transformers](#lm-basics), [AI tools](#practical) |
 
 Reported examples of the second kind include cosine similarity in NumPy at Amazon and "top k most similar documents" in an applied scientist interview (see the references). For the first kind, public lists of frequent questions keep naming the same problems: Two Sum, Subarray Sum Equals K, Product of Array Except Self, Maximum Subarray and Merge Intervals. All of them are here.
 
@@ -33,7 +33,7 @@ The third step matters most. Reading a solution feels like knowing it, but the i
 
 **A dry run** means that you play the computer: you follow the code with a small input and write down every variable after each step. The dry runs on this site come from the real code, recorded while it ran.
 
-## The plan: 16 weeks, 4 to 6 hours a week
+## The plan: 20 weeks, 4 to 6 hours a week
 Follow the sidebar from top to bottom. Each topic uses only what came before it. With more hours a day, you can do two weeks in one.
 
 | Week | Learn | Solve |
@@ -53,22 +53,30 @@ Follow the sidebar from top to bottom. Each topic uses only what came before it.
 | **13** | [Backtracking](#bt-basics) | Subsets, Permutations, Combination Sum, Generate Parentheses, Word Search |
 | **14** | [Dynamic programming](#dp-basics): one line, picking items | Climbing Stairs, House Robber, Word Break, Coin Change, Partition |
 | **15** | [Dynamic programming](#dp-grid): grids, two texts, sequences | Unique Paths, Minimum Path Sum, LCS, Edit Distance, LIS |
-| **16** | [Design](#de-basics), [NumPy](#numpy), [practical coding](#practical) | LRU Cache, Random Set, Rate Limiter, and the @@N ml@@ AI and ML problems |
+| **16** | [Design](#de-basics) | LRU Cache, Random Set, Rate Limiter |
+| **17** | [NumPy](#numpy), [classic ML](#ml-basics) | Top K Documents, Softmax, K-means, Logistic Regression, AUC, PCA |
+| **18** | [Neural networks](#nn-basics), [PyTorch](#nn-torch) | Cross-Entropy, Backpropagation, Adam, Convolution, Fix a Training |
+| **19** | [Transformers and LLMs](#lm-basics) | Attention, Multi-Head, KV Cache, Sampling, Fix a Transformer |
+| **20** | [AI tools](#practical), [mock interview](#mock) | Chunks, BM25, Retry, Agent Loop, Tool Calls, Cohen's Kappa |
+
+@note Is your interview for an LLM or ML role?
+Do weeks 17 to 20 earlier, for example after week 9, and come back to the other topics later. They need almost nothing from trees, graphs or dynamic programming.
+@end
 
 ### Only four weeks left?
 Do only the "Must do" problems, and skip the parts called "Go deeper". Take the topics in this order of value for AI and ML roles:
 
 1. Hash map, two pointers, sliding window, and [NumPy](#numpy).
-2. Strings, binary search, stacks.
-3. Trees, heaps, graphs.
-4. Dynamic programming (the first two lessons), LRU Cache, and the ML pages.
+2. The twelve tasks under ["Do these first"](#ml-basics) of the AI and ML section. They cover most reported ML coding rounds.
+3. Strings, binary search, stacks.
+4. Trees, heaps, graphs.
+5. Dynamic programming (the first two lessons), LRU Cache, and [AI tools](#practical).
 
 ### Pages for AI and ML roles
-Each topic has one page with code that AI teams ask for:
+The section **AI and ML coding** holds five topics with @@N ml@@ problems from the whole site. Before that, most classic topics also have one page with code that AI teams ask for:
 
 | Page | You write |
 |---|---|
-| [NumPy](#numpy), [practical coding](#practical) | Cosine search, softmax, chunks, metrics |
 | [Text code](#text-ai) | BPE, WordPiece, stop words in a stream |
 | [Close a cut-off JSON](#st-match) | A repair for streamed model answers |
 | [Decision tree](#tr-ai) | Gini, the best split, a small tree |

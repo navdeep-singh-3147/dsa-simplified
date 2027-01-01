@@ -1,0 +1,110 @@
+<header class="ph"><div class="eb">Transformers and LLMs · Revise</div><h1>All transformer tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Code in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Part</th>
+<th>The core line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#lm-attention">Attention</a></td>
+<td><code>softmax(q @ k.T / sqrt(d)) @ v</code></td>
+</tr>
+<tr>
+<td><a href="#lm-attention">Causal mask</a></td>
+<td><code>s = where(triu(ones, 1), -inf, s)</code></td>
+</tr>
+<tr>
+<td><a href="#lm-heads">Split into heads</a></td>
+<td><code>reshape(B, T, H, n).transpose(0, 2, 1, 3)</code></td>
+</tr>
+<tr>
+<td><a href="#lm-heads">Join the heads</a></td>
+<td><code>transpose(0, 2, 1, 3).reshape(B, T, D) @ wo</code></td>
+</tr>
+<tr>
+<td><a href="#lm-position">RoPE</a></td>
+<td>Turn pairs of <code>q</code> and <code>k</code> by position × speed</td>
+</tr>
+<tr>
+<td><a href="#lm-cache">KV cache</a></td>
+<td>Append <code>k</code> and <code>v</code>, scores for one row, no mask</td>
+</tr>
+<tr>
+<td><a href="#lm-generate">Top-p</a></td>
+<td>Keep a token if the sum before it is below p</td>
+</tr>
+<tr>
+<td><a href="#lm-train">Loss</a></td>
+<td><code>cross_entropy(scores[:-1], tokens[1:])</code></td>
+</tr>
+<tr>
+<td><a href="#lm-train">LoRA</a></td>
+<td><code>x @ W + scale * (x @ A) @ B</code>, B starts at 0</td>
+</tr>
+<tr>
+<td><a href="#lm-train">DPO</a></td>
+<td><code>logaddexp(0, -beta * (gain_good - gain_bad))</code></td>
+</tr>
+<tr>
+<td><a href="#lm-cache">8 bits</a></td>
+<td><code>round(w / scale)</code>, <code>scale = max(abs(row)) / 127</code></td>
+</tr>
+<tr>
+<td><a href="#lm-debug">Block</a></td>
+<td><code>x = x + attention(norm(x))</code>, <code>x = x + network(norm(x))</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>The parts of a language model</h3>
+<ul>
+<li><strong>Four letters for every shape.</strong> B is the batch, T the number of tokens, D the size of a vector, V the vocabulary. Write them next to each line. Interviewers use the same letters. <a href="#lm-basics">Open</a></li>
+</ul>
+<h3>Attention</h3>
+<ul>
+<li><strong>Minus infinity before the softmax.</strong> <code>exp(-inf)</code> is exactly 0, and the rest still adds up to 1. This one trick works for every kind of mask: the future, padding, or tokens that are not allowed. <a href="#lm-attention">Open</a></li>
+<li><strong>Test the mask by changing the future.</strong> Change the last token and compute again. All earlier rows must stay <strong>exactly</strong> the same. This test takes two lines and finds every mask bug. <a href="#lm-attention">Open</a></li>
+</ul>
+<h3>Several heads</h3>
+<ul>
+<li><strong>Split with reshape, move with transpose.</strong> Two steps, always in this order. And on the way back: transpose first, then reshape. If you can say this, you avoid the most frequent bug of the whole topic. <a href="#lm-heads">Open</a></li>
+<li><strong>The test with one head.</strong> With <code>heads=1</code> and identity matrices, the result must be the same as your simple attention. So write the simple function first. Then it is your test for the difficult one. <a href="#lm-heads">Open</a></li>
+<li><strong>Only three lines change.</strong> Smaller <code>wk</code> and <code>wv</code>, a reshape with <code>groups</code>, and one <code>np.repeat</code>. If you say this before you type, the interviewer sees that you understand it. <a href="#lm-heads">Open</a></li>
+</ul>
+<h3>Positions and RoPE</h3>
+<ul>
+<li><strong>Two quick tests.</strong> Position 0 must not change anything. And the length of each vector must stay the same, because turning does not stretch. Both tests are one line each. <a href="#lm-position">Open</a></li>
+<li><strong>With a cache, the position goes on.</strong> The new token is at position <code>len(cache)</code>, not at 0. That is why <code>rope</code> has the argument <code>start</code>. This is the first question after you add a KV cache. <a href="#lm-position">Open</a></li>
+</ul>
+<h3>Choose the next token</h3>
+<ul>
+<li><strong>Remove by minus infinity, and only one softmax at the end.</strong> Every rule (top-k, top-p, forbidden words, <a href="#ti-ai">allowed tokens</a>) sets scores to minus infinity. So you can combine them in any number, and the probabilities always add up to 1. <a href="#lm-generate">Open</a></li>
+<li><strong>The sum before the token decides.</strong> Top-p keeps a token if the sum <strong>before</strong> it is below p. Then the token that crosses the limit is kept, and there is always at least one. <a href="#lm-generate">Open</a></li>
+<li><strong>Negative scores need the opposite operation.</strong> Dividing −1 by 1.3 gives −0.77, which is <strong>more</strong> likely. So multiply negative scores. Interviewers look for this line. <a href="#lm-generate">Open</a></li>
+</ul>
+<h3>KV cache and smaller weights</h3>
+<ul>
+<li><strong>The best test: both ways must agree.</strong> Run the full attention over the whole text, and the cached one token by token. The results must be equal. Say this first, then write the cache. <a href="#lm-cache">Open</a></li>
+<li><strong>Reserve the full length.</strong> <code>np.concatenate</code> in every step copies the whole cache. Create the array with the maximum length once, and only write into it. <a href="#lm-cache">Open</a></li>
+<li><strong>One scale for each row.</strong> A single large value would make the steps for all other numbers large. With one scale per row, it only hurts its own row. <a href="#lm-cache">Open</a></li>
+</ul>
+<h3>Train and fine-tune</h3>
+<ul>
+<li><strong>Two slices do the shift.</strong> <code>scores[:-1]</code> and <code>tokens[1:]</code>. Say aloud: "The row at place t predicts the token at t + 1." Then check the first loss: a new model must be near <code>log(V)</code>. <a href="#lm-train">Open</a></li>
+<li><strong>One of the two starts at 0.</strong> With B = 0, the model is unchanged at the start. If <strong>both</strong> were 0, no gradient could flow, and nothing would ever be learned. Good interviewers ask this. <a href="#lm-train">Open</a></li>
+<li><strong>logaddexp(0, -z) is the safe −log(sigmoid(z)).</strong> It appears in logistic regression, in reward models and in DPO. Writing <code>np.log(1 / (1 + np.exp(-z)))</code> breaks for large numbers. <a href="#lm-train">Open</a></li>
+</ul>
+<h3>Debug a transformer</h3>
+<ul>
+<li><strong>The future test first.</strong> It costs two lines and finds most mistakes at once. If you write only one test in the interview, write this one. <a href="#lm-debug">Open</a></li>
+</ul>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Change the last token: do earlier results stay the same?</li>
+<li>Does each row of the weights add up to 1?</li>
+<li>Does <code>heads=1</code> give the simple attention?</li>
+<li>Is the first loss about log(V)?</li>
+</ol>

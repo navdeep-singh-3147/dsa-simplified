@@ -1,0 +1,100 @@
+<header class="ph"><div class="eb">AI tools · Patterns</div><h1>Reliable calls</h1><p class="lead">A model API is slow, sometimes down, and limits how often you may call it. Retry, time limits, and many calls at the same time.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You call a busy restaurant. If nobody answers, you do not press "redial" a hundred times. You wait one minute, then two, then four. And if they say "this number does not exist", you do not call again at all.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>What goes wrong</th>
+<th>Repeat?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Too many requests (429)</td>
+<td>Yes, after the time that the server tells you</td>
+</tr>
+<tr>
+<td>Timeout, server error (500, 503)</td>
+<td>Yes, with waiting</td>
+</tr>
+<tr>
+<td>Wrong key (401), wrong input (400)</td>
+<td><strong>No.</strong> It will fail again</td>
+</tr>
+<tr>
+<td>The answer is not valid JSON</td>
+<td>Yes, with the error message in the prompt</td>
+</tr>
+</tbody>
+</table>
+<h2>Worked example</h2>
+<div class="lad" data-id="retry"><script type="application/json">{"id": "retry", "t": "Retry with Backoff", "app": [{"n": "First version: recursion", "t": "O(tries) calls", "s": "O(tries)", "i": "<p>If the call fails, wait and call yourself with one try less and the double time.<\/p>", "c": "Late = TimeoutError\n\ndef play(script, **kw):\n    script, waits = iter(script), []\n    def f():\n        item = next(script)\n        if isinstance(item, type):\n            raise item()\n        return item\n    try:\n        return retry(f, sleep=waits.append, **kw), waits\n    except (TimeoutError, ValueError) as e:\n        return type(e).__name__, waits\n\ndef retry(f, tries, sleep, base=1, cap=60):\n    try:\n        return f()\n    except TimeoutError:\n        if tries == 1:\n            raise\n    sleep(min(base, cap))\n    return retry(f, tries - 1, sleep, base * 2, cap)\n", "k": ["At most <code>tries<\/code> calls of f.", "Space: one level of the call stack for each try."], "q": "Nice and short. Can you write it as a loop? It is easier to extend with logging or a time limit."}, {"n": "Best: a loop", "t": "O(tries) calls", "s": "O(1)", "i": "<p>Try number 0, 1, 2, ... The waiting time follows from the number.<\/p>", "c": "Late = TimeoutError\n\ndef play(script, **kw):\n    script, waits = iter(script), []\n    def f():\n        item = next(script)\n        if isinstance(item, type):\n            raise item()\n        return item\n    try:\n        return retry(f, sleep=waits.append, **kw), waits\n    except (TimeoutError, ValueError) as e:\n        return type(e).__name__, waits\n\ndef retry(f, tries, sleep, base=1, cap=60):\n    for i in range(tries):\n        try:\n            return f()\n        except TimeoutError:\n            if i == tries - 1:\n                raise\n            wait = min(cap, base * 2 ** i)\n            sleep(wait)\n", "k": ["At most <code>tries<\/code> calls of f.", "Space: none."], "q": ""}], "why": "<p>Three details separate a good answer from an average one: only errors that can go away are repeated (too many requests, timeouts, 5xx, never a wrong key), no wait after the last try, and a <strong>random part<\/strong> in the waiting time. Without it, a thousand clients that failed together also come back together. Passing <code>sleep<\/code> as an argument makes the function testable in milliseconds.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Retry with Backoff<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Retry with Backoff","file":"retry.py","code":"Late = TimeoutError\n\ndef play(script, **kw):\n    script, waits = iter(script), []\n    def f():\n        item = next(script)\n        if isinstance(item, type):\n            raise item()\n        return item\n    try:\n        return retry(f, sleep=waits.append, **kw), waits\n    except (TimeoutError, ValueError) as e:\n        return type(e).__name__, waits\n\ndef retry(f, tries, sleep, base=1, cap=60):\n    for i in range(tries):\n        try:\n            return f()\n        except TimeoutError:\n            if i == tries - 1:\n                raise\n            wait = min(cap, base * 2 ** i)\n            sleep(wait)","runs":[{"steps":[{"l":18,"n":"Call number 1.","v":[["i",{"x":"0"}]]},{"l":20,"n":"It failed with a timeout. There are tries left.","v":[["i",{"x":"0"}]]},{"l":22,"n":"The next waiting time is 1.","v":[["i",{"x":"0"}],["wait",{"x":"1"}]]},{"l":18,"n":"Call number 2.","v":[["i",{"x":"1"}],["wait",{"x":"1"}]]},{"l":20,"n":"It failed with a timeout. There are tries left.","v":[["i",{"x":"1"}],["wait",{"x":"1"}]]},{"l":22,"n":"The next waiting time is 2.","v":[["i",{"x":"1"}],["wait",{"x":"2"}]]},{"l":18,"n":"Call number 3.","v":[["i",{"x":"2"}],["wait",{"x":"2"}]]}],"res":"('ok', [1, 2])","tab":null,"call":"play([Late, Late, \"ok\"], tries=4)","label":"The third call works"},{"steps":[{"l":18,"n":"Call number 1.","v":[["i",{"x":"0"}]]},{"l":20,"n":"It failed with a timeout. There are tries left.","v":[["i",{"x":"0"}]]},{"l":22,"n":"The next waiting time is 1.","v":[["i",{"x":"0"}],["wait",{"x":"1"}]]},{"l":18,"n":"Call number 2.","v":[["i",{"x":"1"}],["wait",{"x":"1"}]]},{"l":20,"n":"It failed with a timeout. There are tries left.","v":[["i",{"x":"1"}],["wait",{"x":"1"}]]},{"l":22,"n":"The next waiting time is 2.","v":[["i",{"x":"1"}],["wait",{"x":"2"}]]},{"l":18,"n":"Call number 3.","v":[["i",{"x":"2"}],["wait",{"x":"2"}]]},{"l":20,"n":"That was the last try. Raise the error.","v":[["i",{"x":"2"}],["wait",{"x":"2"}]]}],"res":"('TimeoutError', [1, 2])","tab":null,"call":"play([Late] * 9, tries=3)","label":"It never works"}]}</script></div>
+<div class="trick" ><h4>Trick: Pass sleep and clock as arguments</h4><p><code>retry(f, sleep=time.sleep)</code>. In a test you give it a list that only records the numbers. Your test then runs in a millisecond, and interviewers love it.</p></div>
+<div class="trick" ><h4>Trick: Add a random part</h4><p><code>wait * random.uniform(0.5, 1.5)</code>. This is called jitter. Without it, all clients that failed together come back at the same second, and the server falls over again.</p></div>
+<h2>Many calls at the same time</h2>
+<p>1,000 prompts, each takes one second. One after the other, that is 17 minutes. Most of the time you only wait, so send many at once. But not 1,000: the server allows only some.</p>
+<div class="io"><pre data-lang="python" data-file="At most three at the same time"><code>import asyncio, time
+
+active = peak = 0
+
+async def model(prompt):                             # a stand-in for the real call
+    global active, peak
+    active += 1
+    peak = max(peak, active)
+    await asyncio.sleep(0.05)
+    active -= 1
+    return prompt.upper()
+
+async def run_all(prompts, limit):
+    gate = asyncio.Semaphore(limit)                  # a room with `limit` chairs
+    async def one(p):
+        async with gate:                             # wait for a free chair
+            try:
+                return await asyncio.wait_for(model(p), timeout=1)
+            except asyncio.TimeoutError:
+                return None                          # one failure must not stop the others
+    return await asyncio.gather(*(one(p) for p in prompts))      # results in the order of the prompts
+
+start = time.perf_counter()
+print(asyncio.run(run_all(list("abcdefghi"), 3)))
+print("at the same time:", peak, "  about", round(time.perf_counter() - start, 1), "seconds in place of 0.45")</code></pre><pre data-lang="out" data-file="Output"><code>['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']
+at the same time: 3   about 0.2 seconds in place of 0.45</code></pre></div>
+<div class="trick" ><h4>Trick: Semaphore and gather</h4><p>The semaphore limits how many run. <code>gather</code> returns the results in the order of the input, no matter which one is ready first. These two lines answer most questions on this topic.</p></div>
+<p>With threads, the same looks like this. It is fine when your client library has no <code>async</code> version.</p>
+<div class="io"><pre data-lang="python" data-file="The same with threads"><code>from concurrent.futures import ThreadPoolExecutor
+import time
+
+def model(prompt):
+    time.sleep(0.02)
+    return prompt.upper()
+
+with ThreadPoolExecutor(max_workers=3) as pool:
+    print(list(pool.map(model, "abcdef")))           # also in the order of the input</code></pre><pre data-lang="out" data-file="Output"><code>['A', 'B', 'C', 'D', 'E', 'F']</code></pre></div>
+<div class="say"><h4>"Threads, async or processes?"</h4><p>"Waiting for a network: async or threads. Python runs only one thread at a time, but while it waits, others can work. Heavy computing in Python: processes. NumPy and PyTorch release the lock in their inner loops, so threads can help there."</p></div>
+<h2>Streaming</h2>
+<p>Users want to see the first words at once. A generator passes on each piece when it arrives.</p>
+<div class="io"><pre data-lang="python" data-file="Pass on complete sentences only"><code>def sentences(pieces):
+    """Join small pieces into sentences, for example for text to speech."""
+    buffer = ""
+    for p in pieces:
+        buffer += p
+        while (i := buffer.find(". ")) &gt;= 0:
+            yield buffer[:i + 1]
+            buffer = buffer[i + 2:]
+    if buffer:
+        yield buffer                                 # do not forget the rest
+
+print(list(sentences(["Hel", "lo. How", " are you? I am f", "ine. By", "e"])))</code></pre><pre data-lang="out" data-file="Output"><code>['Hello.', 'How are you? I am fine.', 'Bye']</code></pre></div>
+<p>A harder version is <a href="#text-ai">stop words in a stream</a>, where the stop word can be cut into two pieces.</p>
+<h2>Limits and caches</h2>
+<p>Two tools that belong here are built on other pages: a <a href="#de-time">rate limiter</a> for "at most n calls per minute", and an <a href="#de-cache">LRU cache</a> for "the same question again".</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>except Exception: pass</code>.</strong> Errors disappear.</li>
+<li><strong>No time limit.</strong> One call that hangs blocks everything.</li>
+<li><strong>Repeating an action that is not safe to repeat.</strong> Sending an email twice is bad. Give each action an id, and let the server ignore the second one.</li>
+<li><strong><code>gather</code> without a limit.</strong> A thousand calls at once give a thousand 429 errors.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="retry">Retry with Backoff</a> <a class="solve" href="#problems" data-lab="rate_limiter">API Rate Limiter</a> <a class="solve" href="#problems" data-lab="stop_stream">Stop Text in a Stream</a> <a class="solve" href="#problems" data-lab="lru_cache">LRU Cache</a></p>
