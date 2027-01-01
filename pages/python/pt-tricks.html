@@ -59,7 +59,7 @@
 </ul>
 <h3>Build a small search</h3>
 <ul>
-<li><strong>Turn the table around.</strong> <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">In place</button> of "document → words", store "word → documents". This is the <strong>inverted index</strong>. A query then touches only documents that can have a score. The same turn helps for tags, for shared products and for spam words. <a href="#pt-search">Open</a></li>
+<li><strong>Turn the table around.</strong> In place of "document → words", store "word → documents". This is the <strong>inverted index</strong>. A query then touches only documents that can have a score. The same turn helps for tags, for shared products and for spam words. <a href="#pt-search">Open</a></li>
 <li><strong>Update with the newest, not with all.</strong> Keep the largest similarity for each document, and compare only with the last choice. The same trick makes k-means++ and Prim's tree fast. <a href="#pt-search">Open</a></li>
 </ul>
 <h3>Reliable calls</h3>

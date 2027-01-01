@@ -1,7 +1,7 @@
 <header class="ph"><div class="eb">Graphs · Patterns</div><h1>Graphs in machine learning</h1><p class="lead">A neural network is a graph of small calculations, and training walks over it backwards. Being able to write this in 40 lines is a strong signal in an ML interview.</p><div class="meta"><span>Code in Python</span></div></header>
 <h2>The idea</h2>
 <p><code>y = a * b + b</code> is a graph: <code>a</code> and <code>b</code> go into a multiplication, and its result and <code>b</code> go into an addition.</p>
-<p>To learn, you ask for each input: if I change it a little, how much does <code>y</code> change? That number is the <strong>gradient</strong>. You find it with one walk backwards, from <code>y</code> to the inputs.</p>
+<p>To learn, you ask for each input: if I change it a little, how much does <code>y</code> change? That number is the <strong><button type="button" class="tm" data-n="Gradient" data-x="For each weight: how much the loss grows if this weight grows a little. Training moves each weight the other way.">gradient</button></strong>. You find it with one walk backwards, from <code>y</code> to the inputs.</p>
 <pre data-lang="text" data-file="The two rules you need"><code>n = a + b      a gets grad(n) * 1       b gets grad(n) * 1
 n = a * b      a gets grad(n) * b       b gets grad(n) * a
 A node that is used twice adds up both parts.</code></pre>

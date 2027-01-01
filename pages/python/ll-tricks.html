@@ -49,7 +49,7 @@
 <h3>Reverse a list</h3>
 <ul>
 <li><strong>All in one line.</strong> <code>cur.next, prev, cur = prev, cur, cur.next</code> does the same. Python reads the whole right side first, so nothing is lost. The order on the left matters: <code>cur.next</code> must be changed before <code>cur</code> moves. <a href="#ll-reverse">Open</a></li>
-<li><strong>Start with the rest <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of None.</strong> To turn only a part, begin with <code>prev = rest</code>, the node after the part. Then the last arrow of the part is correct without an extra step. <a href="#ll-reverse">Open</a></li>
+<li><strong>Start with the rest in place of None.</strong> To turn only a part, begin with <code>prev = rest</code>, the node after the part. Then the last arrow of the part is correct without an extra step. <a href="#ll-reverse">Open</a></li>
 </ul>
 <h3>Slow and fast pointers</h3>
 <ul>

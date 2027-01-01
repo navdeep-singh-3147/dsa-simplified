@@ -11,7 +11,7 @@
 <ol class="walk">
 <li><strong>Scores:</strong> <code>q @ k.T</code>. How well does each question fit each badge?</li>
 <li><strong>Scale:</strong> divide by <code>sqrt(D)</code>.</li>
-<li><strong>Mask, then softmax:</strong> hide the future, and turn each row into weights that add up to 1.</li>
+<li><strong>Mask, then <button type="button" class="tm" data-n="Softmax" data-x="Turns any list of scores into probabilities that add up to 1. The largest score gets the largest share.">softmax</button>:</strong> hide the future, and turn each row into weights that add up to 1.</li>
 <li><strong>Average:</strong> <code>weights @ v</code>.</li>
 </ol>
 <pre data-lang="text" data-file="The score table for &quot;the cat sat&quot;, after the mask"><code>          the   cat   sat
@@ -37,7 +37,7 @@ y = x.copy()
 y[-1] += 10                                                  # a different last token
 print(np.allclose(attention(x, x, x)[:-1], attention(y, y, y)[:-1]))</code></pre><pre data-lang="out" data-file="Output"><code>True</code></pre></div>
 <h2>Why divide by √D?</h2>
-<p>The dot product of two random vectors with D numbers has a spread of about √D. For D = 512, scores of ±20 are normal. Then the softmax gives almost 100 % to one token, and the gradient for all others is almost 0.</p>
+<p>The dot product of two random vectors with D numbers has a spread of about √D. For D = 512, scores of ±20 are normal. Then the softmax gives almost 100 % to one token, and the <button type="button" class="tm" data-n="Gradient" data-x="For each weight: how much the loss grows if this weight grows a little. Training moves each weight the other way.">gradient</button> for all others is almost 0.</p>
 <div class="io"><pre data-lang="python" data-file="With and without the scale"><code>import numpy as np
 rng = np.random.default_rng(0)
 q, k = rng.normal(size=(1, 512)), rng.normal(size=(8, 512))

@@ -4,9 +4,9 @@
 <h2>Six checks, in this order</h2>
 <ol class="walk">
 <li><strong>Look at the data.</strong> Print three rows with their labels. Do they belong together? This finds more bugs than anything else.</li>
-<li><strong>Look at the first loss.</strong> For C classes it should be near log(C). If it is 5 <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of 0.69, the start or the loss is wrong.</li>
+<li><strong>Look at the first loss.</strong> For C classes it should be near log(C). If it is 5 in place of 0.69, the start or the loss is wrong.</li>
 <li><strong>Learn a tiny batch by heart.</strong> Take 5 to 10 rows and train only on them. The loss must go to almost 0. If not, there is a bug in the model or in the loop.</li>
-<li><strong>Look at the gradients.</strong> All 0? <code>nan</code>? Very large?</li>
+<li><strong>Look at the <button type="button" class="tm" data-n="Gradient" data-x="For each weight: how much the loss grows if this weight grows a little. Training moves each weight the other way.">gradients</button>.</strong> All 0? <code>nan</code>? Very large?</li>
 <li><strong>Look at the weights.</strong> Do they change after one step? In which direction does the loss go?</li>
 <li><strong>Only now</strong> change the learning rate and the model.</li>
 </ol>
@@ -46,7 +46,7 @@
 </tr>
 <tr>
 <td>Good in training, bad in testing</td>
-<td>Overfitting, <code>eval()</code> is missing, or the data is prepared differently</td>
+<td><button type="button" class="tm" data-n="Overfitting" data-x="The model learned the training rows by heart. It is good on them and bad on new ones.">Overfitting</button>, <code>eval()</code> is missing, or the data is prepared differently</td>
 </tr>
 </tbody>
 </table>

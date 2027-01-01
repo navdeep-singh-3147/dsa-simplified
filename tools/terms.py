@@ -5,7 +5,7 @@ T=[
 (r'substrings?','Substring','A piece of a text with no gaps, such as "bcd" in "abcde". It is the same as a subarray, but for text.'),
 (r'immutable','Immutable','It cannot be changed after it was made. Every change builds a new one.'),
 (r'prefix(?:es)?(?! sum)','Prefix','The beginning of a text or list, such as "to" in "token".'),
-(r'in[- ]place','In place','Change the given array itself, and do not build a second array.'),
+(r'in[- ]place(?! of)','In place','Change the given array itself, and do not build a second array.'),
 (r'hash maps?','Hash map','A dict in Python. It finds a key in about the same short time, however many keys it holds.'),
 (r'amorti[sz]ed','Amortised','The average cost per operation over many operations. One may be slow, but it is rare enough that the average stays small.'),
 (r'brute[- ]force','Brute force','The simplest solution that tries everything. It is correct but usually slow.'),
@@ -16,4 +16,9 @@ T=[
 (r'embeddings?','Embedding','A list of numbers that stands for the meaning of a text or an image. Similar meanings get similar numbers.'),
 (r'cosine similarity','Cosine similarity','How closely two vectors point in the same direction. 1 is the same direction, 0 is unrelated.'),
 (r'stable','Stable sort','Items that compare as equal keep their original order.'),
+(r'gradients?','Gradient','For each weight: how much the loss grows if this weight grows a little. Training moves each weight the other way.'),
+(r'softmax','Softmax','Turns any list of scores into probabilities that add up to 1. The largest score gets the largest share.'),
+(r'logits','Logits','Raw scores of a model, before softmax. They can be negative and do not add up to 1.'),
+(r'one-hot','One-hot','A list of zeros with a single 1 at the place of the right class, such as [0, 0, 1, 0].'),
+(r'overfitting','Overfitting','The model learned the training rows by heart. It is good on them and bad on new ones.'),
 ]

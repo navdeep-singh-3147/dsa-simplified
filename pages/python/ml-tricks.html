@@ -57,7 +57,7 @@
 </ul>
 <h3>Linear and logistic regression</h3>
 <ul>
-<li><strong>The gradient has the shape of the weights.</strong> <code>w</code> is (D,), so its gradient must be (D,). From <code>x</code> (N, D) and <code>error</code> (N,) there is only one way: <code>x.T @ error</code>. Shapes give you the formula back when you have forgotten it. <a href="#ml-regress">Open</a></li>
+<li><strong>The <button type="button" class="tm" data-n="Gradient" data-x="For each weight: how much the loss grows if this weight grows a little. Training moves each weight the other way.">gradient</button> has the shape of the weights.</strong> <code>w</code> is (D,), so its gradient must be (D,). From <code>x</code> (N, D) and <code>error</code> (N,) there is only one way: <code>x.T @ error</code>. Shapes give you the formula back when you have forgotten it. <a href="#ml-regress">Open</a></li>
 <li><strong>Limit z before exp.</strong> <code>exp(-z)</code> overflows if z is below about −700. <code>np.clip(z, -500, 500)</code> prevents the warning. In PyTorch, use <code>BCEWithLogitsLoss</code>, which takes the raw number z and does this inside. <a href="#ml-regress">Open</a></li>
 </ul>
 <h3>Neighbours and clusters</h3>

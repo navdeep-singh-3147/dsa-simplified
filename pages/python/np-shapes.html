@@ -109,7 +109,7 @@ print("6:", np.stack([b, b]).shape, np.concatenate([b, b]).shape)</code></pre><p
 </ol>
 <h2>Common mistakes</h2>
 <ul>
-<li><strong><code>reshape</code> <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of <code>transpose</code>.</strong> See above.</li>
+<li><strong><code>reshape</code> in place of <code>transpose</code>.</strong> See above.</li>
 <li><strong><code>reshape</code> after <code>transpose</code> in PyTorch:</strong> <code>view</code> fails, because the memory is not in order any more. Use <code>.reshape(...)</code> or <code>.contiguous().view(...)</code>.</li>
 <li><strong>(N,) in place of (N, 1).</strong> A flat array has no direction. <code>x.T</code> does nothing to it.</li>
 <li><strong><code>squeeze()</code> without an axis.</strong> With a batch of one, it also removes the batch.</li>

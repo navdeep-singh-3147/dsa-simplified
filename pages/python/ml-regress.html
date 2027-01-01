@@ -1,6 +1,6 @@
 <header class="ph"><div class="eb">Classic ML from scratch · Patterns</div><h1>Linear and logistic regression</h1><p class="lead">Predict, compare, move the weights. These three lines are the heart of almost every model, including the largest language models.</p><div class="meta"><span>Code in Python</span></div></header>
 <h2>The idea</h2>
-<p>You stand on a hill in thick fog and want to go down. You cannot see the valley, but you feel the slope under your feet. So you take a small step downhill, feel again, and repeat. This is <strong>gradient descent</strong>. The height is the error of your model, and the place where you stand is the weights.</p>
+<p>You stand on a hill in thick fog and want to go down. You cannot see the valley, but you feel the slope under your feet. So you take a small step downhill, feel again, and repeat. This is <strong><button type="button" class="tm" data-n="Gradient" data-x="For each weight: how much the loss grows if this weight grows a little. Training moves each weight the other way.">gradient</button> descent</strong>. The height is the error of your model, and the place where you stand is the weights.</p>
 <h2>The three lines</h2>
 <pre data-lang="python" data-file="The training loop of every model"><code>for step in range(steps):
     error = predict(x, w) - y            # 1. predict and compare

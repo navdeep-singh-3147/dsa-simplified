@@ -65,7 +65,7 @@
 </ul>
 <h3>Attention</h3>
 <ul>
-<li><strong>Minus infinity before the softmax.</strong> <code>exp(-inf)</code> is exactly 0, and the rest still adds up to 1. This one trick works for every kind of mask: the future, padding, or tokens that are not allowed. <a href="#lm-attention">Open</a></li>
+<li><strong>Minus infinity before the <button type="button" class="tm" data-n="Softmax" data-x="Turns any list of scores into probabilities that add up to 1. The largest score gets the largest share.">softmax</button>.</strong> <code>exp(-inf)</code> is exactly 0, and the rest still adds up to 1. This one trick works for every kind of mask: the future, padding, or tokens that are not allowed. <a href="#lm-attention">Open</a></li>
 <li><strong>Test the mask by changing the future.</strong> Change the last token and compute again. All earlier rows must stay <strong>exactly</strong> the same. This test takes two lines and finds every mask bug. <a href="#lm-attention">Open</a></li>
 </ul>
 <h3>Several heads</h3>
@@ -94,7 +94,7 @@
 <h3>Train and fine-tune</h3>
 <ul>
 <li><strong>Two slices do the shift.</strong> <code>scores[:-1]</code> and <code>tokens[1:]</code>. Say aloud: "The row at place t predicts the token at t + 1." Then check the first loss: a new model must be near <code>log(V)</code>. <a href="#lm-train">Open</a></li>
-<li><strong>One of the two starts at 0.</strong> With B = 0, the model is unchanged at the start. If <strong>both</strong> were 0, no gradient could flow, and nothing would ever be learned. Good interviewers ask this. <a href="#lm-train">Open</a></li>
+<li><strong>One of the two starts at 0.</strong> With B = 0, the model is unchanged at the start. If <strong>both</strong> were 0, no <button type="button" class="tm" data-n="Gradient" data-x="For each weight: how much the loss grows if this weight grows a little. Training moves each weight the other way.">gradient</button> could flow, and nothing would ever be learned. Good interviewers ask this. <a href="#lm-train">Open</a></li>
 <li><strong>logaddexp(0, -z) is the safe −log(sigmoid(z)).</strong> It appears in logistic regression, in reward models and in DPO. Writing <code>np.log(1 / (1 + np.exp(-z)))</code> breaks for large numbers. <a href="#lm-train">Open</a></li>
 </ul>
 <h3>Debug a transformer</h3>

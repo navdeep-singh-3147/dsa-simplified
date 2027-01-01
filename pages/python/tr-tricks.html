@@ -69,7 +69,7 @@
 <h3>Level by level</h3>
 <ul>
 <li><strong>The length marks the end of the level.</strong> At the start of a round, the queue holds exactly one level. So take <code>len(q)</code> nodes. You need no second queue and no marks. <a href="#tr-bfs">Open</a></li>
-<li><strong>Two lists <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of a queue.</strong> <code>level = [c for n in level for c in (n.left, n.right) if c]</code> does one round in one line. It is as fast as a queue and easy to read. <a href="#tr-bfs">Open</a></li>
+<li><strong>Two lists in place of a queue.</strong> <code>level = [c for n in level for c in (n.left, n.right) if c]</code> does one round in one line. It is as fast as a queue and easy to read. <a href="#tr-bfs">Open</a></li>
 </ul>
 <h3>Binary search trees</h3>
 <ul>

@@ -1,7 +1,7 @@
 <header class="ph"><div class="eb">Neural networks · Basics</div><h1>PyTorch in one page</h1><p class="lead">If the round is in PyTorch, you need about fifteen functions. Here they are, with the mistakes that interviewers hide.</p><div class="meta"><span>Code in Python</span></div></header>
 <div class="note"><h4>You cannot run PyTorch in this page</h4><p>The editor of this site runs NumPy, not PyTorch. The outputs here were produced with PyTorch when the page was built. To practise, use Google Colab.</p></div>
 <h2>Tensors: NumPy with two extras</h2>
-<p>A tensor is an array that can live on a GPU and that remembers how it was made, so that gradients can be computed.</p>
+<p>A tensor is an array that can live on a GPU and that remembers how it was made, so that <button type="button" class="tm" data-n="Gradient" data-x="For each weight: how much the loss grows if this weight grows a little. Training moves each weight the other way.">gradients</button> can be computed.</p>
 <table class="stack">
 <thead>
 <tr>
@@ -91,7 +91,7 @@ with torch.no_grad():                           # no gradients needed
 <td>Call it in every step</td>
 </tr>
 <tr>
-<td>Softmax before <code>cross_entropy</code></td>
+<td><button type="button" class="tm" data-n="Softmax" data-x="Turns any list of scores into probabilities that add up to 1. The largest score gets the largest share.">Softmax</button> before <code>cross_entropy</code></td>
 <td>It learns slowly</td>
 <td>Give the raw scores</td>
 </tr>

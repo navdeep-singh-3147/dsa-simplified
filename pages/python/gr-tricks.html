@@ -51,7 +51,7 @@
 </tr>
 <tr>
 <td><a href="#gr-ai">Backpropagation</a></td>
-<td>Values forwards, gradients backwards with <code>+=</code></td>
+<td>Values forwards, <button type="button" class="tm" data-n="Gradient" data-x="For each weight: how much the loss grows if this weight grows a little. Training moves each weight the other way.">gradients</button> backwards with <code>+=</code></td>
 <td>O(n)</td>
 </tr>
 </tbody>
@@ -85,7 +85,7 @@
 <h3>Ways with costs</h3>
 <ul>
 <li><strong>Final when it comes out, not when it goes in.</strong> A node can be in the heap several times with different costs. Only the first time that it comes <strong>out</strong> is final. So set <code>dist[x]</code> after the pop. <a href="#gr-weight">Open</a></li>
-<li><strong>Rounds <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of a heap.</strong> "At most k steps" asks for Bellman-Ford: round 1 allows one edge, round 2 two edges, and so on. Always read from a <strong>copy</strong> of the last round. <a href="#gr-weight">Open</a></li>
+<li><strong>Rounds in place of a heap.</strong> "At most k steps" asks for Bellman-Ford: round 1 allows one edge, round 2 two edges, and so on. Always read from a <strong>copy</strong> of the last round. <a href="#gr-weight">Open</a></li>
 </ul>
 <h3>Union-find</h3>
 <ul>

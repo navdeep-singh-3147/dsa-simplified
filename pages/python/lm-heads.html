@@ -1,6 +1,6 @@
 <header class="ph"><div class="eb">Transformers and LLMs · Patterns</div><h1>Several heads</h1><p class="lead">One head can look for one thing. With eight small ones, the model can look for eight things at the same cost.</p><div class="meta"><span>Code in Python</span></div></header>
 <h2>The idea</h2>
-<p><button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">In place</button> of one person who reads a report, you ask eight. One looks only at the numbers, one at the names, one at the dates. Each has less time, but together they see more. At the end, one editor joins their notes: that is the matrix <code>wo</code>.</p>
+<p>In place of one person who reads a report, you ask eight. One looks only at the numbers, one at the names, one at the dates. Each has less time, but together they see more. At the end, one editor joins their notes: that is the matrix <code>wo</code>.</p>
 <h2>The shapes are the whole task</h2>
 <pre data-lang="text" data-file="From one vector to heads and back"><code>x                     (B, T, D)
 q = x @ wq            (B, T, D)

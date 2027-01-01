@@ -49,7 +49,7 @@
 <h2>Every trick</h2>
 <h3>A network by hand</h3>
 <ul>
-<li><strong>The gradient has the shape of its weight.</strong> <code>w2</code> is (H, C). You have <code>h</code> (N, H) and <code>g</code> (N, C). Only <code>h.T @ g</code> gives (H, C). So you can build most formulas from the shapes. <a href="#nn-basics">Open</a></li>
+<li><strong>The <button type="button" class="tm" data-n="Gradient" data-x="For each weight: how much the loss grows if this weight grows a little. Training moves each weight the other way.">gradient</button> has the shape of its weight.</strong> <code>w2</code> is (H, C). You have <code>h</code> (N, H) and <code>g</code> (N, C). Only <code>h.T @ g</code> gives (H, C). So you can build most formulas from the shapes. <a href="#nn-basics">Open</a></li>
 </ul>
 <h3>PyTorch in one page</h3>
 <ul>
@@ -58,7 +58,7 @@
 </ul>
 <h3>Losses</h3>
 <ul>
-<li><strong>Join log and softmax.</strong> <code>log(softmax(x)) = x - max - log(sum(exp(x - max)))</code>. Never compute the softmax first and then take the logarithm. A probability of 0 would give infinity. In PyTorch, <code>cross_entropy</code> wants the <strong>raw scores</strong>. Giving it probabilities is a very common bug. <a href="#nn-loss">Open</a></li>
+<li><strong>Join log and <button type="button" class="tm" data-n="Softmax" data-x="Turns any list of scores into probabilities that add up to 1. The largest score gets the largest share.">softmax</button>.</strong> <code>log(softmax(x)) = x - max - log(sum(exp(x - max)))</code>. Never compute the softmax first and then take the logarithm. A probability of 0 would give infinity. In PyTorch, <code>cross_entropy</code> wants the <strong>raw scores</strong>. Giving it probabilities is a very common bug. <a href="#nn-loss">Open</a></li>
 <li><strong>The diagonal is the answer.</strong> In a batch of pairs, the right partner of row i is column i. So <code>targets = np.arange(N)</code>, and you can use your normal cross-entropy. <a href="#nn-loss">Open</a></li>
 </ul>
 <h3>Optimizers and learning rates</h3>

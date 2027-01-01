@@ -150,7 +150,7 @@ class MovingAverage:
 
 m = MovingAverage(3)
 print([round(m.add(x), 1) for x in [120, 80, 100, 400, 90]])</code></pre><pre data-lang="out" data-file="Output"><code>[120.0, 100.0, 100.0, 193.3, 196.7]</code></pre></div>
-<p>The list is not complete here, so you keep only the last <code>n</code> values. This is the <a href="#sliding-window">fixed window</a> again, with a deque <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of indexes.</p>
+<p>The list is not complete here, so you keep only the last <code>n</code> values. This is the <a href="#sliding-window">fixed window</a> again, with a deque in place of indexes.</p>
 <div class="say"><h4>A closing sentence that sounds like a colleague</h4><p>"It works for these cases. If this went live, I'd add a log line for sentences over the limit, and test it on real documents." Name one or two next steps, not ten.</p></div>
 <h2>Practise</h2>
 <p><a class="solve" href="#problems" data-lab="chunk_tokens">Split a document into overlapping chunks</a> <a class="solve" href="#problems" data-lab="pad_batch">Pad a batch and build the mask</a> <a class="solve" href="#problems" data-lab="recall_at_k">Precision and recall at k</a> <a class="solve" href="#problems" data-lab="fuse_results">Join keyword and vector results</a></p>
