@@ -1,0 +1,112 @@
+<header class="ph"><div class="eb">Graphs · Revise</div><h1>All graph tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Patterns in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Pattern</th>
+<th>One line</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#gr-grid">Flood fill</a></td>
+<td>New land: count it, then mark the whole island</td>
+<td>O(R · C)</td>
+</tr>
+<tr>
+<td><a href="#gr-grid">Several starts</a></td>
+<td>All starts into the queue at once</td>
+<td>O(R · C)</td>
+</tr>
+<tr>
+<td><a href="#gr-bfs">Fewest steps</a></td>
+<td>Queue, <code>dist[y] = dist[x] + 1</code></td>
+<td>O(n + E)</td>
+</tr>
+<tr>
+<td><a href="#gr-bfs">Two groups</a></td>
+<td>Neighbours get the other colour</td>
+<td>O(n + E)</td>
+</tr>
+<tr>
+<td><a href="#gr-topo">Order</a></td>
+<td>Count open conditions, take what has 0</td>
+<td>O(n + E)</td>
+</tr>
+<tr>
+<td><a href="#gr-weight">Dijkstra</a></td>
+<td>Heap with (cost, node). Final when it comes out</td>
+<td>O(E log E)</td>
+</tr>
+<tr>
+<td><a href="#gr-weight">At most k stops</a></td>
+<td>k + 1 rounds, read from a copy</td>
+<td>O(k · E)</td>
+</tr>
+<tr>
+<td><a href="#gr-union">Union-find</a></td>
+<td><code>parent[find(a)] = find(b)</code></td>
+<td>almost O(1) each</td>
+</tr>
+<tr>
+<td><a href="#gr-ai">Backpropagation</a></td>
+<td>Values forwards, gradients backwards with <code>+=</code></td>
+<td>O(n)</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How graphs work</h3>
+<ul>
+<li><strong>Stack or queue, the rest is the same.</strong> Learn one template. <code>pop()</code> makes it depth first, <code>popleft()</code> makes it breadth first. For "the fewest steps" you need the queue. <a href="#gr-basics">Open</a></li>
+<li><strong>Mark a node when you add it.</strong> Add a node to <code>seen</code> at the moment when it goes into the stack or queue. If you mark it only when you take it out, it can be added many times. <a href="#gr-basics">Open</a></li>
+</ul>
+<h3>Which pattern do I use?</h3>
+<ul>
+<li><strong>Never use depth first for the shortest way.</strong> Depth first finds <strong>a</strong> way, not the shortest one. This is the most frequent wrong choice in graph questions. <a href="#gr-map">Open</a></li>
+</ul>
+<h3>Walk over a grid</h3>
+<ul>
+<li><strong>One tuple for all four directions.</strong> Write the four neighbours once as a tuple of pairs. Do not write four <code>if</code> blocks. For eight directions, use two loops over <code>(-1, 0, 1)</code> and skip <code>(0, 0)</code>. <a href="#gr-grid">Open</a></li>
+<li><strong>Several starts at once.</strong> Put all starts into the queue before the loop. Then every cell gets the distance to its <strong>nearest</strong> start, in one walk. <a href="#gr-grid">Open</a></li>
+<li><strong>Turn the question around.</strong> "From which cells can I reach the border?" is slow, cell by cell. "Which cells can the border reach backwards?" is one walk. Use it for surrounded regions, closed islands and exits of a maze too. <a href="#gr-grid">Open</a></li>
+</ul>
+<h3>Fewest steps</h3>
+<ul>
+<li><strong>Make the neighbours, do not search them.</strong> Trying 26 letters at each place is much faster than comparing with all words. In general: if a node has few <strong>possible</strong> neighbours, build them and look them up in a set. <a href="#gr-bfs">Open</a></li>
+<li><strong>What do I need to know to go on?</strong> Everything that changes your options belongs into the node: keys that you hold, stops that are left, the time modulo something. Put it into a tuple. <a href="#gr-bfs">Open</a></li>
+</ul>
+<h3>What comes first</h3>
+<ul>
+<li><strong>The length tells you about circles.</strong> If the order is shorter than the number of nodes, some nodes wait for each other for ever. So the same code answers "is it possible?" and "in which order?". <a href="#gr-topo">Open</a></li>
+<li><strong>Draw the arrow in the direction of time.</strong> <code>[a, b]</code> means "b before a", so the arrow goes from b to a. Half of all mistakes here come from the wrong direction. Write it down before you code. <a href="#gr-topo">Open</a></li>
+</ul>
+<h3>Ways with costs</h3>
+<ul>
+<li><strong>Final when it comes out, not when it goes in.</strong> A node can be in the heap several times with different costs. Only the first time that it comes <strong>out</strong> is final. So set <code>dist[x]</code> after the pop. <a href="#gr-weight">Open</a></li>
+<li><strong>Rounds <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of a heap.</strong> "At most k steps" asks for Bellman-Ford: round 1 allows one edge, round 2 two edges, and so on. Always read from a <strong>copy</strong> of the last round. <a href="#gr-weight">Open</a></li>
+</ul>
+<h3>Union-find</h3>
+<ul>
+<li><strong>Join the leaders, not the nodes.</strong> <code>parent[find(a)] = find(b)</code>. If you write <code>parent[a] = b</code>, you tear <code>a</code> out of its old group and lose the others. <a href="#gr-union">Open</a></li>
+<li><strong>Names in place of numbers.</strong> If the items are texts or cells, use a dict: <code>parent.setdefault(x, x)</code> at the start of <code>find</code>. Then you do not have to number them first. <a href="#gr-union">Open</a></li>
+</ul>
+<h3>Graphs in machine learning</h3>
+<ul>
+<li><strong>Add, never set.</strong> <code>grad[a] += ...</code>. If you write <code>=</code>, a node that is used twice loses one part. That is the mistake that interviewers wait for. It is also why PyTorch needs <code>zero_grad()</code>: gradients are added up until you reset them. <a href="#gr-ai">Open</a></li>
+</ul>
+<h2>Code to write without thinking</h2>
+<pre data-lang="python" data-file="Lines that save time"><code>near = defaultdict(list)                                          # neighbours
+for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):     # four directions
+    if 0 &lt;= a &lt; R and 0 &lt;= b &lt; C and grid[a][b] == 1: ...
+if y not in seen: seen.add(y); q.append(y)                        # mark when you add
+parent[x] = parent[parent[x]]                                     # shorter path
+d, x = heapq.heappop(heap)                                        # Dijkstra</code></pre>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Did you say what the nodes and edges are?</li>
+<li>Directed or not? With costs or not?</li>
+<li>Several separate parts: do you start from every node?</li>
+<li>Is every node marked at the moment when it is added?</li>
+</ol>

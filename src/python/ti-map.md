@@ -19,7 +19,7 @@ ti-ai | Trie of tokens | Allowed next tokens, longest match
 | "autocomplete", "suggestions" | [Trie with ready answers](#ti-prefix) |
 | "shortest root", "first word that fits" | [Stop at the first mark](#ti-prefix) |
 | "`.` can be any letter" | [Trie and recursion](#ti-search) |
-| "find many words in a grid" | Trie with backtracking |
+| "find many words in a grid" | Trie with [backtracking](#bt-grid) |
 | "only these answers are allowed" | [Trie of tokens](#ti-ai) |
 | "longest match first", "tokenizer" | [Trie of tokens](#ti-ai) |
 | "is the word in the list" | A set |

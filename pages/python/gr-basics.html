@@ -1,0 +1,158 @@
+<header class="ph"><div class="eb">Graphs · Basics</div><h1>How graphs work</h1><p class="lead">Nodes and edges. Cities and roads, people and friendships, courses and conditions. The skill is to see the graph in the question.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A graph has <strong>nodes</strong> (things) and <strong>edges</strong> (connections between them). A tree is a special graph: it has no circles, and there is exactly one way between two nodes.</p>
+<figure class="dg"><svg viewBox="0 0 272 160" role="img" aria-label="A graph with the nodes A B C D E" style="max-width:272px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M47.0 71.5L113.0 38.5"/><path class="pl0" d="M47.0 88.5L113.0 121.5"/><path class="pl0" d="M149.0 30.0L221.0 30.0"/><path class="pl0" d="M149.0 130.0L221.0 130.0"/><path class="pl0" d="M130.0 49.0L130.0 111.0"/><path class="pl0" d="M240.0 49.0L240.0 111.0"/><circle class="pb hi" cx="30" cy="80" r="19"/><text class="pt" x="30" y="84.5">A</text><circle class="pb " cx="130" cy="30" r="19"/><text class="pt" x="130" y="34.5">B</text><circle class="pb " cx="130" cy="130" r="19"/><text class="pt" x="130" y="134.5">C</text><circle class="pb " cx="240" cy="30" r="19"/><text class="pt" x="240" y="34.5">D</text><circle class="pb " cx="240" cy="130" r="19"/><text class="pt" x="240" y="134.5">E</text></svg><figcaption>Five cities and the roads between them</figcaption></figure>
+<table class="stack">
+<thead>
+<tr>
+<th>Word</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Directed</td>
+<td>The edge has an arrow, you can go only one way</td>
+<td>"Course A before course B"</td>
+</tr>
+<tr>
+<td>Undirected</td>
+<td>You can go both ways</td>
+<td>Friends, roads</td>
+</tr>
+<tr>
+<td>Weight</td>
+<td>The edge has a number</td>
+<td>Minutes, price</td>
+</tr>
+<tr>
+<td>Circle (cycle)</td>
+<td>A way that comes back to its start</td>
+<td>A, B, C, A</td>
+</tr>
+<tr>
+<td>Connected part</td>
+<td>Nodes that reach each other</td>
+<td>One island</td>
+</tr>
+</tbody>
+</table>
+<p><code>V</code> or <code>n</code> is the number of nodes, <code>E</code> the number of edges.</p>
+<h2>Store it: a dict of neighbours</h2>
+<p>The question mostly gives you a list of edges. You need the opposite: for a node, all its neighbours. So build this first.</p>
+<div class="io"><pre data-lang="python" data-file="From edges to neighbours"><code>from collections import defaultdict
+
+edges = [("A", "B"), ("A", "C"), ("B", "D"), ("C", "E"), ("B", "C"), ("D", "E")]
+
+near = defaultdict(list)
+for a, b in edges:
+    near[a].append(b)
+    near[b].append(a)            # leave this line out for a directed graph
+print(dict(near))</code></pre><pre data-lang="out" data-file="Output"><code>{'A': ['B', 'C'], 'B': ['A', 'D', 'C'], 'C': ['A', 'E', 'B'], 'D': ['B', 'E'], 'E': ['C', 'D']}</code></pre></div>
+<table class="stack">
+<thead>
+<tr>
+<th>Way to store</th>
+<th>Neighbours of a node</th>
+<th>Is there an edge a to b?</th>
+<th>Memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dict or list of neighbours</td>
+<td>fast</td>
+<td>slow with lists, fast with sets</td>
+<td>O(n + E)</td>
+</tr>
+<tr>
+<td>Matrix n × n</td>
+<td>O(n)</td>
+<td>O(1)</td>
+<td>O(n²)</td>
+</tr>
+</tbody>
+</table>
+<p>Real graphs have few edges for each node. So the dict is almost always right.</p>
+<h2>Walk through a graph</h2>
+<p>There are two ways. Both visit each node once and cost O(n + E). The only difference is which waiting node comes next.</p>
+<div class="io"><pre data-lang="python" data-file="Depth first and breadth first"><code>from collections import deque
+
+near = {"A": ["B", "C"], "B": ["A", "D", "C"], "C": ["A", "E", "B"], "D": ["B", "E"], "E": ["C", "D"]}
+
+def depth_first(start):
+    todo, seen, out = [start], {start}, []
+    while todo:
+        x = todo.pop()               # the newest: goes deep
+        out.append(x)
+        for y in near[x]:
+            if y not in seen:
+                seen.add(y)
+                todo.append(y)
+    return out
+
+def breadth_first(start):
+    todo, seen, out = deque([start]), {start}, []
+    while todo:
+        x = todo.popleft()           # the oldest: goes wide
+        out.append(x)
+        for y in near[x]:
+            if y not in seen:
+                seen.add(y)
+                todo.append(y)
+    return out
+
+print(depth_first("A"), breadth_first("A"))</code></pre><pre data-lang="out" data-file="Output"><code>['A', 'C', 'E', 'D', 'B'] ['A', 'B', 'C', 'D', 'E']</code></pre></div>
+<div class="trick" ><h4>Trick: Stack or queue, the rest is the same</h4><p>Learn one template. <code>pop()</code> makes it depth first, <code>popleft()</code> makes it breadth first. For "the fewest steps" you need the queue.</p></div>
+<div class="trick" ><h4>Trick: Mark a node when you add it</h4><p>Add a node to <code>seen</code> at the moment when it goes into the stack or queue. If you mark it only when you take it out, it can be added many times.</p></div>
+<h2>The graph is often hidden</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>The question says</th>
+<th>Nodes</th>
+<th>Edges</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A grid with land and water</td>
+<td>cells</td>
+<td>cells that touch</td>
+</tr>
+<tr>
+<td>Change one letter at a time</td>
+<td>words</td>
+<td>words with one different letter</td>
+</tr>
+<tr>
+<td>Course a needs course b</td>
+<td>courses</td>
+<td>b to a</td>
+</tr>
+<tr>
+<td>Accounts that share an email</td>
+<td>accounts</td>
+<td>a shared email</td>
+</tr>
+<tr>
+<td>A lock with four wheels</td>
+<td>the 10,000 numbers</td>
+<td>one turn of one wheel</td>
+</tr>
+<tr>
+<td>A neural network</td>
+<td>values</td>
+<td>"is used in"</td>
+</tr>
+</tbody>
+</table>
+<div class="say"><h4>The first two minutes</h4><p>"The nodes are ..., and there is an edge when ... . It is directed or undirected. The edges have weights or not. So I use ... ." Say these four points before you write code.</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>No set of seen nodes.</strong> With a circle, the walk never ends.</li>
+<li><strong>Only one direction stored</strong> for an undirected graph.</li>
+<li><strong>Assuming that everything is connected.</strong> Start a walk from every node that was not seen.</li>
+<li><strong>A list for <code>seen</code>.</strong> Use a set.</li>
+</ul>

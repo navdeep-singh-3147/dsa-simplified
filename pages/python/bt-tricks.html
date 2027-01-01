@@ -1,0 +1,100 @@
+<header class="ph"><div class="eb">Backtracking · Revise</div><h1>All backtracking tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Patterns in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Pattern</th>
+<th>One line</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#bt-basics">Subsets</a></td>
+<td>Without it, then with it</td>
+<td>O(n · 2ⁿ)</td>
+</tr>
+<tr>
+<td><a href="#bt-choose">Combinations</a></td>
+<td>Loop from <code>start</code>, <code>go(i)</code> or <code>go(i + 1)</code></td>
+<td>exponential</td>
+</tr>
+<tr>
+<td><a href="#bt-choose">Equal items</a></td>
+<td>Sort, skip <code>i &gt; start</code> with the same value</td>
+<td>less</td>
+</tr>
+<tr>
+<td><a href="#bt-order">Orders</a></td>
+<td>Loop over all, with a <code>used</code> set</td>
+<td>O(n · n!)</td>
+</tr>
+<tr>
+<td><a href="#bt-build">Valid texts</a></td>
+<td>Add only what is allowed</td>
+<td>O(4ⁿ / √n) for brackets</td>
+</tr>
+<tr>
+<td><a href="#bt-build">Cut a text</a></td>
+<td>First part, check, then the rest</td>
+<td>O(n · 2ⁿ)</td>
+</tr>
+<tr>
+<td><a href="#bt-grid">Word in a grid</a></td>
+<td>Mark, four directions, restore</td>
+<td>O(R · C · 3ᵐ)</td>
+</tr>
+<tr>
+<td><a href="#bt-grid">Queens</a></td>
+<td>Row by row, sets for columns and diagonals</td>
+<td>at most O(n!)</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How backtracking works</h3>
+<ul>
+<li><strong>Store a copy.</strong> <code>out.append(path[:])</code>. The path is one single list that changes all the time. Without the copy, all your results are the same empty list at the end. <a href="#bt-basics">Open</a></li>
+<li><strong>Append and pop are a pair.</strong> Write both lines first, then the call between them. What you change before the call, you must change back after it: the path, a set of used items, a mark in a grid. <a href="#bt-basics">Open</a></li>
+<li><strong>Read the limits.</strong> If the question says n ≤ 20 or n ≤ 10, it almost tells you to use backtracking. If n is 1,000, it must be something else, mostly dynamic programming. <a href="#bt-basics">Open</a></li>
+</ul>
+<h3>Which pattern do I use?</h3>
+<ul>
+<li><strong>Start position or used set.</strong> Order does not matter: <strong>start position</strong>. Order matters: <strong>used set</strong>. This one decision gives you the right loop. <a href="#bt-map">Open</a></li>
+</ul>
+<h3>Choose some items</h3>
+<ul>
+<li><strong>Sort, then break.</strong> In a sorted list, the first number that is too large ends the loop. <code>continue</code> would test all the others for nothing. <a href="#bt-choose">Open</a></li>
+<li><strong>Skip equal ones in the same loop.</strong> <code>if i &gt; start and nums[i] == nums[i - 1]: continue</code>. One loop fills <strong>one place</strong> of the path. At one place, each value should be tried once. <a href="#bt-choose">Open</a></li>
+</ul>
+<h3>Try every order</h3>
+<ul>
+<li><strong>Two changes from subsets.</strong> The loop starts at 0 and not at <code>start</code>, and a <code>used</code> set prevents taking an item twice. The rest of the template is the same. <a href="#bt-order">Open</a></li>
+<li><strong>A Counter <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of sort and skip.</strong> With a count for each value, doubles cannot appear. It is easier to explain than the rule with <code>used[i - 1]</code>. <a href="#bt-order">Open</a></li>
+</ul>
+<h3>Build it step by step</h3>
+<ul>
+<li><strong>Ask when a step is allowed.</strong> Turn the rule for the <strong>whole</strong> text into a rule for <strong>one step</strong>. "Equal numbers and never negative" becomes: <code>(</code> while fewer than n are used, <code>)</code> while something is open. <a href="#bt-build">Open</a></li>
+<li><strong>First part, then the rest.</strong> For every task "split this text into parts that are ...", choose the end of the first part, check it, and call yourself with the rest. <a href="#bt-build">Open</a></li>
+<li><strong>@cache on the inner function.</strong> If the same state is reached on several ways, and the result depends only on the state, one line makes it fast. The arguments must be numbers, texts or tuples, no lists. <a href="#bt-build">Open</a></li>
+</ul>
+<h3>Words and queens on a board</h3>
+<ul>
+<li><strong>Mark in the grid itself.</strong> Replace the letter by <code>#</code> while the cell is in use. The comparison with the next letter then fails by itself, and you need no set. <a href="#bt-grid">Open</a></li>
+<li><strong>Two cheap checks before you start.</strong> If the grid does not have enough of some letter, the answer is False at once. And if the <strong>last</strong> letter of the word is rarer in the grid than the first one, search the word backwards. Both are good answers to "can you make it faster?". <a href="#bt-grid">Open</a></li>
+<li><strong>Numbers for diagonals.</strong> All cells of one diagonal have the same <code>row - column</code>, or the same <code>row + column</code>. So a set of numbers tells you whether a diagonal is free. <a href="#bt-grid">Open</a></li>
+</ul>
+<h2>Code to write without thinking</h2>
+<pre data-lang="python" data-file="Lines that save time"><code>out.append(path[:])                                      # a copy
+path.append(x); go(i + 1); path.pop()                    # choose, go on, undo
+if i &gt; start and nums[i] == nums[i - 1]: continue        # no doubles
+if nums[i] &gt; left: break                                 # the list is sorted
+letter, grid[r][c] = grid[r][c], "#"                     # mark
+grid[r][c] = letter                                      # restore</code></pre>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Is each result a copy?</li>
+<li>Does every change have its undo?</li>
+<li>Did you name the number of results: 2ⁿ or n!?</li>
+<li>Where do you cut, and is the check before the call?</li>
+</ol>

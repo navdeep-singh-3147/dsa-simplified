@@ -1,0 +1,70 @@
+<header class="ph"><div class="eb">Backtracking · Basics</div><h1>How backtracking works</h1><p class="lead">Try a choice, go on, and take it back. So you visit every possibility with only one path in memory.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You are in a maze without a map. At each crossing you choose a way and go on. At a dead end you go back to the last crossing and try the next way. You do not draw a new maze each time. You only go back one step.</p>
+<p>Backtracking is a depth-first walk through a <strong>tree of choices</strong>. This tree is never stored. It exists only in the calls.</p>
+<figure class="dg"><svg viewBox="0 0 470 196" role="img" aria-label="The tree of choices for the subsets of 1 and 2" style="max-width:470px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M212.0 32.8L138.0 77.2"/><path class="pl0" d="M248.0 32.8L322.0 77.2"/><path class="pl0" d="M107.2 104.6L78.8 141.4"/><path class="pl0" d="M132.8 104.6L161.2 141.4"/><path class="pl0" d="M327.5 104.9L300.5 141.1"/><path class="pl0" d="M353.1 104.4L382.9 141.6"/><rect class="pb " x="202" y="7" width="56" height="30" rx="15"/><text class="pt" x="230" y="26.5">[ ]</text><rect class="pb " x="92" y="73" width="56" height="30" rx="15"/><text class="pt" x="120" y="92.5">[ ]</text><rect class="pb " x="312" y="73" width="56" height="30" rx="15"/><text class="pt" x="340" y="92.5">[1]</text><rect class="pb hi" x="38" y="143" width="56" height="30" rx="15"/><text class="pt" x="66" y="162.5">[ ]</text><rect class="pb hi" x="146" y="143" width="56" height="30" rx="15"/><text class="pt" x="174" y="162.5">[2]</text><rect class="pb hi" x="260" y="143" width="56" height="30" rx="15"/><text class="pt" x="288" y="162.5">[1]</text><rect class="pb hi" x="368" y="143" width="56" height="30" rx="15"/><text class="pt" x="396" y="162.5">[1,2]</text><text class="ps" x="126" y="52" text-anchor="middle">without 1</text><text class="ps" x="334" y="52" text-anchor="middle">with 1</text><text class="ps" x="44" y="118" text-anchor="middle">without 2</text><text class="ps" x="206" y="118" text-anchor="middle">with 2</text><text class="ps" x="266" y="118" text-anchor="middle">without 2</text><text class="ps" x="430" y="118" text-anchor="middle">with 2</text></svg><figcaption>All subsets of [1, 2]. Each level decides about one number. The blue ends are the results.</figcaption></figure>
+<h2>The template</h2>
+<pre data-lang="python" data-file="Choose, go on, undo"><code>def solve(input):
+    out, path = [], []
+    def go(state):
+        if FINISHED(state):
+            out.append(path[:])          # a copy!
+            return
+        for choice in CHOICES(state):
+            if not ALLOWED(choice):      # cut this branch
+                continue
+            path.append(choice)          # 1. choose
+            go(NEXT(state, choice))      # 2. go on
+            path.pop()                   # 3. undo
+    go(START)
+    return out</code></pre>
+<p>Every problem in this topic fills the same four gaps: when is it finished, what are the choices, what is allowed, and what comes next.</p>
+<h2>Worked example: all subsets</h2>
+<div class="lad" data-id="subsets"><script type="application/json">{"id": "subsets", "t": "Subsets", "app": [{"n": "First version: count in binary", "t": "O(n · 2ⁿ)", "s": "O(n · 2ⁿ)", "i": "<p>Each number from 0 to 2ⁿ − 1 describes one subset: bit <code>i<\/code> says whether item <code>i<\/code> is in it.<\/p>", "c": "def subsets(nums):\n    n = len(nums)\n    return [[nums[i] for i in range(n) if mask >> i & 1] for mask in range(2 ** n)]\n", "k": ["There are 2ⁿ numbers, and each one reads n bits.", "Space: the result, up to n items in each of 2ⁿ lists."], "q": "Short and fast. But what if some subsets are not allowed, and you want to stop early?"}, {"n": "Best: choose, go on, undo", "t": "O(n · 2ⁿ)", "s": "O(n) besides the result", "i": "<p>At each number, first go on without it. Then add it, go on, and take it off again.<\/p>", "c": "def subsets(nums):\n    out, path = [], []\n    def go(i):\n        if i == len(nums):\n            out.append(path[:])\n            return\n        go(i + 1)                            # without nums[i]\n        path.append(nums[i])\n        go(i + 1)                            # with nums[i]\n        path.pop()\n    go(0)\n    return out\n", "k": ["There are 2ⁿ results, and copying one costs up to n. No method can be faster, because the result itself is this large.", "Space: one path and n open calls, O(n)."], "q": ""}], "why": "<p><code>path[:]<\/code> makes a copy. With <code>out.append(path)<\/code>, all results would be the same list, and at the end it is empty. That is the most common mistake in this topic.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Subsets<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Subsets","file":"subsets.py","code":"def subsets(nums):\n    out, path = [], []\n    def go(i):\n        if i == len(nums):\n            out.append(path[:])\n            return\n        go(i + 1)                            # without nums[i]\n        path.append(nums[i])\n        go(i + 1)                            # with nums[i]\n        path.pop()\n    go(0)\n    return out","runs":[{"steps":[{"l":5,"n":"All numbers are decided. Store a copy of [].","v":[["i",{"x":"2"}],["out",{"a":["[]"]}],["path",{"a":[]}],["path",{"a":[]}],["results",{"a":["'[]'"]}]]},{"l":8,"n":"Choose 2. The path is now [2].","v":[["i",{"x":"1"}],["out",{"a":["[]"]}],["path",{"a":["2"]}],["path",{"a":["2"]}],["results",{"a":["'[]'"]}]]},{"l":5,"n":"All numbers are decided. Store a copy of [2].","v":[["i",{"x":"2"}],["out",{"a":["[]","[2]"]}],["path",{"a":["2"]}],["path",{"a":["2"]}],["results",{"a":["'[]'","'[2]'"]}]]},{"l":10,"n":"Undo: take 2 off again. The path is [].","v":[["i",{"x":"1"}],["out",{"a":["[]","[2]"]}],["path",{"a":[]}],["path",{"a":[]}],["results",{"a":["'[]'","'[2]'"]}]]},{"l":8,"n":"Choose 1. The path is now [1].","v":[["i",{"x":"0"}],["out",{"a":["[]","[2]"]}],["path",{"a":["1"]}],["path",{"a":["1"]}],["results",{"a":["'[]'","'[2]'"]}]]},{"l":5,"n":"All numbers are decided. Store a copy of [1].","v":[["i",{"x":"2"}],["out",{"a":["[]","[2]","[1]"]}],["path",{"a":["1"]}],["path",{"a":["1"]}],["results",{"a":["'[]'","'[2]'","'[1]'"]}]]},{"l":8,"n":"Choose 2. The path is now [1, 2].","v":[["i",{"x":"1"}],["out",{"a":["[]","[2]","[1]"]}],["path",{"a":["1","2"]}],["path",{"a":["1","2"]}],["results",{"a":["'[]'","'[2]'","'[1]'"]}]]},{"l":5,"n":"All numbers are decided. Store a copy of [1, 2].","v":[["i",{"x":"2"}],["out",{"a":["[]","[2]","[1]","[1, 2]"]}],["path",{"a":["1","2"]}],["path",{"a":["1","2"]}],["results",{"a":["'[]'","'[2]'","'[1]'","'[1, 2]'"]}]]},{"l":10,"n":"Undo: take 2 off again. The path is [1].","v":[["i",{"x":"1"}],["out",{"a":["[]","[2]","[1]","[1, 2]"]}],["path",{"a":["1"]}],["path",{"a":["1"]}],["results",{"a":["'[]'","'[2]'","'[1]'","'[1, 2]'"]}]]},{"l":10,"n":"Undo: take 1 off again. The path is [].","v":[["i",{"x":"0"}],["out",{"a":["[]","[2]","[1]","[1, 2]"]}],["path",{"a":[]}],["path",{"a":[]}],["results",{"a":["'[]'","'[2]'","'[1]'","'[1, 2]'"]}]]}],"res":"[[], [2], [1], [1, 2]]","tab":null,"call":"subsets([1, 2])","label":"Two numbers"}]}</script></div>
+<div class="trick" ><h4>Trick: Store a copy</h4><p><code>out.append(path[:])</code>. The path is one single list that changes all the time. Without the copy, all your results are the same empty list at the end.</p></div>
+<div class="trick" ><h4>Trick: Append and pop are a pair</h4><p>Write both lines first, then the call between them. What you change before the call, you must change back after it: the path, a set of used items, a mark in a grid.</p></div>
+<h2>List or text?</h2>
+<p>If the path is a <strong>text</strong> or a tuple, <code>go(i + 1, text + c)</code> makes a new one, and there is nothing to undo. It is shorter but copies at each step. With a <strong>list</strong> you must undo, but you copy only the results.</p>
+<h2>How large can it be?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Question</th>
+<th>Number of results</th>
+<th>n that is possible in a few seconds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Subsets</td>
+<td>2ⁿ</td>
+<td>about 20</td>
+</tr>
+<tr>
+<td>Orders</td>
+<td>n!</td>
+<td>about 9 or 10</td>
+</tr>
+<tr>
+<td>k choices at each of n places</td>
+<td>kⁿ</td>
+<td>small</td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: Read the limits</h4><p>If the question says n ≤ 20 or n ≤ 10, it almost tells you to use backtracking. If n is 1,000, it must be something else, mostly dynamic programming.</p></div>
+<h2>Backtracking or dynamic programming?</h2>
+<ul>
+<li>"<strong>List</strong> all ways" needs backtracking. The result itself is exponential.</li>
+<li>"<strong>How many</strong> ways", "the <strong>best</strong> way", "is it <strong>possible</strong>" can often be solved with dynamic programming, because many branches lead to the same rest.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>No copy</strong> of the path.</li>
+<li><strong>No undo</strong>, or an undo only on some ways out of the loop.</li>
+<li><strong>Checking only at the end.</strong> Cut a branch as soon as it cannot be right.</li>
+<li><strong>The same result in several orders.</strong> Pass a start position.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="subsets">Subsets</a></p>

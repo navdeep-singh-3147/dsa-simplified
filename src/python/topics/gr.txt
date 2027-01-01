@@ -1,0 +1,1055 @@
+@topic Graphs
+#### num_islands | Number of Islands | 200 | Graph, grid | must | 15 | gr-grid
+In a grid, `1` is land and `0` is water. Land cells that touch at a side form an island. Return the number of islands.
+
+```
+1 1 0
+0 1 0      ->  2
+0 0 1
+```
+== hints
+When you find land, how do you avoid counting the same island again?
+Walk over the whole island once and mark every cell.
+From a cell, go in four directions. Stop at the border, at water, and at cells that you have seen.
+== tests
+islands([[1, 1, 0], [0, 1, 0], [0, 0, 1]]) -> 2
+islands([[1]]) -> 1
+islands([[0, 0]]) -> 0
+islands([[1, 0, 1], [0, 1, 0], [1, 0, 1]]) -> 5
+islands([[1, 1, 1], [1, 0, 1], [1, 1, 1]]) -> 1
+big: islands([[1] * 300 for _ in range(300)]) -> 1
+== why
+Mark a cell **when you add it** to the stack, not when you take it off. Otherwise the same cell is added several times. Recursion looks shorter, but a large island breaks Python's limit of about 1,000 calls. If the grid must not change, keep a set of seen cells.
+== ask
+Do corners count as touching? | No, only sides.
+May I change the grid? | Yes.
+== way Brute force: a new search for every cell | O((R · C)²) | O(R · C)
+For each land cell, collect its whole island. Store the islands in a set, so that the same one counts once.
+---code
+def islands(grid):
+    R, C = len(grid), len(grid[0])
+    found = set()
+    for r in range(R):
+        for c in range(C):
+            if grid[r][c]:
+                island, todo = {(r, c)}, [(r, c)]
+                while todo:
+                    y, x = todo.pop()
+                    for a, b in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                        if 0 <= a < R and 0 <= b < C and grid[a][b] and (a, b) not in island:
+                            island.add((a, b))
+                            todo.append((a, b))
+                found.add(frozenset(island))
+    return len(found)
+---count
+If everything is land, each of the R · C cells walks over all R · C cells.
+Space: the islands, O(R · C) for each one that is stored.
+---next
+You walk over the same island once for each of its cells. How do you walk over it only once?
+== best O(R · C) | O(R · C) | Best: sink each island once
+Go through all cells. At new land, count 1 and turn the whole island into water.
+---count
+Each cell becomes water once, and each cell is checked by at most four neighbours: O(R · C).
+Space: in the worst case the stack holds most of the land.
+== run
+ptr grid: y, x
+hide: R, C, r, c, a, b
+run: islands([[1, 1, 0], [0, 1, 0], [0, 0, 1]]) | Two islands
+---
+def islands(grid):
+    R, C = len(grid), len(grid[0])
+    count = 0
+    for r in range(R):
+        for c in range(C):
+            if grid[r][c]:
+                count += 1                       #: New land at row {r}, column {c}. This is island number {count}.
+                grid[r][c] = 0
+                todo = [(r, c)]
+                while todo:
+                    y, x = todo.pop()            #: Visit the cell ({y}, {x}) and look at its four neighbours.
+                    for a, b in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                        if 0 <= a < R and 0 <= b < C and grid[a][b]:
+                            grid[a][b] = 0       # seen
+                            todo.append((a, b))  #: The neighbour ({a}, {b}) is land too. Turn it into water and visit it later.
+    return count                                 #: All cells are checked: {count} islands.
+#### rotting_oranges | Rotting Oranges | 994 | Graph, grid | must | 18 | gr-grid
+`0` is an empty cell, `1` a fresh orange, `2` a rotten one. Each minute, a rotten orange infects its four neighbours. Return the minutes until no fresh one is left, or -1 if that never happens.
+== hints
+Several oranges start at the same time. Put all of them into the queue at the start.
+One round of the queue is one minute.
+How do you know at the end that a fresh orange is left?
+== tests
+oranges([[2, 1, 1], [1, 1, 0], [0, 1, 1]]) -> 4
+oranges([[2, 1, 1], [0, 1, 1], [1, 0, 1]]) -> -1
+oranges([[0, 2]]) -> 0
+oranges([[1]]) -> -1
+oranges([[0]]) -> 0
+big: oranges([[2] + [1] * 299 for _ in range(300)]) -> 299
+== why
+Breadth-first search with **several starts** gives each cell its distance to the nearest start. The same code solves "distance to the nearest 0", "walls and gates" and the spread of a fire. `while fresh and q` prevents one minute too many at the end.
+== ask
+What if there is no fresh orange at the start? | Return 0.
+== way Brute force: simulate every minute | O((R · C)²) | O(R · C)
+In each minute, go through the whole grid and write down which oranges become rotten.
+---code
+def oranges(grid):
+    R, C = len(grid), len(grid[0])
+    time = 0
+    while any(1 in row for row in grid):
+        new = [(r, c) for r in range(R) for c in range(C) if grid[r][c] == 1 and any(
+            0 <= a < R and 0 <= b < C and grid[a][b] == 2
+            for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)))]
+        if not new:
+            return -1
+        for r, c in new:
+            grid[r][c] = 2
+        time += 1
+    return time
+---count
+Up to R · C minutes, and each one reads the whole grid.
+Space: the list of new ones, O(R · C).
+---next
+In each minute only the oranges that have **just** become rotten can do something new. Look only at them.
+== best O(R · C) | O(R · C) | Best: start from all rotten ones
+Put all rotten oranges into a queue. Each round takes one minute and adds the next ones.
+---count
+Each cell enters the queue at most once: O(R · C).
+Space: the queue, O(R · C).
+== run
+ptr grid: r, c
+hide: R, C, a, b, _, x, row
+run: oranges([[2, 1, 1], [1, 1, 0], [0, 1, 1]]) | All become rotten
+run: oranges([[2, 0, 1]]) | One cannot be reached
+---
+from collections import deque
+
+def oranges(grid):
+    R, C = len(grid), len(grid[0])
+    q = deque((r, c) for r in range(R) for c in range(C) if grid[r][c] == 2)
+    fresh = sum(row.count(1) for row in grid)        #: {len(q)} rotten at the start, {fresh} fresh.
+    time = 0
+    while q and fresh:
+        time += 1                                    #: Minute {time}. The queue holds {len(q)} rotten oranges.
+        for _ in range(len(q)):
+            r, c = q.popleft()
+            for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 <= a < R and 0 <= b < C and grid[a][b] == 1:
+                    grid[a][b] = 2
+                    fresh -= 1                       #: ({r}, {c}) infects ({a}, {b}). Still fresh: {fresh}.
+                    q.append((a, b))
+    return -1 if fresh else time                     #: {f"{fresh} can never be reached. Return -1." if fresh else f"Nothing is fresh any more after {time} minutes."}
+#### pacific_atlantic | Pacific Atlantic Water Flow | 417 | Graph, grid | extra | 24 | gr-grid
+Each cell has a height. Water flows to a neighbour that is at most as high. The Pacific touches the top and left side, the Atlantic the bottom and right side. Return all cells from which water reaches **both**, in any order.
+== hints
+Starting at every cell is slow. Where could you start in place of that?
+Go backwards: from the ocean upwards, to cells that are at least as high.
+Do it once for each ocean. Which cells are in both results?
+== tests
+sorted(both_oceans([[1, 2], [4, 3]])) -> [[0, 1], [1, 0], [1, 1]]
+both_oceans([[1]]) -> [[0, 0]]
+sorted(both_oceans([[3, 3, 3], [3, 1, 3], [0, 2, 4]])) -> [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]]
+big: len(both_oceans([[5] * 100 for _ in range(100)])) -> 10000
+== why
+"Start from the goal and go backwards" is a strong trick. It works when there are many starts and few goals. The direction of the condition changes: backwards the water goes **up**.
+== ask
+Does water flow between equal heights? | Yes.
+== way Brute force: start at every cell | O((R · C)²) | O(R · C)
+From each cell, go downwards and check whether both oceans are reached.
+---code
+def both_oceans(h):
+    R, C = len(h), len(h[0])
+    out = []
+    for r in range(R):
+        for c in range(C):
+            seen, todo = {(r, c)}, [(r, c)]
+            while todo:
+                y, x = todo.pop()
+                for a, b in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                    if 0 <= a < R and 0 <= b < C and h[a][b] <= h[y][x] and (a, b) not in seen:
+                        seen.add((a, b))
+                        todo.append((a, b))
+            if any(y == 0 or x == 0 for y, x in seen) and any(y == R - 1 or x == C - 1 for y, x in seen):
+                out.append([r, c])
+    return out
+---count
+Each of the R · C cells can walk over the whole grid.
+Space: the seen cells, O(R · C).
+---next
+There are many cells but only two oceans. Turn the question around.
+== best O(R · C) | O(R · C) | Best: from both oceans upwards
+Start at all cells of one coast and go up. Do the same for the other coast. The cells in both sets are the answer.
+---count
+Two walks, each over at most R · C cells: O(R · C).
+Space: two sets of cells.
+== run
+trace: climb
+hide: start, a, b
+ptr heights: y, x
+show: heights=h
+run: both_oceans([[1, 2], [4, 3]]) | Small grid
+---
+def both_oceans(h):
+    R, C = len(h), len(h[0])
+    def climb(start):
+        seen, todo = set(start), list(start)         #: Start at the coast: {sorted(start)}.
+        while todo:
+            y, x = todo.pop()
+            for a, b in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= a < R and 0 <= b < C and h[a][b] >= h[y][x] and (a, b) not in seen:
+                    seen.add((a, b))                 #: ({a}, {b}) is at least as high as ({y}, {x}). Its water reaches this ocean.
+                    todo.append((a, b))
+        return seen                                  #: {len(seen)} cells reach this ocean.
+    pacific = climb({(0, c) for c in range(C)} | {(r, 0) for r in range(R)})
+    atlantic = climb({(R - 1, c) for c in range(C)} | {(r, C - 1) for r in range(R)})
+    return [[r, c] for r, c in pacific & atlantic]
+#### is_bipartite | Is Graph Bipartite? | 785 | Graph, search | extra | 16 | gr-bfs
+`graph[i]` lists the neighbours of node `i`. Can you put the nodes into two groups so that every edge goes from one group to the other?
+
+```
+[[1, 3], [0, 2], [1, 3], [0, 2]]  ->  True       a square
+[[1, 2], [0, 2], [0, 1]]          ->  False      a triangle
+```
+== hints
+Put node 0 into group 0. What does that force for its neighbours?
+Two colours: each neighbour gets the other one. When is there a contradiction?
+The graph can have several parts. Start again at each node without a colour.
+== tests
+two_groups([[1, 3], [0, 2], [1, 3], [0, 2]]) -> True
+two_groups([[1, 2], [0, 2], [0, 1]]) -> False
+two_groups([[], []]) -> True
+two_groups([[1], [0], [3, 4], [2, 4], [2, 3]]) -> False
+big: two_groups([[1]] + [[i - 1, i + 1] for i in range(1, 49999)] + [[49998]]) -> True
+== why
+It fails exactly when there is a circle with an odd number of nodes. "Possible Bipartition" is the same problem with people who do not like each other.
+== ask
+Is the graph always connected? | No.
+== way Brute force: try all groups | O(2ⁿ · E) | O(n)
+Try every way to put n nodes into two groups.
+---code
+from itertools import product
+
+def two_groups(graph):
+    return any(all(g[i] != g[j] for i, near in enumerate(graph) for j in near)
+               for g in product((0, 1), repeat=len(graph)))
+---count
+There are 2ⁿ ways, and each one is checked with all edges.
+Space: one way, O(n).
+---next
+After the first node, do you really have a choice?
+== best O(n + E) | O(n) | Best: colour the neighbours
+Give the start a colour. Each neighbour must have the other one. A neighbour with the same colour is a contradiction.
+---count
+Each node is visited once, and each edge is looked at twice: O(n + E).
+Space: the colours and the stack, O(n).
+== run
+graph: 0 0 0, 1 2 0, 2 2 2, 3 0 2 || 0 0 0, 1 2 0, 2 1 1.6
+edges: [(i, j) for i, q in enumerate(graph) for j in q if i < j]
+on: i
+done: list(colour)
+label: {k: f"group {v}" for k, v in colour.items()}
+hide: graph, start, todo
+run: two_groups([[1, 3], [0, 2], [1, 3], [0, 2]]) | A square
+run: two_groups([[1, 2], [0, 2], [0, 1]]) | A triangle
+---
+def two_groups(graph):
+    colour = {}
+    for start in range(len(graph)):
+        if start in colour:
+            continue
+        colour[start], todo = 0, [start]         #: Node {start} has no group yet. Put it into group 0.
+        while todo:
+            i = todo.pop()
+            for j in graph[i]:
+                if j not in colour:
+                    colour[j] = 1 - colour[i]    #: {j} is a neighbour of {i}. It must be in group {1 - colour[i]}.
+                    todo.append(j)
+                elif colour[j] == colour[i]:     #: {i} and {j} are neighbours in the same group. That is a contradiction. || {i} and {j} are in different groups. Good.
+                    return False
+    return True                                  #: Every edge goes from one group to the other.
+#### word_ladder | Word Ladder | 127 | Graph, shortest path | extra | 28 | gr-bfs
+Change `begin` into `end`, one letter at a time. Every word on the way must be in the list. Return the number of words on the shortest way, or 0.
+
+```
+ladder("hit", "cog", ["hot", "dot", "dog", "lot", "log", "cog"])  ->  5
+hit - hot - dot - dog - cog
+```
+== hints
+Where is the graph? What are the nodes, and when are two of them connected?
+"Shortest way" and every step costs the same: breadth-first search.
+How do you find all neighbours quickly? Compare all words, or try all letters?
+== tests
+ladder("hit", "cog", ["hot", "dot", "dog", "lot", "log", "cog"]) -> 5
+ladder("hit", "cog", ["hot", "dot", "dog", "lot", "log"]) -> 0
+ladder("a", "c", ["a", "b", "c"]) -> 2
+ladder("hot", "dog", ["hot", "dog"]) -> 0
+== why
+Removing a word from the set when it is found replaces the set of seen words. For very large lists, search from **both** ends and always extend the smaller side. That saves most of the work.
+== ask
+Must `end` be in the list? | Yes, otherwise the answer is 0.
+Does `begin` count? | Yes.
+== way Brute force: compare all words | O(n² · m) | O(n)
+Breadth-first search. To find the neighbours of a word, compare it with every word in the list.
+---code
+def ladder(begin, end, words):
+    left, level, steps = set(words), {begin}, 1
+    while level:
+        if end in level:
+            return steps
+        level = {w for w in left if any(sum(a != b for a, b in zip(w, v)) == 1 for v in level)}
+        left -= level
+        steps += 1
+    return 0
+---count
+Each of the n words can be compared with all others, m letters each: O(n² · m).
+Space: the words, O(n).
+---next
+With 5,000 words, that is 25 million comparisons. A word has only 26 · m possible neighbours. Use that.
+== best O(n · m² · 26) | O(n · m) | Best: try every letter
+For each word in the queue, replace each letter by a to z, and look the result up in a set.
+---count
+Each word makes 26 · m new words, and making one costs m: O(26 · m²) for each word.
+Space: the set of words, O(n · m).
+== run
+hide: words, c, i, _
+graph: hit 0 1, hot 1.6 1, dot 3.2 0, lot 3.2 2, dog 4.8 0, log 4.8 2, cog 6.4 1
+edges: [("hit","hot"),("hot","dot"),("hot","lot"),("dot","lot"),("dot","dog"),("lot","log"),("dog","log"),("dog","cog"),("log","cog")]
+on: word
+done: [w for w in ("hit","hot","dot","lot","dog","log","cog") if w not in left]
+run: ladder("hit", "cog", ["hot", "dot", "dog", "lot", "log", "cog"]) | There is a way
+---
+from collections import deque
+
+def ladder(begin, end, words):
+    left = set(words)                                # words that were not reached yet
+    q = deque([(begin, 1)])
+    while q:
+        word, steps = q.popleft()                    #: Take `{word}` from the queue. The way to it has {steps} words.
+        if word == end:                              #: This is the goal. The first way that arrives is the shortest. || Not the goal. Change each letter.
+            return steps
+        for i in range(len(word)):
+            for c in "abcdefghijklmnopqrstuvwxyz":
+                new = word[:i] + c + word[i + 1:]
+                if new in left:
+                    left.remove(new)
+                    q.append((new, steps + 1))       #: `{new}` is in the list. Add it to the queue.
+    return 0
+#### course_order | Course Schedule II | 210 | Graph, order | must | 20 | gr-topo
+There are `n` courses, 0 to n − 1. `[a, b]` means: you must take `b` before `a`. Return an order in which you can take all courses, or `[]` if it is not possible.
+
+```
+course_order(4, [[1, 0], [2, 0], [3, 1], [3, 2]])  ->  [0, 1, 2, 3]
+```
+In this version, take the course with the smallest number first whenever you have a choice among those that became free in the same step. The tests have only one such order.
+== hints
+Which courses can you take first? Those that need nothing.
+After you take a course, which others become free? Count the open conditions of each course.
+What does it mean if courses are left, but none is free?
+== tests
+course_order(4, [[1, 0], [2, 0], [3, 1], [3, 2]]) -> [0, 1, 2, 3]
+course_order(2, [[1, 0]]) -> [0, 1]
+course_order(2, [[1, 0], [0, 1]]) -> []
+course_order(1, []) -> [0]
+course_order(3, [[0, 2], [1, 0]]) -> [2, 0, 1]
+big: course_order(50000, [[i + 1, i] for i in range(49999)]) == list(range(50000)) -> True
+== why
+It is called **topological sort**. If the order is shorter than n, there is a circle, and that is also the answer to "Course Schedule I". Build systems, data pipelines and the steps of a neural network use the same algorithm.
+== ask
+Is any valid order fine? | Usually yes.
+Can there be a circle? | Yes. Then return an empty list.
+== way Brute force: search the next free course | O(n · (n + E)) | O(n + E)
+Again and again, go through all courses and take one whose conditions are all done.
+---code
+def course_order(n, pairs):
+    need = [set() for _ in range(n)]
+    for a, b in pairs:
+        need[a].add(b)
+    order, done = [], set()
+    while len(order) < n:
+        free = [i for i in range(n) if i not in done and need[i] <= done]
+        if not free:
+            return []
+        order += free
+        done |= set(free)
+    return order
+---count
+In the worst case each round finds only one course, and it reads all courses and conditions.
+Space: the conditions, O(n + E).
+---next
+After you take course b, only the courses that need b can become free. How do you find exactly those?
+== best O(n + E) | O(n + E) | Best: count the open conditions
+Keep for each course how many conditions are open. A course with 0 goes into the queue. Taking it lowers the count of all courses that need it.
+---count
+Each course enters the queue once, and each condition is removed once: O(n + E).
+Space: the lists and the counts, O(n + E).
+== run
+graph: 0 0 1, 1 2 0, 2 2 2, 3 4 1 || 0 0 0, 1 2 0
+edges: [(b, a) for a, b in pairs]
+arrow: 1
+on: b
+done: order
+label: {i: f"open {c}" for i, c in enumerate(open_)}
+hide: n, pairs, a, after, i, c
+run: course_order(4, [[1, 0], [2, 0], [3, 1], [3, 2]]) | Possible
+run: course_order(2, [[1, 0], [0, 1]]) | A circle
+---
+from collections import deque
+
+def course_order(n, pairs):
+    after = [[] for _ in range(n)]               # after[b]: courses that need b
+    open_ = [0] * n
+    for a, b in pairs:
+        after[b].append(a)
+        open_[a] += 1
+    q = deque(i for i in range(n) if open_[i] == 0)      #: Open conditions: {open_}. Free at the start: {list(q)}.
+    order = []
+    while q:
+        b = q.popleft()
+        order.append(b)                          #: Take course {b}.
+        for a in after[b]:
+            open_[a] -= 1                        #: Course {a} needed {b}. It now has {open_[a]} open conditions.
+            if open_[a] == 0:
+                q.append(a)
+    return order if len(order) == n else []      #: {f"All {n} courses are taken." if len(order) == n else f"Only {len(order)} of {n} courses could be taken. There is a circle."}
+#### network_delay | Network Delay Time | 743 | Graph, weights | must | 22 | gr-weight
+`times` holds `[from, to, time]`. A signal starts at node `k`. Return the time until all `n` nodes (1 to n) have it, or -1.
+
+```
+network_delay([[2, 1, 1], [2, 3, 1], [3, 4, 1]], 4, 2)  ->  2
+```
+== hints
+You need the shortest time to every node. The edges have different times, so a simple queue is not enough.
+Which node is settled next? The one with the smallest known time.
+"The smallest, again and again" is a heap.
+== tests
+network_delay([[2, 1, 1], [2, 3, 1], [3, 4, 1]], 4, 2) -> 2
+network_delay([[1, 2, 1]], 2, 2) -> -1
+network_delay([[1, 2, 5], [1, 3, 1], [3, 2, 1]], 3, 1) -> 2
+network_delay([], 1, 1) -> 0
+big: network_delay([[i, i + 1, 1] for i in range(1, 30000)], 30000, 1) -> 29999
+== why
+This is **Dijkstra's algorithm**. It is correct only if no time is negative: when a node comes out of the heap, no later way can be shorter. Old entries stay in the heap. The line `if node in dist: continue` skips them.
+== ask
+Can a time be negative? | No.
+Are the edges one-way? | Yes.
+== way Brute force: repeat until nothing changes | O(n · E) | O(n)
+Start with time 0 for k. Go through all edges and improve the times. Do this n − 1 times.
+---code
+def network_delay(times, n, k):
+    dist = {i: float("inf") for i in range(1, n + 1)}
+    dist[k] = 0
+    for _ in range(n - 1):
+        for a, b, t in times:
+            dist[b] = min(dist[b], dist[a] + t)
+    worst = max(dist.values())
+    return worst if worst < float("inf") else -1
+---count
+n − 1 rounds over all E edges: O(n · E). This is the Bellman-Ford algorithm.
+Space: one time for each node, O(n).
+---next
+It also works with negative times. But here there are none. Can you settle each node only once?
+== best O(E log E) | O(n + E) | Best: Dijkstra with a heap
+The heap holds (time, node). The smallest time is final. Then push all neighbours with their new times.
+---count
+Each edge makes at most one entry in the heap: O(E log E).
+Space: the neighbours, the times and the heap: O(n + E).
+== run
+graph: 1 0 1, 2 3 0, 3 3 2, 4 6 1
+edges: times
+arrow: 1
+on: node
+done: list(dist)
+label: {k: f"time {v}" for k, v in dist.items()}
+hide: times, n, k, near, a, b, t, d, dist
+run: network_delay([[1, 2, 5], [1, 3, 1], [3, 2, 1], [2, 4, 2], [3, 4, 7]], 4, 1) | The direct way is longer
+---
+import heapq
+
+def network_delay(times, n, k):
+    near = {i: [] for i in range(1, n + 1)}
+    for a, b, t in times:
+        near[a].append((b, t))
+    heap, dist = [(0, k)], {}                    # dist: nodes that are final
+    while heap:
+        d, node = heapq.heappop(heap)
+        if node in dist:                         #: Node {node} with time {d}: it already has the better time {dist[node]}. Skip. || Node {node} has the smallest time, {d}. It is final.
+            continue
+        dist[node] = d
+        for b, t in near[node]:
+            if b not in dist:
+                heapq.heappush(heap, (d + t, b))     #: To {b} it takes {d} + {t} = {d + t}. Put it into the heap.
+    return max(dist.values()) if len(dist) == n else -1      #: {f"All nodes are reached. The last one at time {max(dist.values())}." if len(dist) == n else "Some nodes cannot be reached."}
+#### cheapest_flights | Cheapest Flights Within K Stops | 787 | Graph, weights | extra | 26 | gr-weight
+`flights` holds `[from, to, price]`. Return the lowest price from `src` to `dst` with at most `k` stops on the way, or -1.
+
+```
+cheapest(4, [[0, 1, 100], [1, 2, 100], [2, 3, 100], [0, 3, 500]], 0, 3, 1)  ->  500
+```
+With one stop, only the direct flight is allowed. The cheap way needs two stops.
+== hints
+At most k stops means at most k + 1 flights.
+What is the cheapest price to each city with at most 1 flight? And with at most 2?
+In each round, use only the prices of the round before.
+== tests
+cheapest(4, [[0, 1, 100], [1, 2, 100], [2, 3, 100], [0, 3, 500]], 0, 3, 1) -> 500
+cheapest(4, [[0, 1, 100], [1, 2, 100], [2, 3, 100], [0, 3, 500]], 0, 3, 2) -> 300
+cheapest(3, [[0, 1, 100], [1, 2, 100]], 0, 2, 0) -> -1
+cheapest(2, [[0, 1, 5]], 0, 1, 3) -> 5
+== why
+Plain Dijkstra is wrong here: a cheap way with many stops can hide a more expensive way with few stops. The copy `old = price[:]` is necessary. Without it, one round could use several flights in a row.
+== ask
+Can prices be negative? | No.
+== way Brute force: try every way | O(nᵏ⁺¹) | O(k)
+Go along every flight with recursion, until the stops are used up.
+---code
+def cheapest(n, flights, src, dst, k):
+    near = {}
+    for a, b, p in flights:
+        near.setdefault(a, []).append((b, p))
+    def go(city, left):
+        if city == dst:
+            return 0
+        if left < 0:
+            return float("inf")
+        return min((p + go(b, left - 1) for b, p in near.get(city, [])), default=float("inf"))
+    best = go(src, k)
+    return best if best < float("inf") else -1
+---count
+In each city there are up to n ways to go on, and you make k + 1 flights.
+Space: the open calls, O(k).
+---next
+Many ways pass the same city with the same number of flights. What do you have to remember for each city?
+== best O(k · E) | O(n) | Best: one round for each flight
+Keep the best price to each city. Each round allows one more flight. Repeat k + 1 times.
+---count
+k + 1 rounds over E flights: O(k · E).
+Space: two lists of prices, O(n).
+== run
+graph: 0 0 1, 1 2 0, 2 5 0, 3 7 1
+edges: flights
+arrow: 1
+on: b if b is not None else -1
+label: {i: f"{p}" for i, p in enumerate(price)}
+hide: n, flights, src, dst, k, a, b, p, old, flight
+run: cheapest(4, [[0, 1, 100], [1, 2, 100], [2, 3, 100], [0, 3, 500]], 0, 3, 2) | Two stops
+---
+def cheapest(n, flights, src, dst, k):
+    price = [float("inf")] * n
+    price[src] = 0                               #: The start costs 0. All other cities are unknown.
+    for flight in range(1, k + 2):
+        old = price[:]                           #: Round {flight}: now up to {flight} flights. Use the old prices {old}.
+        for a, b, p in flights:
+            if old[a] + p < price[b]:
+                price[b] = old[a] + p            #: City {b} through city {a}: {old[a]} + {p} = {price[b]}. That is cheaper.
+    return price[dst] if price[dst] < float("inf") else -1       #: The cheapest price to city {dst} is {price[dst]}.
+#### count_components | Number of Connected Components | 323 | Union-find | must | 14 | gr-union
+There are `n` nodes, 0 to n − 1, and a list of edges. Return the number of separate groups.
+
+```
+components(5, [[0, 1], [1, 2], [3, 4]])  ->  2
+```
+== hints
+At the start, every node is its own group.
+An edge joins two groups, if they are different. What happens to the number?
+How do you find out quickly whether two nodes are in the same group? Give each group a leader.
+== tests
+components(5, [[0, 1], [1, 2], [3, 4]]) -> 2
+components(3, []) -> 3
+components(4, [[0, 1], [1, 2], [2, 0]]) -> 2
+components(1, []) -> 1
+big: components(100000, [[i, i + 1] for i in range(99999)]) -> 1
+== why
+Union-find is the best choice when edges **arrive one by one** and you are asked in between. For a fixed graph, a simple search has the same cost. The line `parent[x] = parent[parent[x]]` makes the paths shorter on the way. With it, `find` is almost O(1).
+== ask
+Can an edge appear twice? | Yes. It changes nothing.
+== way Brute force: give all a new name | O(n · E) | O(n)
+Each node has a group name. For each edge, rename the whole group of one side.
+---code
+def components(n, edges):
+    group = list(range(n))
+    for a, b in edges:
+        x, y = group[a], group[b]
+        if x != y:
+            group = [x if g == y else g for g in group]
+    return len(set(group))
+---count
+Each of the E edges can rename up to n nodes: O(n · E).
+Space: the names, O(n).
+---next
+Renaming everybody is slow. What if only the **leader** of a group gets a new leader?
+== way Better: search from each new node | O(n + E) | O(n + E)
+Build the lists of neighbours. Start a search at every node that was not seen, and count the starts.
+---code
+def components(n, edges):
+    near = [[] for _ in range(n)]
+    for a, b in edges:
+        near[a].append(b)
+        near[b].append(a)
+    seen, count = set(), 0
+    for i in range(n):
+        if i not in seen:
+            count += 1
+            seen.add(i)
+            todo = [i]
+            while todo:
+                for j in near[todo.pop()]:
+                    if j not in seen:
+                        seen.add(j)
+                        todo.append(j)
+    return count
+---count
+Each node and each edge is visited a fixed number of times: O(n + E).
+Space: the neighbours and the seen nodes, O(n + E).
+---next
+Very good for a fixed graph. Now the edges arrive one after the other, and you must know the count after each one.
+== best O(n + E) almost | O(n) | Best: union-find
+Each node points to a parent, and the last one is the leader of the group. An edge connects two leaders.
+---count
+With the shorter paths, `find` takes a few steps on average: almost O(1) for each edge.
+Space: one parent for each node, O(n).
+== run
+graph: 0 0 0, 1 1.6 0, 2 3.2 0, 3 5 0, 4 6.6 0
+edges: [(i, p) for i, p in enumerate(parent) if i != p]
+arrow: 1
+on: None
+label: {i: "leader" for i, p in enumerate(parent) if i == p}
+hide: n, edges, parent
+show: parent=parent
+run: components(5, [[0, 1], [3, 4], [1, 2], [0, 2]]) | Two groups
+---
+def components(n, edges):
+    parent = list(range(n))                  #: Every node is its own leader: {n} groups.
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]    # make the path shorter
+            x = parent[x]
+        return x
+    count = n
+    for a, b in edges:
+        x, y = find(a), find(b)              #: The edge {a} - {b}: the leader of {a} is {x}, the leader of {b} is {y}.
+        if x != y:                           #: Different groups. Join them. || The same leader. They are already in one group.
+            parent[x] = y
+            count -= 1                       #: {x} now points to {y}. {count} groups are left.
+    return count                             #: All edges are used.
+#### redundant_edge | Redundant Connection | 684 | Union-find | extra | 14 | gr-union
+A tree with `n` nodes (1 to n) got one extra edge. Return the edge that can be removed so that it is a tree again. If there are several, return the last one in the list.
+
+```
+extra_edge([[1, 2], [1, 3], [2, 3]])  ->  [2, 3]
+```
+== hints
+Add the edges one by one. When does a circle appear?
+An edge between two nodes that are **already** connected closes a circle.
+== tests
+extra_edge([[1, 2], [1, 3], [2, 3]]) -> [2, 3]
+extra_edge([[1, 2], [2, 3], [3, 4], [1, 4], [1, 5]]) -> [1, 4]
+extra_edge([[1, 2], [2, 3], [1, 3]]) -> [1, 3]
+== why
+"Are these two already connected?" is exactly what union-find answers. The same test is the core of Kruskal's algorithm for the cheapest network.
+== ask
+Is there exactly one extra edge? | Yes.
+== way Brute force: a search before each edge | O(n²) | O(n)
+Before you add an edge, search whether one end already reaches the other.
+---code
+def extra_edge(edges):
+    near = {}
+    for a, b in edges:
+        seen, todo = {a}, [a]
+        while todo:
+            for j in near.get(todo.pop(), []):
+                if j not in seen:
+                    seen.add(j)
+                    todo.append(j)
+        if b in seen:
+            return [a, b]
+        near.setdefault(a, []).append(b)
+        near.setdefault(b, []).append(a)
+---count
+n edges, and each search visits up to n nodes: O(n²).
+Space: the neighbours, O(n).
+---next
+You only ask whether two nodes are in the same group.
+== best O(n) almost | O(n) | Best: union-find
+Join the groups of both ends. If they already have the same leader, this edge closes the circle.
+---count
+Each edge needs two `find` calls, almost O(1) each.
+Space: one parent for each node, O(n).
+== run
+graph: 1 0 0, 2 2 0, 3 2 2, 4 0 2
+edges: edges
+on: None
+hide: edges, parent
+show: parent=parent
+run: extra_edge([[1, 2], [2, 3], [3, 4], [1, 4]]) | The last one closes it
+---
+def extra_edge(edges):
+    parent = {}
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for a, b in edges:
+        x, y = find(a), find(b)
+        if x == y:                           #: The edge {a} - {b}: both have the leader {x}. They are already connected, so this edge closes a circle. || The edge {a} - {b}: leaders {x} and {y} are different. Join them.
+            return [a, b]
+        parent[x] = y
+#### accounts_merge | Accounts Merge | 721 | Union-find | must | 26 | gr-union
+Each account is `[name, email, email, ...]`. Two accounts belong to the same person if they share an email. Return the merged accounts as `[name, sorted emails ...]`, in any order.
+
+```
+[["Ana", "a@x", "b@x"], ["Ana", "b@x", "c@x"], ["Ana", "d@x"]]
+   ->  [["Ana", "a@x", "b@x", "c@x"], ["Ana", "d@x"]]
+```
+== hints
+Equal names do not mean the same person. What does?
+A shares an email with B, and B with C. So A and C are the same person. Which structure joins groups like this?
+Remember for each email the first account that has it. If it appears again, join both accounts.
+== tests
+merge_accounts([["Ana", "a@x", "b@x"], ["Ana", "b@x", "c@x"], ["Ana", "d@x"]]) ~> [["Ana", "a@x", "b@x", "c@x"], ["Ana", "d@x"]]
+merge_accounts([["Ben", "b@x"], ["Ben", "b@x"]]) ~> [["Ben", "b@x"]]
+merge_accounts([["Cy", "1@x", "2@x"], ["Cy", "3@x", "4@x"], ["Cy", "2@x", "3@x"]]) ~> [["Cy", "1@x", "2@x", "3@x", "4@x"]]
+merge_accounts([]) -> []
+== why
+In data work this is called entity resolution: find all records of one customer. Real systems also compare similar names and addresses, and then join the matches with union-find.
+== ask
+Can two people have the same name? | Yes.
+Do accounts with the same email always have the same name? | Yes.
+== way Brute force: join until nothing changes | O(n² · m) | O(n · m)
+Keep sets of emails. For each new account, join it with every set that shares an email.
+---code
+def merge_accounts(accounts):
+    groups = []
+    for name, *emails in accounts:
+        new, rest = set(emails), []
+        for g_name, g in groups:
+            if g & new:
+                new |= g
+            else:
+                rest.append((g_name, g))
+        groups = rest + [(name, new)]
+    return [[name] + sorted(g) for name, g in groups]
+---count
+Each new account is compared with all groups before it: O(n² · m) for n accounts with m emails.
+Space: all emails, O(n · m).
+---next
+You only have to look at groups that share an email. How do you find them at once?
+== best O(N log N) | O(N) | Best: union-find over the accounts
+A dict stores the first account of each email. If an email appears again, join the two accounts. `N` is the number of all emails.
+---count
+Each email is one dict step and at most one join, almost O(1). Sorting the emails costs O(N log N).
+Space: the dict and the groups, O(N).
+== run
+hide: accounts, name, emails, groups, i, e, parent, top
+show: parent=parent
+run: merge_accounts([["Ana", "a@x", "b@x"], ["Ana", "d@x"], ["Ana", "b@x", "c@x"]]) | Accounts 0 and 2 belong together
+---
+def merge_accounts(accounts):
+    parent = list(range(len(accounts)))
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    owner = {}                                       # email -> first account with it
+    for i, (name, *emails) in enumerate(accounts):
+        for e in emails:
+            if e in owner:
+                parent[find(i)] = find(owner[e])     #: Account {i} has `{e}`, and account {owner[e]} has it too. Join them.
+            else:
+                owner[e] = i                         #: `{e}` is new. It belongs to account {i}.
+    groups = {}
+    for e, i in owner.items():
+        top = find(i)
+        groups.setdefault(top, []).append(e)         #: The leader of `{e}` is account {top}. Add it to that group.
+    return [[accounts[i][0]] + sorted(g) for i, g in groups.items()]     #: {len(groups)} people are left.
+#### backprop | Backpropagation on a Small Graph | - | Graph in ML | ml | 30 | gr-ai
+A formula is given as steps: `{"c": ("*", "a", "b"), "y": ("+", "c", "b")}` means `c = a * b` and `y = c + b`. The steps can be in any order. `inputs` gives the values of the first nodes. Return, for each input, how much `out` changes when this input changes a little (its gradient).
+
+```
+backward({"c": ("*", "a", "b"), "y": ("+", "c", "b")}, {"a": 2, "b": 3}, "y")
+  ->  {"a": 3, "b": 3}         y = a·b + b     dy/da = b = 3     dy/db = a + 1 = 3
+```
+== hints
+First compute all values, from the inputs to the output. Each step needs its two inputs first. Which algorithm gives this order?
+Then go backwards. The gradient of `out` is 1.
+For `n = a * b`: a gets `grad[n] * b`, and b gets `grad[n] * a`. What if `b` is used twice?
+== tests
+backward({"c": ("*", "a", "b"), "y": ("+", "c", "b")}, {"a": 2, "b": 3}, "y") -> {"a": 3, "b": 3}
+backward({"y": ("*", "x", "x")}, {"x": 5}, "y") -> {"x": 10}
+backward({"y": ("+", "c", "d"), "d": ("*", "x", "c"), "c": ("+", "x", "x")}, {"x": 3}, "y") -> {"x": 14}
+backward({"y": ("+", "a", "a")}, {"a": 1, "z": 7}, "y") -> {"a": 2, "z": 0}
+big: backward({f"n{i + 1}": ("+", f"n{i}", f"n{i}") for i in range(300)}, {"n0": 1}, "n300") == {"n0": 2 ** 300} -> True
+== why
+Two points decide. First: gradients are **added** (`+=`), because a node can be used several times. Second: a node may pass its gradient on only after **all** its users have added theirs. The reversed topological order guarantees that. PyTorch's autograd does the same with tensors.
+== ask
+Which operations exist? | Only `+` and `*`.
+Can a node be used more than once? | Yes.
+== way Brute force: the chain rule for each input | O(2ⁿ) | O(n)
+Compute the derivative of a node from the derivatives of its two inputs, with recursion.
+---code
+def backward(ops, inputs, out):
+    def value(n):
+        if n in inputs:
+            return inputs[n]
+        op, a, b = ops[n]
+        return value(a) + value(b) if op == "+" else value(a) * value(b)
+    def d(n, x):
+        if n in inputs:
+            return 1 if n == x else 0
+        op, a, b = ops[n]
+        if op == "+":
+            return d(a, x) + d(b, x)
+        return d(a, x) * value(b) + d(b, x) * value(a)
+    return {x: d(out, x) for x in inputs}
+---count
+A node that is used twice is computed twice, and so is everything below it. In a chain of 30 such nodes, that is about a billion calls.
+Space: the open calls, O(n).
+---next
+You compute the same parts again, and you start new for every input. A model has millions of inputs and one output. In which direction should you go?
+== best O(n) | O(n) | Best: one walk forwards, one backwards
+Compute the values in topological order. Go through the order backwards, and let each node add its share to its two inputs.
+---count
+Each node is visited once forwards and once backwards, with O(1) work: O(n) for **all** inputs together.
+Space: a value and a gradient for each node, O(n).
+== run
+graph: a 0 0, b 0 2, c 2.6 0, y 5.2 1
+edges: [(x, n) for n, (_, a, b) in ops.items() for x in (a, b)]
+arrow: 1
+on: n if grad else None
+label: {k: f"grad {v}" for k, v in (grad or {}).items()}
+hide: ops, inputs, n, op, a, b, order, value, grad, k
+show: value=dict(value) ;; grad=dict(grad) if grad else None
+run: backward({"c": ("*", "a", "b"), "y": ("+", "c", "b")}, {"a": 2, "b": 3}, "y") | b is used twice
+---
+def backward(ops, inputs, out):
+    value, order, grad = dict(inputs), [], {}
+    def visit(n):                                    # inputs first, then the node
+        if n in value:
+            return
+        op, a, b = ops[n]
+        visit(a)
+        visit(b)
+        value[n] = value[a] + value[b] if op == "+" else value[a] * value[b]
+        order.append(n)
+    visit(out)                                       #: Forwards: compute every value. The order is {order}.
+    grad = {k: 0 for k in value}
+    grad[out] = 1                                    #: Backwards: `{out}` changes by 1 when `{out}` changes by 1.
+    for n in reversed(order):
+        op, a, b = ops[n]
+        grad[a] += grad[n] * (1 if op == "+" else value[b])      #: `{n} = {a} {op} {b}`: `{a}` gets {grad[n]} · {1 if op == "+" else value[b]}. Its gradient is now {grad[a]}.
+        grad[b] += grad[n] * (1 if op == "+" else value[a])      #: `{b}` gets {grad[n]} · {1 if op == "+" else value[a]}. Its gradient is now {grad[b]}.
+    return {k: grad[k] for k in inputs}              #: The gradients of the inputs are ready.
+==== DRILLS
+## predict | Neighbours of both sides
+near = {}
+for a, b in [(1, 2), (1, 3), (3, 2)]:
+    near.setdefault(a, []).append(b)
+    near.setdefault(b, []).append(a)
+print(near[2], near[3])
+---why
+Without a direction, each edge is stored at both ends. 2 is connected with 1 and 3, and 3 with 1 and 2.
+
+## predict | Order of a breadth-first search
+from collections import deque
+near = {"a": ["b", "c"], "b": ["d"], "c": ["d"], "d": []}
+q, seen = deque(["a"]), {"a"}
+out = []
+while q:
+    x = q.popleft()
+    out.append(x)
+    for y in near[x]:
+        if y not in seen:
+            seen.add(y)
+            q.append(y)
+print("".join(out))
+---why
+First the start, then its neighbours b and c, then d. d is added only once, because it is marked when it enters the queue.
+
+## predict | Who is the leader?
+parent = {1: 1, 2: 1, 3: 2, 4: 4}
+def find(x):
+    while parent[x] != x:
+        x = parent[x]
+    return x
+print(find(3), find(4), find(3) == find(2))
+---why
+3 points to 2, 2 points to 1, and 1 points to itself. So 1 is the leader of 1, 2 and 3.
+
+## bug | It never ends
+def reachable(near, start):
+    todo, out = [start], []
+    while todo and len(out) < 99:
+        x = todo.pop()
+        out.append(x)
+        todo += near[x]
+    return sorted(out)
+---tests
+reachable({1: [2], 2: [1]}, 1) -> [1, 2]
+reachable({1: [2, 3], 2: [3], 3: []}, 1) -> [1, 2, 3]
+---fix
+def reachable(near, start):
+    todo, seen = [start], {start}
+    while todo:
+        x = todo.pop()
+        for y in near[x]:
+            if y not in seen:
+                seen.add(y)
+                todo.append(y)
+    return sorted(seen)
+---why
+A graph can have circles, a tree cannot. Without a set of seen nodes, the walk goes round and round.
+
+## bug | Is there a circle?
+def has_circle(near):
+    """Directed graph."""
+    seen = set()
+    def visit(x):
+        if x in seen:
+            return True
+        seen.add(x)
+        return any(visit(y) for y in near[x])
+    return any(visit(x) for x in near if x not in seen)
+---tests
+has_circle({1: [2], 2: [1]}) -> True
+has_circle({1: [2, 3], 2: [3], 3: []}) -> False
+has_circle({1: []}) -> False
+---fix
+def has_circle(near):
+    """Directed graph."""
+    state = {}                      # 1: on the current path, 2: finished
+    def visit(x):
+        if x in state:
+            return state[x] == 1
+        state[x] = 1
+        if any(visit(y) for y in near[x]):
+            return True
+        state[x] = 2
+        return False
+    return any(visit(x) for x in near)
+---why
+Node 3 is reached on two ways, but that is no circle. Only a node that is still **on the current path** closes one. So you need three states: new, on the path, finished.
+
+## bug | The price of the round
+def best(n, flights, rounds):
+    """Cheapest price from city 0 with at most `rounds` flights."""
+    price = [0] + [999] * (n - 1)
+    for _ in range(rounds):
+        for a, b, p in flights:
+            price[b] = min(price[b], price[a] + p)
+    return price
+---tests
+best(3, [[0, 1, 5], [1, 2, 5]], 1) -> [0, 5, 999]
+best(3, [[0, 1, 5], [1, 2, 5]], 2) -> [0, 5, 10]
+---fix
+def best(n, flights, rounds):
+    """Cheapest price from city 0 with at most `rounds` flights."""
+    price = [0] + [999] * (n - 1)
+    for _ in range(rounds):
+        old = price[:]
+        for a, b, p in flights:
+            price[b] = min(price[b], old[a] + p)
+    return price
+---why
+The second flight used a price that was set in the same round. So two flights happened in one round. Read from a copy.
+
+## fill | Four neighbours
+def near(r, c, R, C):
+    """The neighbours of a cell that are inside the grid."""
+    cells = [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)]
+    return [(a, b) for a, b in cells if ____]
+---tests
+near(0, 0, 2, 2) -> [(1, 0), (0, 1)]
+near(1, 1, 3, 3) -> [(2, 1), (0, 1), (1, 2), (1, 0)]
+near(0, 0, 1, 1) -> []
+---answer
+0 <= a < R and 0 <= b < C
+---why
+Check both numbers. Without `0 <= a`, the index -1 silently reads the last row.
+
+## fill | The shortest distance
+from collections import deque
+
+def steps(near, a, b):
+    q, dist = deque([a]), {a: 0}
+    while q:
+        x = q.popleft()
+        for y in near[x]:
+            if y not in dist:
+                dist[y] = ____
+                q.append(y)
+    return dist.get(b, -1)
+---tests
+steps({1: [2], 2: [3], 3: []}, 1, 3) -> 2
+steps({1: [], 2: []}, 1, 2) -> -1
+steps({1: [2, 3], 2: [3], 3: []}, 1, 3) -> 1
+---answer
+dist[x] + 1
+---why
+A neighbour is one step further than the node that found it. The dict also serves as the set of seen nodes.
+
+## fill | Shorter paths
+def find(parent, x):
+    while parent[x] != x:
+        parent[x] = ____
+        x = parent[x]
+    return x
+---tests
+find([0, 0, 1, 2], 3) -> 0
+find([0, 1], 1) -> 1
+(lambda p: (find(p, 3), p))([0, 0, 1, 2]) -> (0, [0, 0, 1, 1])
+---answer
+parent[parent[x]]
+---why
+Each node on the way now points to its grandparent. So the path becomes about half as long with every call.
+
+## cost | Walk through a graph
+def walk(near, start):     # n nodes, E edges
+    todo, seen = [start], {start}
+    while todo:
+        for y in near[todo.pop()]:
+            if y not in seen:
+                seen.add(y)
+                todo.append(y)
+    return len(seen)
+---options
+O(n) ; O(n + E) ; O(n · E) ; O(n²)
+---answer
+O(n + E)
+---why
+Each node is taken once, and the inner loop runs over its edges. All inner loops together read each edge once or twice.
+
+## cost | A list of seen nodes
+def walk(near, start):     # n nodes, E edges
+    todo, seen = [start], [start]
+    while todo:
+        for y in near[todo.pop()]:
+            if y not in seen:
+                seen.append(y)
+                todo.append(y)
+    return len(seen)
+---options
+O(n + E) ; O(E log n) ; O(n · E) ; O(2ⁿ)
+---answer
+O(n · E)
+---why
+`y not in seen` reads a list: O(n) for each edge. Use a set. This small mistake is very common.
+
+## cost | Dijkstra with a heap
+import heapq
+
+def dijkstra(near, start):     # n nodes, E edges
+    heap, dist = [(0, start)], {}
+    while heap:
+        d, x = heapq.heappop(heap)
+        if x not in dist:
+            dist[x] = d
+            for y, w in near[x]:
+                heapq.heappush(heap, (d + w, y))
+    return dist
+---options
+O(n + E) ; O(E log E) ; O(n · E) ; O(n²)
+---answer
+O(E log E)
+---why
+Each edge makes one entry in the heap, and each entry costs log E. Because E is at most n², log E is at most 2 · log n. So you can also write O(E log n).

@@ -1,0 +1,846 @@
+@topic Backtracking
+#### subsets | Subsets | 78 | Backtracking, choose | must | 14 | bt-basics
+All numbers are different. Return all subsets, in any order. The empty one counts too.
+
+```
+subsets([1, 2, 3])  ->  [[], [1], [2], [3], [1, 2], [1, 3], [2, 3], [1, 2, 3]]
+```
+== hints
+For each number there are two choices. So how many subsets are there?
+Go through the numbers one by one: once without it, once with it.
+Undo the choice before you try the next one.
+== tests
+subsets([1, 2, 3]) ~> [[], [1], [2], [3], [1, 2], [1, 3], [2, 3], [1, 2, 3]]
+subsets([0]) ~> [[], [0]]
+subsets([]) -> [[]]
+len(subsets(list(range(10)))) -> 1024
+== why
+`path[:]` makes a copy. With `out.append(path)`, all results would be the same list, and at the end it is empty. That is the most common mistake in this topic.
+== ask
+Are all numbers different? | Yes.
+Does the order of the subsets matter? | No.
+== way First version: count in binary | O(n · 2ⁿ) | O(n · 2ⁿ)
+Each number from 0 to 2ⁿ − 1 describes one subset: bit `i` says whether item `i` is in it.
+---code
+def subsets(nums):
+    n = len(nums)
+    return [[nums[i] for i in range(n) if mask >> i & 1] for mask in range(2 ** n)]
+---count
+There are 2ⁿ numbers, and each one reads n bits.
+Space: the result, up to n items in each of 2ⁿ lists.
+---next
+Short and fast. But what if some subsets are not allowed, and you want to stop early?
+== best O(n · 2ⁿ) | O(n) besides the result | Best: choose, go on, undo
+At each number, first go on without it. Then add it, go on, and take it off again.
+---count
+There are 2ⁿ results, and copying one costs up to n. No method can be faster, because the result itself is this large.
+Space: one path and n open calls, O(n).
+== run
+trace: go
+hide: nums
+show: path=path ;; results=[str(x) for x in out]
+run: subsets([1, 2]) | Two numbers
+---
+def subsets(nums):
+    out, path = [], []
+    def go(i):
+        if i == len(nums):
+            out.append(path[:])              #: All numbers are decided. Store a copy of {path}.
+            return
+        go(i + 1)                            # without nums[i]
+        path.append(nums[i])                 #: Choose {nums[i]}. The path is now {path}.
+        go(i + 1)                            # with nums[i]
+        path.pop()                           #: Undo: take {nums[i]} off again. The path is {path}.
+    go(0)
+    return out
+#### subsets_dup | Subsets II | 90 | Backtracking, choose | extra | 18 | bt-choose
+The numbers can repeat. Return all **different** subsets.
+
+```
+subsets_dup([1, 2, 2])  ->  [[], [1], [2], [1, 2], [2, 2], [1, 2, 2]]
+```
+== hints
+Sort the numbers first. Then equal ones stand next to each other.
+At one place of the path, do not use the same value twice.
+In the loop: skip a number if it is equal to the one before it **in the same loop**.
+== tests
+subsets_dup([1, 2, 2]) ~> [[], [1], [2], [1, 2], [2, 2], [1, 2, 2]]
+subsets_dup([0]) ~> [[], [0]]
+subsets_dup([2, 1, 2]) ~> [[], [1], [2], [1, 2], [2, 2], [1, 2, 2]]
+subsets_dup([3, 3, 3]) ~> [[], [3], [3, 3], [3, 3, 3]]
+== why
+`i > start` and not `i > 0`. The first number of each loop is always allowed, also if it is equal to the last chosen one. That is how `[2, 2]` is found. The same line solves Combination Sum II and Permutations II (with small changes).
+== ask
+Is `[1, 2]` the same as `[2, 1]`? | Yes, as a subset it is the same.
+== way Brute force: make all, remove doubles | O(n · 2ⁿ) | O(n · 2ⁿ)
+Build all subsets of the sorted list and keep each one once in a set.
+---code
+def subsets_dup(nums):
+    nums = sorted(nums)
+    seen = set()
+    for mask in range(2 ** len(nums)):
+        seen.add(tuple(x for i, x in enumerate(nums) if mask >> i & 1))
+    return [list(t) for t in seen]
+---count
+2ⁿ subsets are always built. For 20 equal numbers that is a million, but only 21 are different.
+Space: the set.
+---next
+Do not build the doubles at all. When does the same subset appear for the second time?
+== best O(n · 2ⁿ) | O(n) besides the result | Best: sort and skip equal ones
+Each call chooses the next number in a loop. In the same loop, a value is used only once.
+---count
+At most 2ⁿ results with up to n items. With many equal numbers it is much less.
+Space: the path and the open calls, O(n).
+== run
+trace: go
+hide: nums
+ptr sorted: i
+show: sorted=list(nums) ;; path=path
+run: subsets_dup([2, 1, 2]) | Two equal numbers
+---
+def subsets_dup(nums):
+    nums = sorted(nums)
+    out, path = [], []
+    def go(start):
+        out.append(path[:])                          #: Every path is a subset. Store {path}.
+        for i in range(start, len(nums)):
+            if i > start and nums[i] == nums[i - 1]:     #: {nums[i]} was already tried at this place. Skip it. || {nums[i]} is new at this place. Try it.
+                continue
+            path.append(nums[i])
+            go(i + 1)
+            path.pop()                               #: Undo {nums[i]}. The path is {path}.
+    go(0)
+    return out
+#### combination_sum | Combination Sum | 39 | Backtracking, choose | must | 18 | bt-choose
+All candidates are different and positive. Return all combinations with the sum `target`. You may use a number several times.
+
+```
+combos([2, 3, 6, 7], 7)  ->  [[2, 2, 3], [7]]
+```
+== hints
+How do you avoid finding `[2, 2, 3]` and `[2, 3, 2]`?
+Only go forward in the list: after a 3, never take a 2 again.
+Sort the candidates. When one is too large, all later ones are too large as well.
+== tests
+combos([2, 3, 6, 7], 7) ~> [[2, 2, 3], [7]]
+combos([2, 3, 5], 8) ~> [[2, 2, 2, 2], [2, 3, 3], [3, 5]]
+combos([2], 1) -> []
+combos([5, 2], 7) ~> [[2, 5]]
+len(combos([2, 3, 5, 7], 40)) -> 90
+== why
+`go(i, ...)` allows the same number again. `go(i + 1, ...)` uses each number at most once (Combination Sum II). If you only need the **number** of combinations, or the smallest one, use dynamic programming. Listing all of them needs backtracking.
+== ask
+Can a number be used more than once? | Yes.
+Are all numbers positive? | Yes. Otherwise it could go on for ever.
+== way First version: how many of each | O((m + 1)ⁿ) | O(n)
+For each candidate, try 0, 1, 2, ... pieces of it. At the end, check whether nothing is missing. `m` is target / smallest number.
+---code
+def combos(nums, target):
+    out = []
+    def go(i, path, left):
+        if i == len(nums):
+            if left == 0:
+                out.append(path)
+            return
+        for k in range(left // nums[i] + 1):
+            go(i + 1, path + [nums[i]] * k, left - k * nums[i])
+    go(0, [], target)
+    return out
+---count
+At most m + 1 choices for each of the n candidates.
+Space: n open calls, besides the result.
+---next
+Every branch goes on to the last candidate, also when the rest is already too small for it. Can you stop earlier?
+== best O(nᵐ), m = target / smallest | O(m) | Best: only forward, and stop early
+Go through the sorted candidates. Take a number, stay at it, or go to the next. Stop the loop when a number is too large.
+---count
+The depth is at most m = target / smallest number, with up to n choices at each step. In practice stopping early removes most of it.
+Space: the path, O(m), besides the result.
+== run
+trace: go
+hide: nums, target
+show: path=path
+run: combos([2, 3, 6, 7], 7) | Normal case
+---
+def combos(nums, target):
+    nums = sorted(nums)
+    out, path = [], []
+    def go(start, left):
+        if left == 0:
+            out.append(path[:])              #: The sum is reached. Store {path}.
+            return
+        for i in range(start, len(nums)):
+            if nums[i] > left:               #: {nums[i]} is larger than the rest {left}. All later ones are too. Stop this loop. || Take {nums[i]}. Still missing: {left - nums[i]}.
+                break
+            path.append(nums[i])
+            go(i, left - nums[i])            # i, not i + 1: it may be used again
+            path.pop()
+    go(0, target)
+    return out
+#### letter_combinations | Letter Combinations of a Phone Number | 17 | Backtracking, choose | must | 12 | bt-choose
+On an old phone, each digit from 2 to 9 stands for 3 or 4 letters. Return all texts that the digits can mean. No digits give no text.
+
+```
+letters("23")  ->  ["ad", "ae", "af", "bd", "be", "bf", "cd", "ce", "cf"]
+```
+== hints
+The first digit has 3 choices, the second one 3 as well. How many texts are there?
+The depth of the recursion is the number of digits.
+What should `""` return?
+== tests
+letters("23") ~> ["ad", "ae", "af", "bd", "be", "bf", "cd", "ce", "cf"]
+letters("") -> []
+letters("2") ~> ["a", "b", "c"]
+len(letters("7979")) -> 256
+== why
+Texts cannot be changed in Python. So `go(i + 1, text + c)` makes a new text, and there is nothing to undo. With a list you would have to call `pop`. The same pattern builds every combination of settings, one list of options after the other.
+== ask
+What about an empty input? | Return an empty list.
+== way First version: one digit at a time | O(n · 4ⁿ) | O(n · 4ⁿ)
+Start with one empty text. For each digit, attach every letter to every text so far.
+---code
+KEYS = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl", "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+
+def letters(digits):
+    if not digits:
+        return []
+    out = [""]
+    for d in digits:
+        out = [text + c for text in out for c in KEYS[d]]
+    return out
+---count
+At most 4ⁿ texts with n letters.
+Space: all texts of the last round.
+---next
+This holds all half-finished texts in memory. Can you go through them one after the other?
+== best O(n · 4ⁿ) | O(n) besides the result | Best: one call for each digit
+Each call chooses one letter for its digit and calls itself for the next digit.
+---count
+At most 4ⁿ texts, and building each one costs up to n.
+Space: n open calls, O(n), besides the result.
+== run
+trace: go
+hide: digits, c
+show: results=out
+run: letters("27") | Two digits
+---
+KEYS = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl", "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+
+def letters(digits):
+    out = []
+    def go(i, text):
+        if i == len(digits):                 #: `{text}` is complete. Store it. || Digit `{digits[i]}` can be one of `{KEYS[digits[i]]}`.
+            out.append(text)
+            return
+        for c in KEYS[digits[i]]:
+            go(i + 1, text + c)
+    if digits:
+        go(0, "")
+    return out
+#### grid_configs | All Settings of a Grid Search | - | Backtracking in ML | ml | 16 | bt-choose
+`space` holds the possible values of each setting. `limit(config)` says whether a half-finished configuration is still allowed. Return all complete configurations that are allowed, in the order of the lists.
+
+```
+space = {"batch": [32, 64], "length": [512, 1024]}
+configs(space, lambda c: c.get("batch", 0) * c.get("length", 0) <= 32768)
+  ->  [{"batch": 32, "length": 512}, {"batch": 32, "length": 1024}, {"batch": 64, "length": 512}]
+```
+== hints
+Without the limit it is `itertools.product`. How does it look with recursion?
+Check the limit after each choice. If it fails, nothing below it can be correct.
+Make a copy when you store a configuration.
+== tests
+configs({"batch": [32, 64], "length": [512, 1024]}, lambda c: c.get("batch", 0) * c.get("length", 0) <= 32768) -> [{"batch": 32, "length": 512}, {"batch": 32, "length": 1024}, {"batch": 64, "length": 512}]
+configs({"lr": [1, 2], "wd": [0]}, lambda c: True) -> [{"lr": 1, "wd": 0}, {"lr": 2, "wd": 0}]
+configs({}, lambda c: True) -> [{}]
+configs({"a": [1, 2]}, lambda c: False) -> []
+== why
+The limit must be **safe for half-finished configurations**: if it says no, every complete version must be wrong too. Then you may cut. A limit like "the sum must be at least 10" cannot be checked early. In practice, random search often finds good settings faster than a full grid.
+== ask
+Can the limit be checked before all values are set? | Yes. It returns True if it cannot decide yet.
+== way Brute force: all, then filter | O(all combinations) | O(1) besides the result
+Build every combination and test the limit at the end.
+---code
+from itertools import product
+
+def configs(space, limit):
+    if not space:
+        return [{}]
+    out = []
+    for values in product(*space.values()):
+        c = dict(zip(space, values))
+        if limit(c):
+            out.append(c)
+    return out
+---count
+The number of combinations is the product of all list lengths. Six settings with 10 values are a million.
+Space: one combination at a time.
+---next
+If batch 4096 is already too large, why try it with every learning rate?
+== best O(allowed part) | O(number of settings) | Best: check after each choice
+Set one value, check the limit, and go on only if it holds.
+---count
+In the worst case it is the full product. But each failed check removes a whole branch.
+Space: one configuration and the open calls.
+== run
+trace: go
+hide: space, limit, names, i, name, v, out
+show: config=dict(config) ;; results=len(out)
+run: configs({"batch": [32, 64], "length": [512, 1024]}, lambda c: c.get("batch", 0) * c.get("length", 0) <= 32768) | With a memory limit
+---
+def configs(space, limit):
+    names, out, config = list(space), [], {}
+    def go(i):
+        if i == len(names):
+            out.append(dict(config))             #: All settings are chosen. Store a copy of {config}.
+            return
+        name = names[i]
+        for v in space[name]:
+            config[name] = v
+            if limit(config):                    #: `{name}` = {v} is allowed. Go on with the next setting. || `{name}` = {v} breaks the limit. Do not go further here.
+                go(i + 1)
+            del config[name]
+    go(0)
+    return out
+#### permutations | Permutations | 46 | Backtracking, order | must | 14 | bt-order
+All numbers are different. Return all orders.
+
+```
+permute([1, 2, 3])  ->  [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+```
+== hints
+For the first place there are n choices. For the second one n − 1.
+You need to know which numbers are already used.
+A set of used positions makes the check O(1).
+== tests
+sorted(permute([1, 2, 3])) -> [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+permute([1]) -> [[1]]
+len(permute([1, 2, 3, 4, 5, 6])) -> 720
+sorted(permute([0, 1])) -> [[0, 1], [1, 0]]
+== why
+In subsets you only go forward, because the order does not matter. Here the loop starts at 0 each time, and `used` prevents taking a number twice. Both things are the same template with one line changed.
+== ask
+Are all numbers different? | Yes.
+== way First version: insert everywhere | O(n · n!) | O(n · n!)
+Take all orders of the numbers without the last one. Insert the last one at every place.
+---code
+def permute(nums):
+    if not nums:
+        return [[]]
+    out = []
+    for p in permute(nums[:-1]):
+        for i in range(len(p) + 1):
+            out.append(p[:i] + [nums[-1]] + p[i:])
+    return out
+---count
+There are n! orders, and each one is copied: O(n · n!).
+Space: all orders of the last step.
+---next
+Correct. But you cannot stop early when an order is already bad. Build each order from left to right.
+== best O(n · n!) | O(n) besides the result | Best: fill place by place
+For each place, try every number that is not used yet.
+---count
+n! results, and copying each costs n.
+Space: the path and the used numbers, O(n).
+== run
+trace: go
+hide: nums, x
+show: path=path ;; results=len(out)
+run: permute([1, 2, 3]) | Three numbers
+---
+def permute(nums):
+    out, path, used = [], [], set()
+    def go():
+        if len(path) == len(nums):
+            out.append(path[:])              #: All places are filled. Store {path}.
+            return
+        for x in nums:
+            if x in used:
+                continue
+            path.append(x)                   #: Place {len(path)}: choose {x}. The path is {path}.
+            used.add(x)
+            go()
+            used.remove(x)
+            path.pop()
+    go()
+    return out
+#### generate_parentheses | Generate Parentheses | 22 | Backtracking, build | must | 16 | bt-build
+Return all valid texts with `n` pairs of brackets.
+
+```
+brackets(2)  ->  ["(())", "()()"]
+```
+== hints
+At each place there are only two choices. When is `(` allowed? When is `)` allowed?
+`(` is allowed while fewer than n are open. `)` is allowed if something is open.
+If you follow these two rules, you never build a wrong text.
+== tests
+brackets(3) ~> ["((()))", "(()())", "(())()", "()(())", "()()()"]
+brackets(1) -> ["()"]
+brackets(2) ~> ["(())", "()()"]
+len(brackets(8)) -> 1430
+== why
+You never have to check a finished text, because every step keeps it valid. That is the strongest form of cutting branches. The number of results is called the Catalan number: 1, 2, 5, 14, 42, ...
+== ask
+Only one kind of bracket? | Yes.
+== way Brute force: all texts, then check | O(n · 4ⁿ) | O(n)
+Build all texts with 2n brackets and keep the valid ones.
+---code
+from itertools import product
+
+def brackets(n):
+    def valid(t):
+        level = 0
+        for c in t:
+            level += 1 if c == "(" else -1
+            if level < 0:
+                return False
+        return level == 0
+    return ["".join(t) for t in product("()", repeat=2 * n) if valid(t)]
+---count
+There are 2²ⁿ = 4ⁿ texts, and each check reads 2n characters. For n = 8 that is 65,536 texts for 1,430 results.
+Space: one text at a time.
+---next
+Most texts are wrong after two or three characters. How do you see that early?
+== best O(4ⁿ / √n) | O(n) besides the result | Best: only allowed steps
+Add `(` while fewer than n were used. Add `)` while it closes something.
+---count
+Only beginnings of valid texts are built. Their number grows like 4ⁿ / √n.
+Space: 2n open calls, O(n).
+== run
+trace: go
+hide: n
+show: results=out
+run: brackets(2) | Two pairs
+---
+def brackets(n):
+    out = []
+    def go(text, opened, closed):
+        if len(text) == 2 * n:
+            out.append(text)                 #: `{text}` is complete.
+            return
+        if opened < n:                       #: `{text}`: {n - opened} more can be opened. Add `(`. || `{text}`: all {n} are opened. Only `)` is possible.
+            go(text + "(", opened + 1, closed)
+        if closed < opened:                  #: `{text}`: {opened - closed} open. Add `)`. || `{text}`: nothing is open, so `)` is not allowed.
+            go(text + ")", opened, closed + 1)
+    go("", 0, 0)
+    return out
+#### palindrome_partition | Palindrome Partitioning | 131 | Backtracking, build | extra | 20 | bt-build
+Cut a text into parts so that every part is a palindrome. Return all ways.
+
+```
+cut("aab")  ->  [["a", "a", "b"], ["aa", "b"]]
+```
+== hints
+What is the first part? Try every length.
+If the first part is a palindrome, the rest is the same problem again.
+If it is not, do not go further in this branch.
+== tests
+sorted(cut("aab")) -> [["a", "a", "b"], ["aa", "b"]]
+cut("a") -> [["a"]]
+sorted(cut("aaa")) -> [["a", "a", "a"], ["a", "aa"], ["aa", "a"], ["aaa"]]
+cut("ab") -> [["a", "b"]]
+== why
+"Choose the first part, then solve the rest" works for many texts: IP addresses, splitting into known words, tokenizing in all possible ways. If you need only the **smallest number** of cuts, use dynamic programming.
+== ask
+Is one letter a palindrome? | Yes. So there is always at least one way.
+== way Brute force: all cuts, then check | O(n · 2ⁿ) | O(n)
+Between two letters you can cut or not. Try all ways and keep those with only palindromes.
+---code
+def cut(s):
+    out, n = [], len(s)
+    for mask in range(2 ** (n - 1)):
+        parts, start = [], 0
+        for i in range(1, n + 1):
+            if i == n or mask >> (i - 1) & 1:
+                parts.append(s[start:i])
+                start = i
+        if all(p == p[::-1] for p in parts):
+            out.append(parts)
+    return out
+---count
+2ⁿ⁻¹ ways to cut, and each check reads n letters.
+Space: one way at a time.
+---next
+If the first part `ab` is no palindrome, all ways that begin with it are wrong. Skip them together.
+== best O(n · 2ⁿ) worst case | O(n) | Best: cut, check, go on
+Try each length for the next part. Go on only if the part is a palindrome.
+---count
+For a text like `aaaa` all ways are valid, so the worst case stays. For normal texts most branches end at once.
+Space: the path and the open calls, O(n).
+== run
+trace: go
+hide: s
+show: path=path
+run: cut("aab") | Two ways
+---
+def cut(s):
+    out, path = [], []
+    def go(start):
+        if start == len(s):
+            out.append(path[:])              #: The whole text is cut. Store {path}.
+            return
+        for end in range(start + 1, len(s) + 1):
+            part = s[start:end]
+            if part == part[::-1]:           #: `{part}` is a palindrome. Take it and go on with the rest. || `{part}` is no palindrome. Try a longer part.
+                path.append(part)
+                go(end)
+                path.pop()
+    go(0)
+    return out
+#### word_search | Word Search | 79 | Backtracking, grid | must | 22 | bt-grid
+Can you find the word in the grid? Go from letter to letter to a neighbour (up, down, left, right). Each cell may be used once.
+
+```
+A B C E
+S F C S      "ABCCED" -> True      "ABCB" -> False
+A D E E
+```
+== hints
+Every cell can be the start. From there, which neighbour fits the next letter?
+How do you prevent using a cell twice? Mark it while it is on the path.
+Remove the mark when you go back. Another path may need the cell.
+== tests
+exists([list("ABCE"), list("SFCS"), list("ADEE")], "ABCCED") -> True
+exists([list("ABCE"), list("SFCS"), list("ADEE")], "SEE") -> True
+exists([list("ABCE"), list("SFCS"), list("ADEE")], "ABCB") -> False
+exists([["a"]], "a") -> True
+exists([["a", "a"]], "aaa") -> False
+== why
+This is different from counting islands: there, a visited cell stays marked. Here the mark must go away, because another path may use the cell. To search for **many** words at once, put them into a trie and walk through grid and trie together.
+== ask
+Do diagonal steps count? | No.
+May I change the grid for a moment? | Yes, if I restore it.
+== way First version: a path as a list | O(R · C · 3ᵐ · m) | O(m)
+For each start, carry the list of used cells along and check whether the next cell is in it.
+---code
+def exists(grid, word):
+    R, C = len(grid), len(grid[0])
+    def go(r, c, path):
+        if not (0 <= r < R and 0 <= c < C) or (r, c) in path or grid[r][c] != word[len(path)]:
+            return False
+        path = path + [(r, c)]
+        if len(path) == len(word):
+            return True
+        return any(go(a, b, path) for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)))
+    return any(go(r, c, []) for r in range(R) for c in range(C))
+---count
+R · C starts, up to 3 new directions at each of the m letters. Each step also copies and searches the path: O(m).
+Space: the path, O(m).
+---next
+Copying the path and searching in it is not needed. Where else can you note that a cell is in use?
+== best O(R · C · 3ᵐ) | O(m) | Best: mark the cell, then restore it
+Replace the letter by `#` while the cell is on the path. Put it back when you leave.
+---count
+R · C starts. After the first letter there are at most 3 directions, because you do not go back: 3ᵐ paths.
+Space: m open calls.
+== run
+trace: go
+ptr board: r, c
+hide: grid, word, ok, letter, R, C
+show: board=grid
+run: exists([list("ABC"), list("SFC"), list("ADE")], "ABCCE") | A way exists
+run: exists([list("ABC"), list("BXX")], "ABC") | A dead end first
+---
+def exists(grid, word):
+    R, C = len(grid), len(grid[0])
+    def go(r, c, i):
+        if i == len(word):
+            return True                              #: All letters are found.
+        if not (0 <= r < R and 0 <= c < C) or grid[r][c] != word[i]:
+            return False
+        letter, grid[r][c] = grid[r][c], "#"         #: `{letter}` at ({r}, {c}) is letter number {i + 1}. Mark it as used.
+        ok = any(go(a, b, i + 1) for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)))
+        grid[r][c] = letter                          #: {"The word was found. Restore" if ok else "No way goes on from here. Restore"} `{letter}` at ({r}, {c}).
+        return ok
+    return any(go(r, c, 0) for r in range(R) for c in range(C))
+#### n_queens | N-Queens | 51 | Backtracking, grid | extra | 28 | bt-grid
+Place `n` queens on an n × n board so that no two attack each other: not in the same row, column or diagonal. Return all solutions as lists: for each row, the column of its queen.
+
+```
+queens(4)  ->  [[1, 3, 0, 2], [2, 0, 3, 1]]
+```
+== hints
+Each row has exactly one queen. So go row by row and choose the column.
+When are two cells on the same diagonal? Look at `row - column` and `row + column`.
+Three sets answer "is this column or diagonal free?" in O(1).
+== tests
+sorted(queens(4)) -> [[1, 3, 0, 2], [2, 0, 3, 1]]
+queens(1) -> [[0]]
+queens(3) -> []
+len(queens(6)) -> 4
+len(queens(7)) -> 40
+== why
+On one diagonal `row - column` is always the same, on the other one `row + column`. This small fact replaces a loop over all queens. On LeetCode the result is a drawing with `Q` and `.`. Make it at the very end.
+== ask
+Do you want all solutions or only the number? | All.
+== way Brute force: all orders | O(n · n!) | O(n)
+One queen in each row and column means: the columns are an order of 0 to n − 1. Try all orders and check the diagonals.
+---code
+from itertools import permutations
+
+def queens(n):
+    return [list(p) for p in permutations(range(n))
+            if len({r - c for r, c in enumerate(p)}) == n == len({r + c for r, c in enumerate(p)})]
+---count
+n! orders, and each check reads n queens. For n = 10 that is 3.6 million orders.
+Space: one order at a time.
+---next
+If the first two queens already attack each other, all orders with them are wrong. Check while you place.
+== best O(n!) but far less in practice | O(n) | Best: row by row with three sets
+Place a queen in a free column of the next row. Remember its column and both diagonals. Remove them when you go back.
+---count
+The first row has n choices, the next ones fewer and fewer: at most n!. The checks remove most of it.
+Space: three sets and the path, O(n).
+== run
+trace: go
+hide: n, c, r, cols, down, up, out
+show: row=r ;; board=[["Q" if k < len(path) and path[k] == j else "." for j in range(n)] for k in range(n)]
+run: queens(4) | Four queens
+---
+def queens(n):
+    out, path = [], []
+    cols, down, up = set(), set(), set()
+    def go(r):
+        if r == n:
+            out.append(path[:])              #: All rows have a queen. Store {path}.
+            return
+        for c in range(n):
+            if c in cols or r - c in down or r + c in up:
+                continue                     # attacked
+            path.append(c)                   #: Row {r}: column {c} is free. Place a queen.
+            cols.add(c); down.add(r - c); up.add(r + c)
+            go(r + 1)
+            cols.remove(c); down.remove(r - c); up.remove(r + c)
+            path.pop()                       #: Go back to row {r}: take the queen off column {c}.
+    go(0)
+    return out
+==== DRILLS
+## predict | The same list again
+out, path = [], []
+for x in [1, 2]:
+    path.append(x)
+    out.append(path)
+print(out)
+---why
+Both entries are the same list object. It holds `[1, 2]` at the end. Store a copy: `path[:]`.
+
+## predict | In which order?
+def go(i, text):
+    if i == 2:
+        print(text, end=" ")
+        return
+    go(i + 1, text + "a")
+    go(i + 1, text + "b")
+go(0, "")
+---why
+First the a-branch is finished completely, then the b-branch. So you get aa, ab, ba, bb.
+
+## predict | How many calls?
+calls = 0
+def go(i):
+    global calls
+    calls += 1
+    if i < 3:
+        go(i + 1)
+        go(i + 1)
+go(0)
+print(calls)
+---why
+1 + 2 + 4 + 8 = 15. With two calls each, the number of calls doubles at every level.
+
+## bug | Nothing is left at the end
+def subsets(nums):
+    out, path = [], []
+    def go(i):
+        if i == len(nums):
+            out.append(path)
+            return
+        go(i + 1)
+        path.append(nums[i])
+        go(i + 1)
+        path.pop()
+    go(0)
+    return sorted(out)
+---tests
+subsets([1]) -> [[], [1]]
+subsets([1, 2]) -> [[], [1], [1, 2], [2]]
+---fix
+def subsets(nums):
+    out, path = [], []
+    def go(i):
+        if i == len(nums):
+            out.append(path[:])
+            return
+        go(i + 1)
+        path.append(nums[i])
+        go(i + 1)
+        path.pop()
+    go(0)
+    return sorted(out)
+---why
+All results point to the same `path`, and it is empty at the end. Store a copy.
+
+## bug | The step that is not undone
+def pairs(nums):
+    """All combinations of two."""
+    out, path = [], []
+    def go(start):
+        if len(path) == 2:
+            out.append(path[:])
+            return
+        for i in range(start, len(nums)):
+            path.append(nums[i])
+            go(i + 1)
+    go(0)
+    return out
+---tests
+pairs([1, 2, 3]) -> [[1, 2], [1, 3], [2, 3]]
+pairs([1]) -> []
+---fix
+def pairs(nums):
+    """All combinations of two."""
+    out, path = [], []
+    def go(start):
+        if len(path) == 2:
+            out.append(path[:])
+            return
+        for i in range(start, len(nums)):
+            path.append(nums[i])
+            go(i + 1)
+            path.pop()
+    go(0)
+    return out
+---why
+Every `append` needs its `pop` after the call. Otherwise the old choice stays in the path.
+
+## bug | Both orders are counted
+def sums_to(nums, target):
+    """Combinations with this sum. Each number can be used again."""
+    out = []
+    def go(path, left):
+        if left == 0:
+            out.append(path)
+            return
+        for x in nums:
+            if x <= left:
+                go(path + [x], left - x)
+    go([], target)
+    return out
+---tests
+sums_to([1, 2], 3) -> [[1, 1, 1], [1, 2]]
+sums_to([2], 3) -> []
+---fix
+def sums_to(nums, target):
+    """Combinations with this sum. Each number can be used again."""
+    out = []
+    def go(start, path, left):
+        if left == 0:
+            out.append(path)
+            return
+        for i in range(start, len(nums)):
+            if nums[i] <= left:
+                go(i, path + [nums[i]], left - nums[i])
+    go(0, [], target)
+    return out
+---why
+`[1, 2]` and `[2, 1]` are the same combination. Pass a start position, and never go back in the list.
+
+## fill | Each number once
+def choose(nums, k):
+    """All combinations of k numbers."""
+    out = []
+    def go(start, path):
+        if len(path) == k:
+            out.append(path)
+            return
+        for i in range(start, len(nums)):
+            go(____, path + [nums[i]])
+    go(0, [])
+    return out
+---tests
+choose([1, 2, 3], 2) -> [[1, 2], [1, 3], [2, 3]]
+choose([1, 2], 1) -> [[1], [2]]
+choose([1], 2) -> []
+---answer
+i + 1
+---why
+`i + 1` means: go on after this number. `i` would allow it again, and `start + 1` would allow numbers from before.
+
+## fill | Skip equal values
+def combos(nums, k):
+    nums, out = sorted(nums), []
+    def go(start, path):
+        if len(path) == k:
+            out.append(path)
+            return
+        for i in range(start, len(nums)):
+            if ____ and nums[i] == nums[i - 1]:
+                continue
+            go(i + 1, path + [nums[i]])
+    go(0, [])
+    return out
+---tests
+combos([1, 2, 2], 2) -> [[1, 2], [2, 2]]
+combos([2, 2], 1) -> [[2]]
+combos([1, 1, 1], 3) -> [[1, 1, 1]]
+---answer
+i > start
+---why
+The first number of this loop is always allowed. Only later equal ones would give the same results again.
+
+## fill | The same diagonal
+def attack(a, b):
+    """a and b are (row, column). Are they on one diagonal?"""
+    return ____
+---tests
+attack((0, 0), (2, 2)) -> True
+attack((0, 2), (2, 0)) -> True
+attack((0, 0), (1, 2)) -> False
+---answer
+abs(a[0] - b[0]) == abs(a[1] - b[1])
+---why
+On a diagonal you go the same number of steps in both directions.
+
+## cost | All subsets
+def go(i, n):
+    if i == n:
+        return 1
+    return go(i + 1, n) + go(i + 1, n)
+# go(0, n)
+---options
+O(n) ; O(n²) ; O(2ⁿ) ; O(n!)
+---answer
+O(2ⁿ)
+---why
+Two calls at each of the n levels: 2 · 2 · 2 ... = 2ⁿ.
+
+## cost | All orders
+def go(used, n):
+    if len(used) == n:
+        return 1
+    return sum(go(used | {x}, n) for x in range(n) if x not in used)
+# number of results
+---options
+O(n²) ; O(2ⁿ) ; O(n!) ; O(nⁿ)
+---answer
+O(n!)
+---why
+n choices, then n − 1, then n − 2, ... The product is n!. 10! is already 3.6 million.
+
+## cost | Space of the path
+# A backtracking over n items, two choices each.
+# How much space does it use, WITHOUT the stored results?
+def go(i, path, n):
+    if i == n:
+        return
+    go(i + 1, path, n)
+    path.append(i)
+    go(i + 1, path, n)
+    path.pop()
+---options
+O(1) ; O(n) ; O(2ⁿ) ; O(n · 2ⁿ)
+---answer
+O(n)
+---why
+Only one path exists at a time, and at most n calls are open. The time is exponential, the space is not.

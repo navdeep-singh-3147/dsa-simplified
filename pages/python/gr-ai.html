@@ -1,0 +1,107 @@
+<header class="ph"><div class="eb">Graphs · Patterns</div><h1>Graphs in machine learning</h1><p class="lead">A neural network is a graph of small calculations, and training walks over it backwards. Being able to write this in 40 lines is a strong signal in an ML interview.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p><code>y = a * b + b</code> is a graph: <code>a</code> and <code>b</code> go into a multiplication, and its result and <code>b</code> go into an addition.</p>
+<p>To learn, you ask for each input: if I change it a little, how much does <code>y</code> change? That number is the <strong>gradient</strong>. You find it with one walk backwards, from <code>y</code> to the inputs.</p>
+<pre data-lang="text" data-file="The two rules you need"><code>n = a + b      a gets grad(n) * 1       b gets grad(n) * 1
+n = a * b      a gets grad(n) * b       b gets grad(n) * a
+A node that is used twice adds up both parts.</code></pre>
+<h2>Worked example: backpropagation</h2>
+<div class="lad" data-id="backprop"><script type="application/json">{"id": "backprop", "t": "Backpropagation on a Small Graph", "app": [{"n": "Brute force: the chain rule for each input", "t": "O(2ⁿ)", "s": "O(n)", "i": "<p>Compute the derivative of a node from the derivatives of its two inputs, with recursion.<\/p>", "c": "def backward(ops, inputs, out):\n    def value(n):\n        if n in inputs:\n            return inputs[n]\n        op, a, b = ops[n]\n        return value(a) + value(b) if op == \"+\" else value(a) * value(b)\n    def d(n, x):\n        if n in inputs:\n            return 1 if n == x else 0\n        op, a, b = ops[n]\n        if op == \"+\":\n            return d(a, x) + d(b, x)\n        return d(a, x) * value(b) + d(b, x) * value(a)\n    return {x: d(out, x) for x in inputs}\n", "k": ["A node that is used twice is computed twice, and so is everything below it. In a chain of 30 such nodes, that is about a billion calls.", "Space: the open calls, O(n)."], "q": "You compute the same parts again, and you start new for every input. A model has millions of inputs and one output. In which direction should you go?"}, {"n": "Best: one walk forwards, one backwards", "t": "O(n)", "s": "O(n)", "i": "<p>Compute the values in topological order. Go through the order backwards, and let each node add its share to its two inputs.<\/p>", "c": "def backward(ops, inputs, out):\n    value, order, grad = dict(inputs), [], {}\n    def visit(n):                                    # inputs first, then the node\n        if n in value:\n            return\n        op, a, b = ops[n]\n        visit(a)\n        visit(b)\n        value[n] = value[a] + value[b] if op == \"+\" else value[a] * value[b]\n        order.append(n)\n    visit(out)\n    grad = {k: 0 for k in value}\n    grad[out] = 1\n    for n in reversed(order):\n        op, a, b = ops[n]\n        grad[a] += grad[n] * (1 if op == \"+\" else value[b])\n        grad[b] += grad[n] * (1 if op == \"+\" else value[a])\n    return {k: grad[k] for k in inputs}\n", "k": ["Each node is visited once forwards and once backwards, with O(1) work: O(n) for <strong>all<\/strong> inputs together.", "Space: a value and a gradient for each node, O(n)."], "q": ""}], "why": "<p>Two points decide. First: gradients are <strong>added<\/strong> (<code>+=<\/code>), because a node can be used several times. Second: a node may pass its gradient on only after <strong>all<\/strong> its users have added theirs. The reversed topological order guarantees that. PyTorch's autograd does the same with tensors.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Backpropagation on a Small Graph<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Backpropagation on a Small Graph","file":"backprop.py","code":"def backward(ops, inputs, out):\n    value, order, grad = dict(inputs), [], {}\n    def visit(n):                                    # inputs first, then the node\n        if n in value:\n            return\n        op, a, b = ops[n]\n        visit(a)\n        visit(b)\n        value[n] = value[a] + value[b] if op == \"+\" else value[a] * value[b]\n        order.append(n)\n    visit(out)\n    grad = {k: 0 for k in value}\n    grad[out] = 1\n    for n in reversed(order):\n        op, a, b = ops[n]\n        grad[a] += grad[n] * (1 if op == \"+\" else value[b])\n        grad[b] += grad[n] * (1 if op == \"+\" else value[a])\n    return {k: grad[k] for k in inputs}","runs":[{"steps":[{"l":11,"n":"Forwards: compute every value. The order is ['c', 'y'].","v":[["graph",{"t":[[0.0,0.0,"a","",0,0],[0.0,2.0,"b","",0,0],[2.6,0.0,"c","",0,0],[5.2,1.0,"y","",0,0]],"e":[[0,2],[1,2],[2,3],[1,3]],"w":["","","",""],"d":1,"z":[]}],["out",{"x":"'y'"}],["value",{"d":[["a","2"],["b","3"],["c","6"],["y","9"]]}]]},{"l":13,"n":"Backwards: `y` changes by 1 when `y` changes by 1.","v":[["graph",{"t":[[0.0,0.0,"a","grad 0",0,0],[0.0,2.0,"b","grad 0",0,0],[2.6,0.0,"c","grad 0",0,0],[5.2,1.0,"y","grad 1",0,0]],"e":[[0,2],[1,2],[2,3],[1,3]],"w":["","","",""],"d":1,"z":[]}],["out",{"x":"'y'"}],["value",{"d":[["a","2"],["b","3"],["c","6"],["y","9"]]}],["grad",{"d":[["a","0"],["b","0"],["c","0"],["y","1"]]}]]},{"l":16,"n":"`y = c + b`: `c` gets 1 · 1. Its gradient is now 1.","v":[["graph",{"t":[[0.0,0.0,"a","grad 0",0,0],[0.0,2.0,"b","grad 0",0,0],[2.6,0.0,"c","grad 1",0,0],[5.2,1.0,"y","grad 1",0,1]],"e":[[0,2],[1,2],[2,3],[1,3]],"w":["","","",""],"d":1,"z":[]}],["out",{"x":"'y'"}],["value",{"d":[["a","2"],["b","3"],["c","6"],["y","9"]]}],["grad",{"d":[["a","0"],["b","0"],["c","1"],["y","1"]]}]]},{"l":17,"n":"`b` gets 1 · 1. Its gradient is now 1.","v":[["graph",{"t":[[0.0,0.0,"a","grad 0",0,0],[0.0,2.0,"b","grad 1",0,0],[2.6,0.0,"c","grad 1",0,0],[5.2,1.0,"y","grad 1",0,1]],"e":[[0,2],[1,2],[2,3],[1,3]],"w":["","","",""],"d":1,"z":[]}],["out",{"x":"'y'"}],["value",{"d":[["a","2"],["b","3"],["c","6"],["y","9"]]}],["grad",{"d":[["a","0"],["b","1"],["c","1"],["y","1"]]}]]},{"l":16,"n":"`c = a * b`: `a` gets 1 · 3. Its gradient is now 3.","v":[["graph",{"t":[[0.0,0.0,"a","grad 3",0,0],[0.0,2.0,"b","grad 1",0,0],[2.6,0.0,"c","grad 1",0,1],[5.2,1.0,"y","grad 1",0,0]],"e":[[0,2],[1,2],[2,3],[1,3]],"w":["","","",""],"d":1,"z":[]}],["out",{"x":"'y'"}],["value",{"d":[["a","2"],["b","3"],["c","6"],["y","9"]]}],["grad",{"d":[["a","3"],["b","1"],["c","1"],["y","1"]]}]]},{"l":17,"n":"`b` gets 1 · 2. Its gradient is now 3.","v":[["graph",{"t":[[0.0,0.0,"a","grad 3",0,0],[0.0,2.0,"b","grad 3",0,0],[2.6,0.0,"c","grad 1",0,1],[5.2,1.0,"y","grad 1",0,0]],"e":[[0,2],[1,2],[2,3],[1,3]],"w":["","","",""],"d":1,"z":[]}],["out",{"x":"'y'"}],["value",{"d":[["a","2"],["b","3"],["c","6"],["y","9"]]}],["grad",{"d":[["a","3"],["b","3"],["c","1"],["y","1"]]}]]},{"l":18,"n":"The gradients of the inputs are ready.","v":[["graph",{"t":[[0.0,0.0,"a","grad 3",0,0],[0.0,2.0,"b","grad 3",0,0],[2.6,0.0,"c","grad 1",0,1],[5.2,1.0,"y","grad 1",0,0]],"e":[[0,2],[1,2],[2,3],[1,3]],"w":["","","",""],"d":1,"z":[]}],["out",{"x":"'y'"}],["value",{"d":[["a","2"],["b","3"],["c","6"],["y","9"]]}],["grad",{"d":[["a","3"],["b","3"],["c","1"],["y","1"]]}]]}],"res":"{'a': 3, 'b': 3}","tab":null,"call":"backward({\"c\": (\"*\", \"a\", \"b\"), \"y\": (\"+\", \"c\", \"b\")}, {\"a\": 2, \"b\": 3}, \"y\")","label":"b is used twice"}]}</script></div>
+<div class="trick" ><h4>Trick: Add, never set</h4><p><code>grad[a] += ...</code>. If you write <code>=</code>, a node that is used twice loses one part. That is the mistake that interviewers wait for. It is also why PyTorch needs <code>zero_grad()</code>: gradients are added up until you reset them.</p></div>
+<h2>As a class, like PyTorch</h2>
+<div class="io"><pre data-lang="python" data-file="A tiny autograd"><code>import math
+
+class Value:
+    def __init__(self, data, parents=(), back=lambda g: ()):
+        self.data, self.grad = data, 0.0
+        self.parents, self.back = parents, back          # back: one gradient for each parent
+
+    def __add__(self, o):
+        return Value(self.data + o.data, (self, o), lambda g: (g, g))
+
+    def __mul__(self, o):
+        return Value(self.data * o.data, (self, o), lambda g: (g * o.data, g * self.data))
+
+    def tanh(self):
+        t = math.tanh(self.data)
+        return Value(t, (self,), lambda g: (g * (1 - t * t),))
+
+    def backward(self):
+        order, seen = [], set()
+        def visit(v):                                    # topological order
+            if id(v) not in seen:
+                seen.add(id(v))
+                for p in v.parents:
+                    visit(p)
+                order.append(v)
+        visit(self)
+        self.grad = 1.0
+        for v in reversed(order):
+            for p, g in zip(v.parents, v.back(v.grad)):
+                p.grad += g
+
+w, x, b = Value(0.5), Value(2.0), Value(-0.3)
+y = (w * x + b).tanh()                                   # one neuron
+y.backward()
+print(round(y.data, 4), round(w.grad, 4), round(x.grad, 4), round(b.grad, 4))
+
+h = 1e-6                                                 # check with a small change
+f = lambda w: math.tanh(w * 2.0 - 0.3)
+print(round((f(0.5 + h) - f(0.5 - h)) / (2 * h), 4))</code></pre><pre data-lang="out" data-file="Output"><code>0.6044 1.2695 0.3174 0.6347
+1.2695</code></pre></div>
+<div class="say"><h4>Always offer the check</h4><p>"I test a gradient with a small change: (f(x + h) − f(x − h)) / 2h. If both numbers agree to several digits, the backward pass is correct." The last two lines do this.</p></div>
+<h2>PageRank: who is important?</h2>
+<p><strong>Task.</strong> Pages link to each other. A page is important if important pages link to it. Start with equal importance. In each round, every page gives its importance in equal parts to the pages it links to. With a probability of 15 %, a reader jumps to a random page.</p>
+<div class="io"><pre data-lang="python" data-file="PageRank in a few lines"><code>def pagerank(links, rounds=50, follow=0.85):
+    n = len(links)
+    rank = {p: 1 / n for p in links}
+    for _ in range(rounds):
+        new = {p: (1 - follow) / n for p in links}
+        for p, out in links.items():
+            for q in out or links:                       # a page without links gives to all
+                new[q] += follow * rank[p] / len(out or links)
+        rank = new
+    return {p: round(r, 3) for p, r in rank.items()}
+
+print(pagerank({"home": ["docs", "blog"], "docs": ["home"], "blog": ["home", "docs"], "old": ["home"]}))</code></pre><pre data-lang="out" data-file="Output"><code>{'home': 0.429, 'docs': 0.313, 'blog': 0.22, 'old': 0.038}</code></pre></div>
+<p>One round costs O(n + E). The numbers always add up to 1, and that is a good test. Retrieval systems with a knowledge graph use the same idea to find the important facts near a question.</p>
+<h2>Where else?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Topic</th>
+<th>The graph</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Training pipelines</td>
+<td>Steps and their conditions: <a href="#gr-topo">topological sort</a></td>
+</tr>
+<tr>
+<td>Near-duplicates in data</td>
+<td>Similar pairs: <a href="#gr-union">union-find</a></td>
+</tr>
+<tr>
+<td>Vector search (HNSW)</td>
+<td>Each vector knows some near ones. The search walks greedily with a heap</td>
+</tr>
+<tr>
+<td>Agents and workflows</td>
+<td>Tools and states as nodes</td>
+</tr>
+<tr>
+<td>Graph neural networks</td>
+<td>Each node collects the vectors of its neighbours, then changes its own</td>
+</tr>
+</tbody>
+</table>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>=</code> in place of <code>+=</code></strong> for gradients.</li>
+<li><strong>Going backwards in any order.</strong> A node must wait for all its users.</li>
+<li><strong>Numbers that do not add up to 1</strong> in PageRank, because pages without links lose their importance.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="backprop">Backpropagation on a Small Graph</a></p>

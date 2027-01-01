@@ -1,0 +1,34 @@
+<header class="ph"><div class="eb">Backtracking · Revise</div><h1>Code drills for backtracking</h1><p class="lead">Twelve short exercises. Draw the tree of choices for two or three items.</p><div class="meta"><span>Code in Python</span></div></header>
+<div id="drillUI" data-topic="Backtracking"></div>
+
+<h2>What to look for</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>In the code</th>
+<th>Ask yourself</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>out.append(path)</code></td>
+<td>Is it a copy?</td>
+</tr>
+<tr>
+<td><code>path.append(x)</code></td>
+<td>Where is the <code>pop</code>?</td>
+</tr>
+<tr>
+<td><code>range(start, n)</code> or <code>range(n)</code></td>
+<td>Does the order matter?</td>
+</tr>
+<tr>
+<td><code>go(i)</code> or <code>go(i + 1)</code></td>
+<td>May an item be used again?</td>
+</tr>
+<tr>
+<td><code>i &gt; 0</code> or <code>i &gt; start</code></td>
+<td>Is the first one of this loop allowed?</td>
+</tr>
+</tbody>
+</table>

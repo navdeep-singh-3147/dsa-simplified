@@ -1,0 +1,69 @@
+<header class="ph"><div class="eb">Graphs · Patterns</div><h1>What comes first</h1><p class="lead">Tasks with conditions need an order. Take what is free, cross it off, and see what becomes free. This is topological sort.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You get dressed. Socks come before shoes, a shirt before a jacket. Anything without an open condition can be next. After each piece, look at what has just become possible.</p>
+<figure class="dg"><svg viewBox="0 0 222 230" role="img" aria-label="A graph with the nodes shirt jacket socks shoes trousers" style="max-width:222px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M69.0 40.0L168.0 40.0" marker-end="url(#arr)"/><path class="pl0" d="M69.0 120.0L168.0 120.0" marker-end="url(#arr)"/><path class="pl0" d="M66.5 190.6L170.9 130.9" marker-end="url(#arr)"/><circle class="pb " cx="50" cy="40" r="19"/><text class="pt" x="50" y="44.5">shirt</text><circle class="pb " cx="190" cy="40" r="19"/><text class="pt" x="190" y="44.5">jacket</text><circle class="pb " cx="50" cy="120" r="19"/><text class="pt" x="50" y="124.5">socks</text><circle class="pb " cx="190" cy="120" r="19"/><text class="pt" x="190" y="124.5">shoes</text><circle class="pb " cx="50" cy="200" r="19"/><text class="pt" x="50" y="204.5">trousers</text></svg><figcaption>Arrows show what must come first</figcaption></figure>
+<h2>The template</h2>
+<pre data-lang="python" data-file="Topological sort"><code>from collections import deque
+
+after = {x: [] for x in nodes}
+open_ = {x: 0 for x in nodes}
+for first, then in edges:
+    after[first].append(then)
+    open_[then] += 1
+
+q = deque(x for x in nodes if open_[x] == 0)      # nothing open
+order = []
+while q:
+    x = q.popleft()
+    order.append(x)
+    for y in after[x]:
+        open_[y] -= 1                             # one condition less
+        if open_[y] == 0:
+            q.append(y)
+# len(order) &lt; len(nodes)  -&gt;  there is a circle</code></pre>
+<h2>Worked example: in which order do you take the courses?</h2>
+<div class="lad" data-id="course_order"><script type="application/json">{"id": "course_order", "t": "Course Schedule II", "app": [{"n": "Brute force: search the next free course", "t": "O(n · (n + E))", "s": "O(n + E)", "i": "<p>Again and again, go through all courses and take one whose conditions are all done.<\/p>", "c": "def course_order(n, pairs):\n    need = [set() for _ in range(n)]\n    for a, b in pairs:\n        need[a].add(b)\n    order, done = [], set()\n    while len(order) < n:\n        free = [i for i in range(n) if i not in done and need[i] <= done]\n        if not free:\n            return []\n        order += free\n        done |= set(free)\n    return order\n", "k": ["In the worst case each round finds only one course, and it reads all courses and conditions.", "Space: the conditions, O(n + E)."], "q": "After you take course b, only the courses that need b can become free. How do you find exactly those?"}, {"n": "Best: count the open conditions", "t": "O(n + E)", "s": "O(n + E)", "i": "<p>Keep for each course how many conditions are open. A course with 0 goes into the queue. Taking it lowers the count of all courses that need it.<\/p>", "c": "from collections import deque\n\ndef course_order(n, pairs):\n    after = [[] for _ in range(n)]               # after[b]: courses that need b\n    open_ = [0] * n\n    for a, b in pairs:\n        after[b].append(a)\n        open_[a] += 1\n    q = deque(i for i in range(n) if open_[i] == 0)\n    order = []\n    while q:\n        b = q.popleft()\n        order.append(b)\n        for a in after[b]:\n            open_[a] -= 1\n            if open_[a] == 0:\n                q.append(a)\n    return order if len(order) == n else []\n", "k": ["Each course enters the queue once, and each condition is removed once: O(n + E).", "Space: the lists and the counts, O(n + E)."], "q": ""}], "why": "<p>It is called <strong>topological sort<\/strong>. If the order is shorter than n, there is a circle, and that is also the answer to \"Course Schedule I\". Build systems, data pipelines and the steps of a neural network use the same algorithm.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Course Schedule II<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Course Schedule II","file":"course_order.py","code":"from collections import deque\n\ndef course_order(n, pairs):\n    after = [[] for _ in range(n)]               # after[b]: courses that need b\n    open_ = [0] * n\n    for a, b in pairs:\n        after[b].append(a)\n        open_[a] += 1\n    q = deque(i for i in range(n) if open_[i] == 0)\n    order = []\n    while q:\n        b = q.popleft()\n        order.append(b)\n        for a in after[b]:\n            open_[a] -= 1\n            if open_[a] == 0:\n                q.append(a)\n    return order if len(order) == n else []","runs":[{"steps":[{"l":9,"n":"Open conditions: [0, 1, 1, 2]. Free at the start: [0].","v":[["graph",{"t":[[0.0,1.0,"0","open 0",0,0],[2.0,0.0,"1","open 1",0,0],[2.0,2.0,"2","open 1",0,1],[4.0,1.0,"3","open 2",0,0]],"e":[[0,1],[0,2],[1,3],[2,3]],"w":["","","",""],"d":1,"z":[]}],["b",{"x":"2"}],["q",{"a":["0"]}],["open_",{"a":["0","1","1","2"]}]]},{"l":13,"n":"Take course 0.","v":[["graph",{"t":[[0.0,1.0,"0","open 0",1,1],[2.0,0.0,"1","open 1",0,0],[2.0,2.0,"2","open 1",0,0],[4.0,1.0,"3","open 2",0,0]],"e":[[0,1],[0,2],[1,3],[2,3]],"w":["","","",""],"d":1,"z":[]}],["b",{"x":"0"}],["q",{"a":[]}],["order",{"a":["0"]}],["open_",{"a":["0","1","1","2"]}]]},{"l":15,"n":"Course 1 needed 0. It now has 0 open conditions.","v":[["graph",{"t":[[0.0,1.0,"0","open 0",1,1],[2.0,0.0,"1","open 0",0,0],[2.0,2.0,"2","open 1",0,0],[4.0,1.0,"3","open 2",0,0]],"e":[[0,1],[0,2],[1,3],[2,3]],"w":["","","",""],"d":1,"z":[]}],["b",{"x":"0"}],["q",{"a":[]}],["order",{"a":["0"]}],["open_",{"a":["0","0","1","2"]}]]},{"l":15,"n":"Course 2 needed 0. It now has 0 open conditions.","v":[["graph",{"t":[[0.0,1.0,"0","open 0",1,1],[2.0,0.0,"1","open 0",0,0],[2.0,2.0,"2","open 0",0,0],[4.0,1.0,"3","open 2",0,0]],"e":[[0,1],[0,2],[1,3],[2,3]],"w":["","","",""],"d":1,"z":[]}],["b",{"x":"0"}],["q",{"a":["1"]}],["order",{"a":["0"]}],["open_",{"a":["0","0","0","2"]}]]},{"l":13,"n":"Take course 1.","v":[["graph",{"t":[[0.0,1.0,"0","open 0",1,0],[2.0,0.0,"1","open 0",1,1],[2.0,2.0,"2","open 0",0,0],[4.0,1.0,"3","open 2",0,0]],"e":[[0,1],[0,2],[1,3],[2,3]],"w":["","","",""],"d":1,"z":[]}],["b",{"x":"1"}],["q",{"a":["2"]}],["order",{"a":["0","1"]}],["open_",{"a":["0","0","0","2"]}]]},{"l":15,"n":"Course 3 needed 1. It now has 1 open condition.","v":[["graph",{"t":[[0.0,1.0,"0","open 0",1,0],[2.0,0.0,"1","open 0",1,1],[2.0,2.0,"2","open 0",0,0],[4.0,1.0,"3","open 1",0,0]],"e":[[0,1],[0,2],[1,3],[2,3]],"w":["","","",""],"d":1,"z":[]}],["b",{"x":"1"}],["q",{"a":["2"]}],["order",{"a":["0","1"]}],["open_",{"a":["0","0","0","1"]}]]},{"l":13,"n":"Take course 2.","v":[["graph",{"t":[[0.0,1.0,"0","open 0",1,0],[2.0,0.0,"1","open 0",1,0],[2.0,2.0,"2","open 0",1,1],[4.0,1.0,"3","open 1",0,0]],"e":[[0,1],[0,2],[1,3],[2,3]],"w":["","","",""],"d":1,"z":[]}],["b",{"x":"2"}],["q",{"a":[]}],["order",{"a":["0","1","2"]}],["open_",{"a":["0","0","0","1"]}]]},{"l":15,"n":"Course 3 needed 2. It now has 0 open conditions.","v":[["graph",{"t":[[0.0,1.0,"0","open 0",1,0],[2.0,0.0,"1","open 0",1,0],[2.0,2.0,"2","open 0",1,1],[4.0,1.0,"3","open 0",0,0]],"e":[[0,1],[0,2],[1,3],[2,3]],"w":["","","",""],"d":1,"z":[]}],["b",{"x":"2"}],["q",{"a":[]}],["order",{"a":["0","1","2"]}],["open_",{"a":["0","0","0","0"]}]]},{"l":13,"n":"Take course 3.","v":[["graph",{"t":[[0.0,1.0,"0","open 0",1,0],[2.0,0.0,"1","open 0",1,0],[2.0,2.0,"2","open 0",1,0],[4.0,1.0,"3","open 0",1,1]],"e":[[0,1],[0,2],[1,3],[2,3]],"w":["","","",""],"d":1,"z":[]}],["b",{"x":"3"}],["q",{"a":[]}],["order",{"a":["0","1","2","3"]}],["open_",{"a":["0","0","0","0"]}]]},{"l":18,"n":"All 4 courses are taken.","v":[["graph",{"t":[[0.0,1.0,"0","open 0",1,0],[2.0,0.0,"1","open 0",1,0],[2.0,2.0,"2","open 0",1,0],[4.0,1.0,"3","open 0",1,1]],"e":[[0,1],[0,2],[1,3],[2,3]],"w":["","","",""],"d":1,"z":[]}],["b",{"x":"3"}],["q",{"a":[]}],["order",{"a":["0","1","2","3"]}],["open_",{"a":["0","0","0","0"]}]]}],"res":"[0, 1, 2, 3]","tab":null,"call":"course_order(4, [[1, 0], [2, 0], [3, 1], [3, 2]])","label":"Possible"},{"steps":[{"l":9,"n":"Open conditions: [1, 1]. Free at the start: [].","v":[["graph",{"t":[[0.0,0.0,"0","open 1",0,0],[2.0,0.0,"1","open 1",0,1]],"e":[[0,1],[1,0]],"w":["",""],"d":1,"z":[]}],["b",{"x":"1"}],["q",{"a":[]}],["open_",{"a":["1","1"]}]]},{"l":18,"n":"Only 0 of 2 courses could be taken. There is a circle.","v":[["graph",{"t":[[0.0,0.0,"0","open 1",0,0],[2.0,0.0,"1","open 1",0,1]],"e":[[0,1],[1,0]],"w":["",""],"d":1,"z":[]}],["b",{"x":"1"}],["q",{"a":[]}],["order",{"a":[]}],["open_",{"a":["1","1"]}]]}],"res":"[]","tab":null,"call":"course_order(2, [[1, 0], [0, 1]])","label":"A circle"}]}</script></div>
+<div class="trick" ><h4>Trick: The length tells you about circles</h4><p>If the order is shorter than the number of nodes, some nodes wait for each other for ever. So the same code answers "is it possible?" and "in which order?".</p></div>
+<div class="trick" ><h4>Trick: Draw the arrow in the direction of time</h4><p><code>[a, b]</code> means "b before a", so the arrow goes from b to a. Half of all mistakes here come from the wrong direction. Write it down before you code.</p></div>
+<h2>Go deeper</h2>
+<h3>The other way: depth first</h3>
+<p>Visit everything that a node needs, then write down the node. This is what <a href="#gr-ai">backpropagation</a> uses.</p>
+<div class="io"><pre data-lang="python" data-file="Order with depth first, and how to see a circle"><code>def order(needs):
+    """needs[x]: what must come before x."""
+    out, state = [], {}
+    def visit(x):
+        if state.get(x) == "done":
+            return
+        if state.get(x) == "open":
+            raise ValueError(f"circle at {x}")
+        state[x] = "open"
+        for y in needs.get(x, []):
+            visit(y)
+        state[x] = "done"
+        out.append(x)
+    for x in needs:
+        visit(x)
+    return out
+
+print(order({"train": ["clean", "config"], "clean": ["load"], "report": ["train"]}))</code></pre><pre data-lang="out" data-file="Output"><code>['load', 'clean', 'config', 'train', 'report']</code></pre></div>
+<h3>How long does everything take?</h3>
+<p>If free tasks can run <strong>at the same time</strong>, the total time is the longest chain. Go through the order and keep for each task the latest end of its conditions.</p>
+<div class="io"><pre data-lang="python" data-file="The end time of a pipeline"><code>def finish(takes, needs, order):
+    end = {}
+    for x in order:
+        end[x] = max((end[y] for y in needs.get(x, [])), default=0) + takes[x]
+    return end
+
+takes = {"load": 2, "clean": 3, "config": 1, "train": 10, "report": 1}
+needs = {"clean": ["load"], "train": ["clean", "config"], "report": ["train"]}
+print(finish(takes, needs, ["load", "config", "clean", "train", "report"]))</code></pre><pre data-lang="out" data-file="Output"><code>{'load': 2, 'config': 1, 'clean': 5, 'train': 15, 'report': 16}</code></pre></div>
+<p>Airflow, make and dbt work like this.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>The wrong direction</strong> of the arrows.</li>
+<li><strong>Nodes without any edge</strong> are forgotten. Start with all nodes, not only with those in the edges.</li>
+<li><strong>Duplicate edges.</strong> Count them twice and lower them twice, or remove them first. Both are fine, mixing is not.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="course_order">Course Schedule II</a></p>

@@ -90,7 +90,7 @@ def J(v,top=True):
     if hasattr(v,'tolist'):
         v=v.tolist()
         if isinstance(v,list):
-            if v and isinstance(v[0],list):return {'g':[[F(c) for c in r] for r in v]}
+            if v and isinstance(v[0],list):return {'g':[[c if isinstance(c,str) and len(c)==1 else F(c) for c in r] for r in v]}
             return {'a':[F(c) for c in v]}
     if isinstance(v,deque):return {'a':[str(c) for c in v]}
     if isinstance(v,bool) or v is None:return {'x':str(v)}
@@ -103,7 +103,7 @@ def J(v,top=True):
     if isinstance(v,dict):return {'d':[[str(k),f'{x:.4g}' if isinstance(x,float) else str(x)] for k,x in v.items()]}
     if isinstance(v,(set,frozenset)):return {'s':[str(k) for k in v]}
     return None
-def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None,heaps=(),names=(),trie=None):
+def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None,heaps=(),names=(),trie=None,graph=None):
     """only: names of the functions to record (default: the one that is called). show: extra rows [(name, expression)]."""
     code,notes=split(src);ns=dict(g or {});exec(compile(code,'<t>','exec'),ns);random.seed(3)
     if not only:
@@ -118,6 +118,7 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
             f=f.f_back
         fs.reverse();d['.top']=[v for f in fs[:1] for v in f.f_locals.values() if ist(v) or isn(v)]
         d['.path']=[next((v for v in f.f_locals.values() if ist(v)),None) for f in fs]
+        d['.fn']={k:v for f in(fr,fr.f_back) if f and f.f_code.co_filename=='<t>' for k,v in f.f_locals.items() if getattr(v,'__name__','')=='<lambda>'}
         f=fr;out=[]
         while f:
             if f.f_code.co_filename=='<t>' and not mine(f.f_code) and f.f_code.co_name!='<module>':out.append(raw(f))
@@ -153,12 +154,13 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
         txt,star=notes[ln];env=dict(ns);env.update(b.get('.outer',{}));env.update(after.get('.outer',{}));env.update({k+'_':v for k,v in b.items() if k[0]!='.'});env.update(after)
         m=re.match(r'\s*(?:if|elif|while)\s+(.*?):(?:\s.*)?$',lines[ln-1])
         if ' || ' in txt and m:
-            be=dict(ns);be.update(b);ok=bool(eval(m[1],be));txt=txt.split(' || ')[0 if ok else 1]
-        note=eval("f'''"+txt+" '''",env).strip();note=re.sub(r'(?<![\d.,-])\b1 (day|digit|bracket|node|item|step|time|coin|way|letter|change|round|word|task|place|minute|point|island|call|row|one|edge|place|group|room|coin|level|bar|byte|token|user|request)s\b',r'1 \1',re.sub(r'\binf\b','∞',note.replace('``','an empty text')))
+            be=dict(ns);be.update(b.get('.outer',{}));be.update(b.get('.fn',{}));be.update(b);ok=bool(eval(m[1],be));txt=txt.split(' || ')[0 if ok else 1]
+        note=eval("f'''"+txt+" '''",env).strip();note=re.sub(r'(?<![\d.,-])\b1 (open condition|rotten orange|flight|stop|email|account|open bracket|pair|choice|cell|possible way|queen|day|digit|bracket|node|item|step|time|coin|way|letter|change|round|word|task|place|minute|point|island|call|row|one|edge|place|group|room|coin|level|bar|byte|token|user|request)s\b',r'1 \1',re.sub(r'\binf\b','∞',note.replace('``','an empty text')))
         if not note:continue   # a note that is empty for this step hides the step
         def ex(x):
             try:return eval(x,env)
             except Exception:return None
+        if note.startswith('an empty text'):note='A'+note[1:]
         P={}
         for arr,ps in ptr.items():
             out=[]
@@ -187,6 +189,10 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
             every(T);V=[x for x in V if id(after.get(x[0])) not in ids and x[0]!=trie];V.insert(0,['trie',{**trietree(T,[(k,v) for k,v in after.items() if k[0]!='.' and isinstance(v,dict) and id(v) in ids and v is not T]),'z':[]}])
         for h in heaps:
             if ex(h) is not None:V.insert(0,[h+' as a tree',{**heaptree(ex(h)),'z':[]}])
+        if graph:
+            pos=graph['pos'];on=ex(graph.get('on','None'));dn=ex(graph.get('done','()')) or ();lb=ex(graph.get('label','None')) or {};E=ex(graph['edges']) or []
+            on=on if isinstance(on,(list,set,tuple)) and graph.get('many') else [on];ix=list(pos);st_=[str(x) for x in on];sd=[str(x) for x in dn];lb={str(k):F(v) if not isinstance(v,str) else v for k,v in lb.items()}
+            V.insert(0,['graph',{'t':[[x,y,k,lb.get(k,''),int(k in sd),int(k in st_)] for k,(x,y) in pos.items()],'e':[[ix.index(str(e[0])),ix.index(str(e[1]))] for e in E],'w':[F(e[2]) if len(e)>2 else '' for e in E],'d':int('arrow' in graph),'z':[]}])
         if stack:V.append(['call stack',{'a':after.get('.stack',[])}])
         st={'l':ln,'n':note,'v':V}
         if P:st['p']=P

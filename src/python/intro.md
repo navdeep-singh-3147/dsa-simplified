@@ -49,6 +49,8 @@ Follow the sidebar from top to bottom. Each topic uses only what came before it.
 | **9** | [Trees](#tr-basics), ten lessons | Maximum Depth, Invert, Diameter, Level Order, Common Ancestor, Validate BST, Kth Smallest, Serialize |
 | **10** | [Heaps](#hp-basics) | Kth Largest in a Stream, K Closest Points, Merge K Lists, Median of a Stream, Task Scheduler |
 | **11** | [Tries](#ti-basics) | Trie, Suggestions, Words with a Dot |
+| **12** and **13** | [Graphs](#gr-basics), ten lessons | Islands, Rotting Oranges, Course Schedule, Network Delay, Components, Accounts Merge |
+| **14** | [Backtracking](#bt-basics) | Subsets, Permutations, Combination Sum, Generate Parentheses, Word Search |
 | **Last** | [NumPy](#numpy), [practical coding](#practical), [text code for AI](#text-ai) | The @@N ml@@ AI and ML problems, and Median of Two Sorted Arrays |
 
 On the first pass, read each pattern up to its worked examples. The parts called "Go deeper" are for the second pass, or for companies that ask harder questions. [All data structures at a glance](#ds-map) is your map of the whole field: read it once now, and again before each new topic.

@@ -1,0 +1,100 @@
+<header class="ph"><div class="eb">Graphs · Basics</div><h1>Which pattern do I use?</h1><p class="lead">Two questions decide almost everything: what do you want to know, and do the edges have weights?</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Ask these questions, from top to bottom</h2>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>Who belongs together?</b><span>Islands, groups, "can I reach it".</span></div><ul><li><a href="#gr-grid"><b>Walk over a grid</b><span>Stack or queue, mark each cell</span></a></li><li><a href="#gr-union"><b>Union-find</b><span>Edges arrive one by one</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>What is the shortest way?</b><span>Fewest steps, least time, lowest price.</span></div><ul><li><a href="#gr-bfs"><b>Breadth first</b><span>Every step costs the same</span></a></li><li><a href="#gr-weight"><b>Dijkstra</b><span>Different costs, none negative</span></a></li><li><a href="#gr-weight"><b>Rounds over all edges</b><span>A limit of steps, or negative costs</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>What comes first?</b><span>Conditions, dependencies, pipelines.</span></div><ul><li><a href="#gr-topo"><b>Topological sort</b><span>Count the open conditions</span></a></li><li><a href="#gr-ai"><b>Backpropagation</b><span>The same order, backwards</span></a></li></ul></section></figure>
+<h2>Clue words</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Words in the question</th>
+<th>First idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"islands", "regions", "fill"</td>
+<td><a href="#gr-grid">Walk over a grid</a></td>
+</tr>
+<tr>
+<td>"minutes until all", "nearest"</td>
+<td><a href="#gr-grid">Breadth first from several starts</a></td>
+</tr>
+<tr>
+<td>"fewest steps", "shortest" without costs</td>
+<td><a href="#gr-bfs">Breadth first</a></td>
+</tr>
+<tr>
+<td>"two teams", "two groups"</td>
+<td><a href="#gr-bfs">Two colours</a></td>
+</tr>
+<tr>
+<td>"before", "depends on", "order"</td>
+<td><a href="#gr-topo">Topological sort</a></td>
+</tr>
+<tr>
+<td>"cheapest", "least time"</td>
+<td><a href="#gr-weight">Dijkstra</a></td>
+</tr>
+<tr>
+<td>"at most k stops"</td>
+<td><a href="#gr-weight">k + 1 rounds</a></td>
+</tr>
+<tr>
+<td>"same person", "connected after each step"</td>
+<td><a href="#gr-union">Union-find</a></td>
+</tr>
+<tr>
+<td>"importance of a page", "gradient"</td>
+<td><a href="#gr-ai">Graphs in ML</a></td>
+</tr>
+</tbody>
+</table>
+<h2>The shortest way: which algorithm?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Edges</th>
+<th>Algorithm</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All cost the same</td>
+<td>Breadth first</td>
+<td>O(n + E)</td>
+</tr>
+<tr>
+<td>Costs 0 or 1</td>
+<td>Breadth first with a deque: 0 to the front, 1 to the end</td>
+<td>O(n + E)</td>
+</tr>
+<tr>
+<td>Any costs, none negative</td>
+<td>Dijkstra</td>
+<td>O(E log E)</td>
+</tr>
+<tr>
+<td>Negative costs, or a limit of steps</td>
+<td>Bellman-Ford</td>
+<td>O(n · E)</td>
+</tr>
+<tr>
+<td>Between all pairs, few nodes</td>
+<td>Floyd-Warshall</td>
+<td>O(n³)</td>
+</tr>
+<tr>
+<td>No circles at all</td>
+<td>Topological order, then one pass</td>
+<td>O(n + E)</td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: Never use depth first for the shortest way</h4><p>Depth first finds <strong>a</strong> way, not the shortest one. This is the most frequent wrong choice in graph questions.</p></div>
+<h2>Four tests for every solution</h2>
+<ol>
+<li>No edges at all.</li>
+<li>Several separate parts.</li>
+<li>A circle, and an edge from a node to itself.</li>
+<li>Start and goal are the same node.</li>
+</ol>

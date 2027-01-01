@@ -3,7 +3,7 @@ To add a language: write src/<id>/, add its tree to NAVS, and set ready to True 
 Use the same page ids in every language: the switcher then stays on the page that is open."""
 LANGS=[dict(id='python',name='Python',ab='Py',ready=True),dict(id='java',name='Java',ab='Ja',ready=False),dict(id='cpp',name='C++',ab='C+',ready=False),dict(id='javascript',name='JavaScript',ab='JS',ready=False)]
 # in learning order: each topic uses only what came before it
-NEXT=['Graphs','Backtracking','Dynamic programming','Design a data structure']
+NEXT=['Dynamic programming','Design a data structure']
 NAVS={'python':{
  'pins':[['intro','Introduction','home'],['problems','Problems','code'],['mock','Mock interview','chat']],
  'sections':[
@@ -40,7 +40,15 @@ NAVS={'python':{
     {'t':'Tries','g':[
       ['Basics', [['ti-basics', 'How tries work'], ['ti-map', 'Which pattern do I use?']]],
       ['Patterns', [['ti-prefix', 'Work with beginnings'], ['ti-search', 'Search with unknown letters'], ['ti-ai', 'Tries in language models']]],
-      ['Revise', [['ti-drills', 'Code drills'], ['ti-tricks', 'All tricks on one page']]]]}],
+      ['Revise', [['ti-drills', 'Code drills'], ['ti-tricks', 'All tricks on one page']]]]},
+    {'t':'Graphs','g':[
+      ['Basics', [['gr-basics', 'How graphs work'], ['gr-map', 'Which pattern do I use?']]],
+      ['Patterns', [['gr-grid', 'Walk over a grid'], ['gr-bfs', 'Fewest steps'], ['gr-topo', 'What comes first'], ['gr-weight', 'Ways with costs'], ['gr-union', 'Union-find'], ['gr-ai', 'Graphs in machine learning']]],
+      ['Revise', [['gr-drills', 'Code drills'], ['gr-tricks', 'All tricks on one page']]]]},
+    {'t':'Backtracking','g':[
+      ['Basics', [['bt-basics', 'How backtracking works'], ['bt-map', 'Which pattern do I use?']]],
+      ['Patterns', [['bt-choose', 'Choose some items'], ['bt-order', 'Try every order'], ['bt-build', 'Build it step by step'], ['bt-grid', 'Words and queens on a board']]],
+      ['Revise', [['bt-drills', 'Code drills'], ['bt-tricks', 'All tricks on one page']]]]}],
    'next':NEXT},
   {'t':'AI and ML coding','p':[['numpy','NumPy arrays'],['practical','Build small AI tools']]}]}}
 def pages(lang):

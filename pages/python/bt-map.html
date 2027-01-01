@@ -1,0 +1,85 @@
+<header class="ph"><div class="eb">Backtracking · Basics</div><h1>Which pattern do I use?</h1><p class="lead">All backtracking solutions look alike. One question decides the loop: does the order matter?</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Ask these questions, from top to bottom</h2>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>The order does not matter</b><span>Subsets, combinations, sums.</span></div><ul><li><a href="#bt-basics"><b>Take it or leave it</b><span>Two calls for each item</span></a></li><li><a href="#bt-choose"><b>Loop from a start position</b><span>Only forward, no doubles</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>The order matters</b><span>All orders, schedules.</span></div><ul><li><a href="#bt-order"><b>Loop from 0, with a used set</b><span>Every free item can be next</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>You build it part by part</b><span>Brackets, cutting a text.</span></div><ul><li><a href="#bt-build"><b>Only allowed steps</b><span>The next part, then the rest</span></a></li></ul></section><section class="k3"><div class="ch-q"><b>It lives on a board</b><span>Words in a grid, queens, Sudoku.</span></div><ul><li><a href="#bt-grid"><b>Mark and restore</b><span>Sets for rows, columns, diagonals</span></a></li></ul></section></figure>
+<h2>One template, four loops</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Task</th>
+<th>Loop</th>
+<th>Next call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Subsets, each item once</td>
+<td><code>for i in range(start, n)</code></td>
+<td><code>go(i + 1)</code></td>
+</tr>
+<tr>
+<td>Combinations, items can repeat</td>
+<td><code>for i in range(start, n)</code></td>
+<td><code>go(i)</code></td>
+</tr>
+<tr>
+<td>Orders</td>
+<td><code>for i in range(n)</code> if not used</td>
+<td><code>go()</code></td>
+</tr>
+<tr>
+<td>With equal items</td>
+<td>sort first, skip <code>i &gt; start and a[i] == a[i - 1]</code></td>
+<td><code>go(i + 1)</code></td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: Start position or used set</h4><p>Order does not matter: <strong>start position</strong>. Order matters: <strong>used set</strong>. This one decision gives you the right loop.</p></div>
+<h2>Clue words</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Words in the question</th>
+<th>First idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"all subsets", "all combinations"</td>
+<td><a href="#bt-choose">Choose</a></td>
+</tr>
+<tr>
+<td>"all orders", "arrange"</td>
+<td><a href="#bt-order">Order</a></td>
+</tr>
+<tr>
+<td>"all valid ...", "generate"</td>
+<td><a href="#bt-build">Build</a></td>
+</tr>
+<tr>
+<td>"split into parts that are ..."</td>
+<td><a href="#bt-build">Build</a></td>
+</tr>
+<tr>
+<td>"find the word in the grid", "place"</td>
+<td><a href="#bt-grid">Board</a></td>
+</tr>
+<tr>
+<td>"how many ways", "minimum"</td>
+<td>Dynamic programming</td>
+</tr>
+</tbody>
+</table>
+<h2>Where can you cut?</h2>
+<p>Cutting branches early is the only thing that makes backtracking fast.</p>
+<ol>
+<li><strong>The rest is too small.</strong> Sort, and stop the loop with <code>break</code>.</li>
+<li><strong>The part is already wrong.</strong> Check it before the call, not at the end.</li>
+<li><strong>The same thing again.</strong> Skip equal items in one loop.</li>
+<li><strong>Hard things first.</strong> Choose the place with the fewest options first, as in Sudoku.</li>
+</ol>
+<h2>Three tests for every solution</h2>
+<ol>
+<li>An empty input. Is the result <code>[]</code> or <code>[[]]</code>?</li>
+<li>Equal items.</li>
+<li>An impossible target.</li>
+</ol>
