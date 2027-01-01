@@ -119,3 +119,5 @@ PIC={
 'c-union':card('union','join two groups, ask "same group?"','split a group again','groups that grow, connected parts, duplicate accounts')}
 two=lambda *q:'<div class="duo">'+''.join(f'<figure class="dg">{S[k]}<figcaption>{c}</figcaption></figure>' for k,c in q)+'</div>'
 PIC['stack-queue']=two(('stack','A stack: only the top is used'),('queue','A queue: add on the right, take on the left'))
+S['trie3']=svg(330,176,(lambda P:''.join(edge(P[a][:2],P[b][:2],15) for a,b in('rt','to','te','ea','en','rd','dx'))+''.join(dot(x,y,t,'hi' if k in 'oanx' else '',15) for k,(x,y,t) in P.items()))({'r':(150,20,''),'t':(100,64,'t'),'o':(50,108,'o'),'e':(130,108,'e'),'a':(100,152,'a'),'n':(160,152,'n'),'d':(220,64,'d'),'x':(250,108,'o')}),'A trie with the words to, tea, ten and do')
+PIC['trie-words']=f'<figure class="dg">{S["trie3"]}<figcaption>The words to, tea, ten and do. Blue nodes have a mark: a word ends there.</figcaption></figure>'

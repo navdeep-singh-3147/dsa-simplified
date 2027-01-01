@@ -1,0 +1,81 @@
+<header class="ph"><div class="eb">Heaps · Basics</div><h1>Which pattern do I use?</h1><p class="lead">Every heap problem asks the same thing: who is next? The patterns differ in what you keep.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Ask these questions, from top to bottom</h2>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>Do you need the k best?</b><span>Largest, closest, most frequent.</span></div><ul><li><a href="#hp-topk"><b>Heap with k items</b><span>The weakest one is on top</span></a></li><li><a href="#hp-beam"><b>k best sequences</b><span>Beam search, top-k sampling</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>Are there many sorted sources?</b><span>Lists, files, pages of results.</span></div><ul><li><a href="#hp-merge"><b>Heap with the fronts</b><span>Take one, push the next of the same source</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>Do you need the middle?</b><span>Median of a stream.</span></div><ul><li><a href="#hp-two"><b>Two heaps</b><span>Small half and large half</span></a></li></ul></section><section class="k3"><div class="ch-q"><b>Must you choose in an order?</b><span>Tasks, pauses, rooms.</span></div><ul><li><a href="#hp-greedy"><b>Most urgent first</b><span>Take the best, put it back later</span></a></li></ul></section></figure>
+<h2>Clue words</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Words in the question</th>
+<th>First idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"k largest", "k closest", "k most frequent"</td>
+<td><a href="#hp-topk">Heap with k items</a></td>
+</tr>
+<tr>
+<td>"merge k sorted", "smallest range"</td>
+<td><a href="#hp-merge">Heap with the fronts</a></td>
+</tr>
+<tr>
+<td>"median", "stream"</td>
+<td><a href="#hp-two">Two heaps</a></td>
+</tr>
+<tr>
+<td>"least time", "cooldown", "no two next to each other"</td>
+<td><a href="#hp-greedy">Most urgent first</a></td>
+</tr>
+<tr>
+<td>"how many rooms"</td>
+<td><a href="#intervals">End times in a heap</a></td>
+</tr>
+<tr>
+<td>"cheapest way", "shortest path with weights"</td>
+<td>Dijkstra's algorithm, in the topic Graphs</td>
+</tr>
+<tr>
+<td>"beam", "best sequences"</td>
+<td><a href="#hp-beam">Beam search</a></td>
+</tr>
+</tbody>
+</table>
+<h2>Heap, sort or quickselect?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Situation</th>
+<th>Use</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All data is there, you need everything in order</td>
+<td>Sort</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td>All data is there, you need the k-th once</td>
+<td><a href="#sorting">Quickselect</a></td>
+<td>O(n) on average</td>
+</tr>
+<tr>
+<td>Data arrives one by one, or k is small</td>
+<td>Heap with k items</td>
+<td>O(n log k), space O(k)</td>
+</tr>
+<tr>
+<td>You need the best again and again</td>
+<td>Heap with all items</td>
+<td>O(log n) each</td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: Say the sort version first</h4><p>"Sorting is O(n log n). Because k is much smaller than n, a heap with k items gives O(n log k) and only O(k) space." This one sentence covers both solutions.</p></div>
+<h2>Three tests for every solution</h2>
+<ol>
+<li><code>k</code> is equal to n, or larger.</li>
+<li>Equal priorities: does Python compare something that cannot be compared?</li>
+<li>An empty heap: is there a check before <code>h[0]</code>?</li>
+</ol>

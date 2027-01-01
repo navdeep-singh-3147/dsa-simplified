@@ -69,6 +69,20 @@ def heaptree(a):
         q=Q();q._id=i;q.val=str(v[0]) if isinstance(v,tuple) else str(v);q.left=q.right=None;Ns.append(q)
         if i:setattr(Ns[(i-1)//2],'left' if i%2 else 'right',q)
     return forest(Ns[:1],[])
+def trietree(root,named):
+    """A trie made of dicts. Tinted nodes end a word; the key $ marks them."""
+    lab={}
+    for k,n in named:lab.setdefault(id(n),[]).append(k)
+    out=[];edges=[];x=[0]
+    def walk(n,d,t):
+        i=len(out);out.append([0,d,t,', '.join(lab.get(id(n),[])),int('$' in n)]);xs=[]
+        for c,m in n.items():
+            if c=='$' or not isinstance(m,dict):continue
+            j=walk(m,d+1,c);edges.append([i,j]);xs.append(out[j][0])
+        if xs:out[i][0]=(xs[0]+xs[-1])/2
+        else:out[i][0]=x[0];x[0]+=1
+        return i
+    walk(root,0,'·');return {'t':out,'e':edges}
 def F(v):
     if isinstance(v,float):return 'inf' if v==math.inf else '-inf' if v==-math.inf else f'{v:.2f}'.rstrip('0').rstrip('.')
     return str(v)
@@ -85,17 +99,17 @@ def J(v,top=True):
     if isinstance(v,str):return {'x':repr(v)}
     if isinstance(v,(list,tuple)) :
         if v and all(isinstance(r,list) for r in v) and v[0] and len({len(r) for r in v[:-1]}|{len(v[0])})==1 and len(v[-1])<=len(v[0]):return {'g':[[J(c)['x'] if 'x' in J(c) else str(c) for c in r] for r in v]}
-        return {'a':[J(c).get('x',str(c)) for c in v]}
+        return {'a':[(J(c) or {}).get('x',str(c)) for c in v]}
     if isinstance(v,dict):return {'d':[[str(k),f'{x:.4g}' if isinstance(x,float) else str(x)] for k,x in v.items()]}
     if isinstance(v,(set,frozenset)):return {'s':[str(k) for k in v]}
     return None
-def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None,heaps=(),names=()):
+def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None,heaps=(),names=(),trie=None):
     """only: names of the functions to record (default: the one that is called). show: extra rows [(name, expression)]."""
     code,notes=split(src);ns=dict(g or {});exec(compile(code,'<t>','exec'),ns);random.seed(3)
     if not only:
         defs=re.findall(r'^def (\w+)',code,re.M);only=[next((d for d in defs if re.search(r'\b'+d+r'\b',call)),re.match(r'\w+',call)[0])]
     ev=[];only=set(only);mine=lambda c:c.co_filename=='<t>' and c.co_name in only
-    raw=lambda fr:{k:v for k,v in fr.f_locals.items() if not callable(v) and type(v).__name__ not in('generator','list_iterator','module')}
+    raw=lambda fr:{k:list(v) if type(v).__name__ in('dict_values','dict_keys','dict_items') else v for k,v in fr.f_locals.items() if not callable(v) and type(v).__name__ not in('generator','list_iterator','tuple_iterator','str_iterator','range_iterator','zip','enumerate','map','module')}
     def snap(fr,base):
         """Copies all variables at once, so that two names for one node stay one node."""
         d={**base,**raw(fr)};fs=[];f=fr
@@ -104,6 +118,11 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
             f=f.f_back
         fs.reverse();d['.top']=[v for f in fs[:1] for v in f.f_locals.values() if ist(v) or isn(v)]
         d['.path']=[next((v for v in f.f_locals.values() if ist(v)),None) for f in fs]
+        f=fr;out=[]
+        while f:
+            if f.f_code.co_filename=='<t>' and not mine(f.f_code) and f.f_code.co_name!='<module>':out.append(raw(f))
+            f=f.f_back
+        d['.outer']={k:v for q in reversed(out) for k,v in q.items()}        # variables of the functions around it, for the notes only
         if stack:
             cs=[]
             for f in fs:
@@ -131,11 +150,11 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
         if L.lstrip().startswith('for '):        # the loop has no item left: nothing happens, so no step
             nx=next((x for x in ev[i+1:] if x[3]==fid),None);ind=lambda t:len(t)-len(t.lstrip())
             if nx is None or nx[0]=='return' and nx[1]==ln or ind(lines[nx[1]-1])<=ind(L):continue
-        txt,star=notes[ln];env=dict(ns);env.update({k+'_':v for k,v in b.items() if k[0]!='.'});env.update(after)
+        txt,star=notes[ln];env=dict(ns);env.update(b.get('.outer',{}));env.update({k+'_':v for k,v in b.items() if k[0]!='.'});env.update(after)
         m=re.match(r'\s*(?:if|elif|while)\s+(.*?):(?:\s.*)?$',lines[ln-1])
         if ' || ' in txt and m:
             be=dict(ns);be.update(b);ok=bool(eval(m[1],be));txt=txt.split(' || ')[0 if ok else 1]
-        note=eval("f'''"+txt+" '''",env).strip();note=re.sub(r'(?<![\d.,-])\b1 (day|digit|bracket|node|item|step|time|coin|way|letter|change|round|word|task|place|minute|point|island|call|row)s\b',r'1 \1',note.replace('``','an empty text'))
+        note=eval("f'''"+txt+" '''",env).strip();note=re.sub(r'(?<![\d.,-])\b1 (day|digit|bracket|node|item|step|time|coin|way|letter|change|round|word|task|place|minute|point|island|call|row|one|edge|place|group|room|coin|level|bar|byte|token|user|request)s\b',r'1 \1',re.sub(r'\binf\b','∞',note.replace('``','an empty text')))
         if not note:continue   # a note that is empty for this step hides the step
         def ex(x):
             try:return eval(x,env)
@@ -158,9 +177,14 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
         extra=[(k,ex(y)) for k,y in names];nm+=[(k,v) for k,v in extra if isn(v) or ist(v)]
         none=[k for k in sorted(nodev) if k in after and after[k] is None and k not in hide]
         if treev:
-            roots=[v for v in after['.top'] if ist(v)]+[v for _,v in nm if ist(v)]
+            roots=[v for v in after['.top'] if ist(v)]+[v for _,v in nm if ist(v)]+[v for v in after['.path'] if v is not None]
             V.insert(0,['tree',{**forest(roots,nm,{v._id for v in after['.path'] if v is not None}),'z':none}])
         elif nodev or any(isn(v) for _,v in nm):V.insert(0,['list',{'n':chains(nm+[('',v) for v in after['.top'] if isn(v)]),'z':none}])
+        if trie and isinstance(ex(trie),dict):
+            T=ex(trie);ids=set()
+            def every(n):
+                ids.add(id(n));[every(m) for m in n.values() if isinstance(m,dict)]
+            every(T);V=[x for x in V if id(after.get(x[0])) not in ids and x[0]!=trie];V.insert(0,['trie',{**trietree(T,[(k,v) for k,v in after.items() if k[0]!='.' and isinstance(v,dict) and id(v) in ids and v is not T]),'z':[]}])
         for h in heaps:
             if ex(h) is not None:V.insert(0,[h+' as a tree',{**heaptree(ex(h)),'z':[]}])
         if stack:V.append(['call stack',{'a':after.get('.stack',[])}])
@@ -172,4 +196,4 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
     assert steps,call
     r=res if res is not None else None
     if hasattr(r,'round') and hasattr(r,'tolist'):r=r.round(2).tolist()
-    return code,{'steps':steps,'res':repr(r) if r is not None else None,'tab':{'c':[c for c,_ in tab],'r':rows} if rows else None}
+    return code,{'steps':steps,'res':(f'the node {r.val}' if isn(r) or ist(r) else repr(r)) if r is not None else None,'tab':{'c':[c for c,_ in tab],'r':rows} if rows else None}

@@ -1,0 +1,72 @@
+<header class="ph"><div class="eb">Trees · Basics</div><h1>Which pattern do I use?</h1><p class="lead">Ask in which direction the information must go: up, down, or level by level.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Ask these questions, from top to bottom</h2>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>Must the children answer first?</b><span>Depth, size, "is it balanced", common ancestor.</span></div><ul><li><a href="#tr-dfs"><b>Ask both children</b><span>Results go up</span></a></li><li><a href="#tr-path"><b>Return one, store one</b><span>Paths through a node</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>Must the parent tell something?</b><span>Limits, a running sum, the path so far.</span></div><ul><li><a href="#tr-bst"><b>Pass limits down</b><span>Is it a search tree?</span></a></li><li><a href="#tr-path"><b>Pass a running sum</b><span>Paths from top to bottom</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>Is it about levels?</b><span>Level by level, the nearest, the view from a side.</span></div><ul><li><a href="#tr-bfs"><b>Queue</b><span>One level in each round</span></a></li></ul></section><section class="k3"><div class="ch-q"><b>Is it a search tree?</b><span>Smaller left, larger right.</span></div><ul><li><a href="#tr-bst"><b>One comparison, one side</b><span>Search, insert, k-th smallest</span></a></li></ul></section><section class="k0"><div class="ch-q"><b>Must a tree be made?</b><span>From lists, from text, from data.</span></div><ul><li><a href="#tr-build"><b>Build</b><span>Root first, then both sides</span></a></li><li><a href="#tr-ai"><b>Decision tree</b><span>The best split of the data</span></a></li></ul></section></figure>
+<h2>Clue words</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Words in the question</th>
+<th>First idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"depth", "height", "balanced", "same", "mirror"</td>
+<td><a href="#tr-dfs">Ask both children</a></td>
+</tr>
+<tr>
+<td>"longest path", "maximum path sum"</td>
+<td><a href="#tr-path">Return one, store one</a></td>
+</tr>
+<tr>
+<td>"path with the sum k"</td>
+<td><a href="#tr-path">Running sum going down</a></td>
+</tr>
+<tr>
+<td>"level", "side view", "zigzag", "nearest leaf"</td>
+<td><a href="#tr-bfs">Level by level</a></td>
+</tr>
+<tr>
+<td>"k-th smallest", "sorted", "search tree"</td>
+<td><a href="#tr-bst">In-order walk</a></td>
+</tr>
+<tr>
+<td>"common ancestor"</td>
+<td><a href="#tr-dfs">Both sides report</a></td>
+</tr>
+<tr>
+<td>"save", "send", "rebuild"</td>
+<td><a href="#tr-build">Pre-order with marks</a></td>
+</tr>
+<tr>
+<td>"threshold", "Gini", "information gain"</td>
+<td><a href="#tr-ai">Best split</a></td>
+</tr>
+</tbody>
+</table>
+<h2>Three frames</h2>
+<p>Almost every solution fits into one of these.</p>
+<pre data-lang="python" data-file="1. Results go up"><code>def f(node):
+    if not node:
+        return EMPTY
+    left, right = f(node.left), f(node.right)
+    return JOIN(node.val, left, right)</code></pre>
+<pre data-lang="python" data-file="2. Information goes down"><code>def f(node, info):
+    if not node:
+        return
+    use(node, info)
+    f(node.left, CHANGE(info))
+    f(node.right, CHANGE(info))</code></pre>
+<pre data-lang="python" data-file="3. Level by level"><code>q = deque([root] if root else [])
+while q:
+    for _ in range(len(q)):
+        node = q.popleft()
+        q.extend(c for c in (node.left, node.right) if c)</code></pre>
+<div class="trick" ><h4>Trick: Say what the function returns</h4><p>Before you write, say one sentence: "depth(node) returns the number of levels below and including node." Most wrong tree solutions mix up what is returned and what is stored.</p></div>
+<h2>Four tests for every solution</h2>
+<ol>
+<li>An empty tree.</li>
+<li>Only the root.</li>
+<li>A chain that goes only to one side.</li>
+<li>A node with one child.</li>
+</ol>

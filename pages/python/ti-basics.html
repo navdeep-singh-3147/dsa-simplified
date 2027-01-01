@@ -1,0 +1,87 @@
+<header class="ph"><div class="eb">Tries · Basics</div><h1>How tries work</h1><p class="lead">A tree of letters. Words with the same beginning share the same path, so questions about beginnings become a short walk.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>Look up a word in a printed dictionary: you go to C, then to CA, then to CAT. You never read the words that begin with other letters. A trie (say "try") does exactly this.</p>
+<figure class="dg"><svg viewBox="0 0 330 176" role="img" aria-label="A trie with the words to, tea, ten and do" style="max-width:330px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M138.7 29.9L111.3 54.1"/><path class="pl0" d="M88.7 73.9L61.3 98.1"/><path class="pl0" d="M108.5 76.4L121.5 95.6"/><path class="pl0" d="M121.5 120.4L108.5 139.6"/><path class="pl0" d="M138.5 120.4L151.5 139.6"/><path class="pl0" d="M162.7 28.0L207.3 56.0"/><path class="pl0" d="M228.5 76.4L241.5 95.6"/><circle class="pb " cx="150" cy="20" r="15"/><text class="pt" x="150" y="24.5"></text><circle class="pb " cx="100" cy="64" r="15"/><text class="pt" x="100" y="68.5">t</text><circle class="pb hi" cx="50" cy="108" r="15"/><text class="pt" x="50" y="112.5">o</text><circle class="pb " cx="130" cy="108" r="15"/><text class="pt" x="130" y="112.5">e</text><circle class="pb hi" cx="100" cy="152" r="15"/><text class="pt" x="100" y="156.5">a</text><circle class="pb hi" cx="160" cy="152" r="15"/><text class="pt" x="160" y="156.5">n</text><circle class="pb " cx="220" cy="64" r="15"/><text class="pt" x="220" y="68.5">d</text><circle class="pb hi" cx="250" cy="108" r="15"/><text class="pt" x="250" y="112.5">o</text></svg><figcaption>The words to, tea, ten and do. Blue nodes have a mark: a word ends there.</figcaption></figure>
+<ul>
+<li>Each <strong>step down</strong> is one letter.</li>
+<li>Each <strong>path</strong> from the top is a beginning of a word.</li>
+<li>A <strong>mark</strong> says that a word ends here.</li>
+</ul>
+<h2>In Python: dicts inside dicts</h2>
+<div class="io"><pre data-lang="python" data-file="Build one and look inside"><code>def insert(root, word):
+    node = root
+    for c in word:
+        node = node.setdefault(c, {})       # go there, make it if it is missing
+    node["$"] = True                        # a word ends here
+
+root = {}
+for w in ["to", "ten", "tea"]:
+    insert(root, w)
+print(root)
+print("$" in root["t"]["o"], "$" in root["t"])</code></pre><pre data-lang="out" data-file="Output"><code>{'t': {'o': {'$': True}, 'e': {'n': {'$': True}, 'a': {'$': True}}}}
+True False</code></pre></div>
+<p><code>setdefault(c, {})</code> returns the child if it exists. If not, it stores an empty dict and returns it. So one line covers both cases.</p>
+<div class="trick" ><h4>Trick: Dict and mark in place of a class</h4><p>LeetCode solutions often write a <code>TrieNode</code> class with <code>children</code> and <code>is_end</code>. A nested dict with the key <code>"$"</code> does the same with half of the code. Say what the key means.</p></div>
+<h2>Trie, set or sorted list?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Question</th>
+<th>Set</th>
+<th>Sorted list</th>
+<th>Trie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is this exact word there?</td>
+<td>O(m)</td>
+<td>O(m log n)</td>
+<td>O(m)</td>
+</tr>
+<tr>
+<td>Does any word begin with this?</td>
+<td>no, or O(n · m)</td>
+<td>O(m log n)</td>
+<td>O(m)</td>
+</tr>
+<tr>
+<td>All words with this beginning</td>
+<td>O(n · m)</td>
+<td>fast, they stand together</td>
+<td>fast, they are below one node</td>
+</tr>
+<tr>
+<td>Patterns such as <code>b.d</code></td>
+<td>O(n · m)</td>
+<td>O(n · m)</td>
+<td>only the fitting paths</td>
+</tr>
+<tr>
+<td>Add a word</td>
+<td>O(m)</td>
+<td>O(n)</td>
+<td>O(m)</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>small</td>
+<td>smallest</td>
+<td>largest: a dict for each letter</td>
+</tr>
+</tbody>
+</table>
+<p><code>m</code> is the length of the word, <code>n</code> the number of words.</p>
+<div class="trick" ><h4>Trick: Do not use a trie for exact words</h4><p>For "is this word in the list?", a set is faster and smaller. Use a trie when <strong>beginnings</strong> matter.</p></div>
+<h2>Worked example: write the class</h2>
+<div class="lad" data-id="trie_class"><script type="application/json">{"id": "trie_class", "t": "Implement Trie (Prefix Tree)", "app": [{"n": "Brute force: a list of words", "t": "O(n · m) per question", "s": "O(n · m)", "i": "<p>Store the words in a list. For each question, compare with all n words. <code>m<\/code> is the length of a word.<\/p>", "c": "class Trie:\n    def __init__(self):\n        self.words = []\n\n    def insert(self, word):\n        self.words.append(word)\n\n    def search(self, word):\n        return word in self.words\n\n    def starts_with(self, prefix):\n        return any(w.startswith(prefix) for w in self.words)\n", "k": ["Each question compares up to n words with m letters: O(n · m).", "Space: all letters, O(n · m)."], "q": "Use a set, and <code>search<\/code> is fast. What about <code>starts_with<\/code>?"}, {"n": "Better: a set with all beginnings", "t": "O(m²) to add, O(m) to ask", "s": "O(n · m²)", "i": "<p>Store each beginning of each word in a set, and the whole words in another one.<\/p>", "c": "class Trie:\n    def __init__(self):\n        self.words, self.starts = set(), set()\n\n    def insert(self, word):\n        self.words.add(word)\n        for i in range(len(word) + 1):\n            self.starts.add(word[:i])\n\n    def search(self, word):\n        return word in self.words\n\n    def starts_with(self, prefix):\n        return prefix in self.starts\n", "k": ["A word with m letters has m beginnings, and together they have about m² / 2 letters: O(m²).", "A question reads one text: O(m).", "Space: O(n · m²) letters."], "q": "The beginnings <code>a<\/code>, <code>ap<\/code>, <code>app<\/code> repeat the same letters. How can they share them?"}, {"n": "Best: a tree of letters", "t": "O(m) each", "s": "O(n · m)", "i": "<p>Each node is a dict from a letter to the next node. A word is a path from the top.<\/p>", "c": "class Trie:\n    def __init__(self):\n        self.root = {}\n\n    def insert(self, word):\n        node = self.root\n        for c in word:\n            node = node.setdefault(c, {})\n        node[\"$\"] = True\n\n    def _walk(self, text):\n        node = self.root\n        for c in text:\n            if c not in node:\n                return None\n            node = node[c]\n        return node\n\n    def search(self, word):\n        node = self._walk(word)\n        return node is not None and \"$\" in node\n\n    def starts_with(self, prefix):\n        return self._walk(prefix) is not None\n", "k": ["Each method walks over the m letters of one word: O(m). It does not matter how many words are stored.", "Space: at most one node for each letter, O(n · m). Shared beginnings need less."], "q": ""}], "why": "<p>The mark <code>\"$\"<\/code> says \"a word ends here\". Forgetting it is the most common mistake: then every beginning counts as a word. In other languages you write a class with 26 places for the children. In Python a dict is shorter, and it works for every alphabet.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Implement Trie (Prefix Tree)<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Implement Trie (Prefix Tree)","file":"trie_class.py","code":"class Trie:\n    def __init__(self):\n        self.root = {}\n\n    def insert(self, word):\n        node = self.root\n        for c in word:\n            node = node.setdefault(c, {})\n        node[\"$\"] = True\n\n    def _walk(self, text):\n        node = self.root\n        for c in text:\n            if c not in node:\n                return None\n            node = node[c]\n        return node\n\n    def search(self, word):\n        node = self._walk(word)\n        return node is not None and \"$\" in node\n\n    def starts_with(self, prefix):\n        return self._walk(prefix) is not None","runs":[{"steps":[{"l":8,"n":"`t`: go to this node. Make it if it does not exist.","v":[["trie",{"t":[[0.0,0,"·","",0],[0,1,"t","node",0]],"e":[[0,1]],"z":[]}],["word",{"x":"'to'"}],["c",{"x":"'t'"}]]},{"l":8,"n":"`o`: go to this node. Make it if it does not exist.","v":[["trie",{"t":[[0.0,0,"·","",0],[0.0,1,"t","",0],[0,2,"o","node",0]],"e":[[1,2],[0,1]],"z":[]}],["word",{"x":"'to'"}],["c",{"x":"'o'"}]]},{"l":9,"n":"The word `to` ends here. Set the mark.","v":[["trie",{"t":[[0.0,0,"·","",0],[0.0,1,"t","",0],[0,2,"o","node",1]],"e":[[1,2],[0,1]],"z":[]}],["word",{"x":"'to'"}],["c",{"x":"'o'"}]]},{"l":8,"n":"`t`: go to this node. Make it if it does not exist.","v":[["trie",{"t":[[0.0,0,"·","",0],[0.0,1,"t","node",0],[0,2,"o","",1]],"e":[[1,2],[0,1]],"z":[]}],["word",{"x":"'tea'"}],["c",{"x":"'t'"}]]},{"l":8,"n":"`e`: go to this node. Make it if it does not exist.","v":[["trie",{"t":[[0.5,0,"·","",0],[0.5,1,"t","",0],[0,2,"o","",1],[1,2,"e","node",0]],"e":[[1,2],[1,3],[0,1]],"z":[]}],["word",{"x":"'tea'"}],["c",{"x":"'e'"}]]},{"l":8,"n":"`a`: go to this node. Make it if it does not exist.","v":[["trie",{"t":[[0.5,0,"·","",0],[0.5,1,"t","",0],[0,2,"o","",1],[1.0,2,"e","",0],[1,3,"a","node",0]],"e":[[1,2],[3,4],[1,3],[0,1]],"z":[]}],["word",{"x":"'tea'"}],["c",{"x":"'a'"}]]},{"l":9,"n":"The word `tea` ends here. Set the mark.","v":[["trie",{"t":[[0.5,0,"·","",0],[0.5,1,"t","",0],[0,2,"o","",1],[1.0,2,"e","",0],[1,3,"a","node",1]],"e":[[1,2],[3,4],[1,3],[0,1]],"z":[]}],["word",{"x":"'tea'"}],["c",{"x":"'a'"}]]},{"l":14,"n":"Follow the letter `t`.","v":[["trie",{"t":[[0.5,0,"·","",0],[0.5,1,"t","",0],[0,2,"o","",1],[1.0,2,"e","",0],[1,3,"a","",1]],"e":[[1,2],[3,4],[1,3],[0,1]],"z":[]}],["word",{"x":"'te'"}],["text",{"x":"'te'"}],["c",{"x":"'t'"}]]},{"l":14,"n":"Follow the letter `e`.","v":[["trie",{"t":[[0.5,0,"·","",0],[0.5,1,"t","node",0],[0,2,"o","",1],[1.0,2,"e","",0],[1,3,"a","",1]],"e":[[1,2],[3,4],[1,3],[0,1]],"z":[]}],["word",{"x":"'te'"}],["text",{"x":"'te'"}],["c",{"x":"'e'"}]]},{"l":21,"n":"The path exists, but without the mark. It is only a beginning.","v":[["trie",{"t":[[0.5,0,"·","",0],[0.5,1,"t","",0],[0,2,"o","",1],[1.0,2,"e","node",0],[1,3,"a","",1]],"e":[[1,2],[3,4],[1,3],[0,1]],"z":[]}],["word",{"x":"'te'"}]]},{"l":14,"n":"Follow the letter `t`.","v":[["trie",{"t":[[0.5,0,"·","",0],[0.5,1,"t","",0],[0,2,"o","",1],[1.0,2,"e","",0],[1,3,"a","",1]],"e":[[1,2],[3,4],[1,3],[0,1]],"z":[]}],["word",{"x":"'to'"}],["text",{"x":"'to'"}],["c",{"x":"'t'"}]]},{"l":14,"n":"Follow the letter `o`.","v":[["trie",{"t":[[0.5,0,"·","",0],[0.5,1,"t","node",0],[0,2,"o","",1],[1.0,2,"e","",0],[1,3,"a","",1]],"e":[[1,2],[3,4],[1,3],[0,1]],"z":[]}],["word",{"x":"'to'"}],["text",{"x":"'to'"}],["c",{"x":"'o'"}]]},{"l":21,"n":"The path exists and has the mark. It is a word.","v":[["trie",{"t":[[0.5,0,"·","",0],[0.5,1,"t","",0],[0,2,"o","node",1],[1.0,2,"e","",0],[1,3,"a","",1]],"e":[[1,2],[3,4],[1,3],[0,1]],"z":[]}],["word",{"x":"'to'"}]]}],"res":"[None, None, False, True]","tab":null,"call":"replay(Trie, (\"insert\", \"to\"), (\"insert\", \"tea\"), (\"search\", \"te\"), (\"search\", \"to\"))","label":"Two words"}]}</script></div>
+<p>In the dry run, a tinted node has the mark: a word ends there. The blue node is the one where you stand.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>No mark.</strong> Then every beginning counts as a word.</li>
+<li><strong><code>node[c] = {}</code> without a check.</strong> It throws away everything below.</li>
+<li><strong>Not starting at the top</strong> for each new word.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="trie_class">Implement Trie (Prefix Tree)</a></p>

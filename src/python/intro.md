@@ -46,6 +46,9 @@ Follow the sidebar from top to bottom. Each topic uses only what came before it.
 | **6** | [Strings](#string-basics), nine lessons | Group Anagrams, Longest Palindrome, Longest Without Repeat, Minimum Window, atoi, Encode and Decode |
 | **7** | [Linked lists](#ll-basics) | Reverse a List, Middle, Cycle, Remove Nth, Merge Two Lists, Add Two Numbers |
 | **8** | [Stacks and queues](#st-basics) | Valid Parentheses, Min Stack, Decode String, RPN, Daily Temperatures, Queue with Stacks |
+| **9** | [Trees](#tr-basics), ten lessons | Maximum Depth, Invert, Diameter, Level Order, Common Ancestor, Validate BST, Kth Smallest, Serialize |
+| **10** | [Heaps](#hp-basics) | Kth Largest in a Stream, K Closest Points, Merge K Lists, Median of a Stream, Task Scheduler |
+| **11** | [Tries](#ti-basics) | Trie, Suggestions, Words with a Dot |
 | **Last** | [NumPy](#numpy), [practical coding](#practical), [text code for AI](#text-ai) | The @@N ml@@ AI and ML problems, and Median of Two Sorted Arrays |
 
 On the first pass, read each pattern up to its worked examples. The parts called "Go deeper" are for the second pass, or for companies that ask harder questions. [All data structures at a glance](#ds-map) is your map of the whole field: read it once now, and again before each new topic.

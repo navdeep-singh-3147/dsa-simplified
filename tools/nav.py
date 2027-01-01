@@ -3,7 +3,7 @@ To add a language: write src/<id>/, add its tree to NAVS, and set ready to True 
 Use the same page ids in every language: the switcher then stays on the page that is open."""
 LANGS=[dict(id='python',name='Python',ab='Py',ready=True),dict(id='java',name='Java',ab='Ja',ready=False),dict(id='cpp',name='C++',ab='C+',ready=False),dict(id='javascript',name='JavaScript',ab='JS',ready=False)]
 # in learning order: each topic uses only what came before it
-NEXT=['Trees','Heaps','Tries','Graphs','Backtracking','Dynamic programming','Design a data structure']
+NEXT=['Graphs','Backtracking','Dynamic programming','Design a data structure']
 NAVS={'python':{
  'pins':[['intro','Introduction','home'],['problems','Problems','code'],['mock','Mock interview','chat']],
  'sections':[
@@ -28,7 +28,19 @@ NAVS={'python':{
     {'t':'Stacks and queues','g':[
       ['Basics',[['st-basics','How stacks and queues work'],['st-map','Which pattern do I use?']]],
       ['Patterns',[['st-match','Match pairs'],['st-eval','Evaluate and decode'],['st-mono','Monotonic stack'],['st-design','Build your own']]],
-      ['Revise',[['st-drills','Code drills'],['st-tricks','All tricks on one page']]]]}],
+      ['Revise',[['st-drills','Code drills'],['st-tricks','All tricks on one page']]]]},
+    {'t':'Trees','g':[
+      ['Basics', [['tr-basics', 'How trees work'], ['tr-map', 'Which pattern do I use?']]],
+      ['Patterns', [['tr-dfs', 'Ask both children'], ['tr-path', 'Paths in a tree'], ['tr-bfs', 'Level by level'], ['tr-bst', 'Binary search trees'], ['tr-build', 'Build and save trees'], ['tr-ai', 'Decision trees from scratch']]],
+      ['Revise', [['tr-drills', 'Code drills'], ['tr-tricks', 'All tricks on one page']]]]},
+    {'t':'Heaps','g':[
+      ['Basics', [['hp-basics', 'How heaps work'], ['hp-map', 'Which pattern do I use?']]],
+      ['Patterns', [['hp-topk', 'The k best'], ['hp-merge', 'Merge many sorted lists'], ['hp-two', 'Two heaps for the middle'], ['hp-greedy', 'Most urgent first'], ['hp-beam', 'Beam search and sampling']]],
+      ['Revise', [['hp-drills', 'Code drills'], ['hp-tricks', 'All tricks on one page']]]]},
+    {'t':'Tries','g':[
+      ['Basics', [['ti-basics', 'How tries work'], ['ti-map', 'Which pattern do I use?']]],
+      ['Patterns', [['ti-prefix', 'Work with beginnings'], ['ti-search', 'Search with unknown letters'], ['ti-ai', 'Tries in language models']]],
+      ['Revise', [['ti-drills', 'Code drills'], ['ti-tricks', 'All tricks on one page']]]]}],
    'next':NEXT},
   {'t':'AI and ML coding','p':[['numpy','NumPy arrays'],['practical','Build small AI tools']]}]}}
 def pages(lang):

@@ -1,0 +1,84 @@
+<header class="ph"><div class="eb">Heaps · Basics</div><h1>How heaps work</h1><p class="lead">A heap always knows its smallest item. Nothing else is promised, and that is why it is so fast.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>In a hospital, the next patient is not the one who came first, but the one who needs help most. New patients arrive all the time. You do not have to sort the whole waiting room. You only have to know <strong>who is next</strong>.</p>
+<p>A heap is a tree with one rule: <strong>every parent is at most as large as its children</strong>. So the smallest item is always at the top.</p>
+<figure class="dg"><svg viewBox="0 0 280 156" role="img" aria-label="A tree with the values 1 3 2 7 4 5" style="max-width:280px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M146.7 33.4L89.3 68.6"/><path class="pl0" d="M177.3 33.4L234.7 68.6"/><path class="pl0" d="M62.6 92.0L41.4 118.0"/><path class="pl0" d="M85.4 92.0L106.6 118.0"/><path class="pl0" d="M238.6 92.0L217.4 118.0"/><circle class="pb " cx="30" cy="132" r="18"/><text class="pt" x="30" y="136.5">7</text><circle class="pb " cx="74" cy="78" r="18"/><text class="pt" x="74" y="82.5">3</text><circle class="pb " cx="118" cy="132" r="18"/><text class="pt" x="118" y="136.5">4</text><circle class="pb hi" cx="162" cy="24" r="18"/><text class="pt" x="162" y="28.5">1</text><circle class="pb " cx="206" cy="132" r="18"/><text class="pt" x="206" y="136.5">5</text><circle class="pb " cx="250" cy="78" r="18"/><text class="pt" x="250" y="82.5">2</text></svg><figcaption>The smallest value is at the top. 3 and 2 are not sorted, and that is fine.</figcaption></figure>
+<h2>The heap is a list</h2>
+<p>There are no nodes and no arrows. The levels are written one after the other into a list. The position tells you who belongs to whom:</p>
+<pre data-lang="text" data-file="The tree above, as a list"><code>value       1  3  2  7  4  5
+position    0  1  2  3  4  5
+
+children of i    2i + 1 and 2i + 2       children of 1 are at 3 and 4: values 7 and 4
+parent of i      (i - 1) // 2            parent of 5 is at 2: value 2</code></pre>
+<h2>In Python</h2>
+<div class="io"><pre data-lang="python" data-file="heapq works on a normal list"><code>import heapq
+
+h = [5, 1, 4]
+heapq.heapify(h)                    # make a heap: O(n)
+heapq.heappush(h, 2)                # add: O(log n)
+print(h[0])                         # look at the smallest: O(1)
+print(heapq.heappop(h))             # take the smallest: O(log n)
+print(heapq.nsmallest(2, [5, 1, 4, 2]), heapq.nlargest(2, [5, 1, 4, 2]))</code></pre><pre data-lang="out" data-file="Output"><code>1
+1
+[1, 2] [5, 4]</code></pre></div>
+<table class="stack">
+<thead>
+<tr>
+<th>Operation</th>
+<th>Heap</th>
+<th>Sorted list</th>
+<th>Normal list</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Look at the smallest</td>
+<td>O(1)</td>
+<td>O(1)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Take the smallest</td>
+<td>O(log n)</td>
+<td>O(1) at the end</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Add</td>
+<td>O(log n)</td>
+<td>O(n)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Build from n items</td>
+<td>O(n)</td>
+<td>O(n log n)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Find any item</td>
+<td>O(n)</td>
+<td>O(log n)</td>
+<td>O(n)</td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: Python has only a min heap</h4><p>For a max heap, store negative numbers: <code>heappush(h, -x)</code>, and read with <code>-h[0]</code>. For pairs, use <code>(-score, name)</code>.</p></div>
+<div class="trick" ><h4>Trick: Three parts in an entry</h4><p>Use <code>(priority, number, object)</code>. The number (a counter) decides when two priorities are equal. Without it, Python compares the objects and raises a TypeError. It also keeps the order of arrival.</p></div>
+<h2>How push and pop work</h2>
+<ul>
+<li><strong>Push:</strong> put the new value at the end. While it is smaller than its parent, swap both. It rises.</li>
+<li><strong>Pop:</strong> take the top away and put the last value there. While it is larger than a child, swap it with the <strong>smaller</strong> child. It sinks.</li>
+</ul>
+<p>Both move along one path of the tree, so they need about log₂ n steps. For a million items that is 20.</p>
+<div class="lad" data-id="my_heap"><script type="application/json">{"id": "my_heap", "t": "Build a Min Heap", "app": [{"n": "Brute force: search the smallest", "t": "O(n) for pop", "s": "O(n)", "i": "<p>Keep a normal list. <code>pop<\/code> looks for the smallest value and removes it.<\/p>", "c": "class MinHeap:\n    def __init__(self):\n        self.a = []\n\n    def push(self, x):\n        self.a.append(x)\n\n    def pop(self):\n        x = min(self.a)\n        self.a.remove(x)\n        return x\n", "k": ["<code>push<\/code> is O(1). <code>pop<\/code> reads all n values: O(n).", "Space: the values, O(n)."], "q": "With a sorted list, <code>pop<\/code> is fast, but adding is O(n). Is there something between unsorted and sorted?"}, {"n": "Best: a tree inside a list", "t": "O(log n) each", "s": "O(n)", "i": "<p>Each parent is at most as large as its children. A change moves along one path from the top to the bottom.<\/p>", "c": "class MinHeap:\n    def __init__(self):\n        self.a = []\n\n    def push(self, x):\n        a = self.a\n        a.append(x)\n        i = len(a) - 1\n        while i and a[i] < a[(i - 1) // 2]:          # smaller than the parent\n            p = (i - 1) // 2\n            a[i], a[p] = a[p], a[i]\n            i = p\n\n    def pop(self):\n        a = self.a\n        a[0], a[-1] = a[-1], a[0]\n        x, i = a.pop(), 0\n        while 2 * i + 1 < len(a):\n            c = 2 * i + 1\n            if c + 1 < len(a) and a[c + 1] < a[c]:\n                c += 1                               # the smaller child\n            if a[i] <= a[c]:\n                break\n            a[i], a[c] = a[c], a[i]\n            i = c\n        return x\n", "k": ["A heap with n values has about log₂ n levels. Push and pop move one value along one path: O(log n).", "Space: the list, O(n)."], "q": ""}], "why": "<p>When a value sinks, it must be swapped with the smaller child. With the larger one, the new parent would be larger than its other child. <code>heapq<\/code> works the same way.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Build a Min Heap<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Build a Min Heap","file":"my_heap.py","code":"class MinHeap:\n    def __init__(self):\n        self.a = []\n\n    def push(self, x):\n        a = self.a\n        a.append(x)\n        i = len(a) - 1\n        while i and a[i] < a[(i - 1) // 2]:          # smaller than the parent\n            p = (i - 1) // 2\n            a[i], a[p] = a[p], a[i]\n            i = p\n\n    def pop(self):\n        a = self.a\n        a[0], a[-1] = a[-1], a[0]\n        x, i = a.pop(), 0\n        while 2 * i + 1 < len(a):\n            c = 2 * i + 1\n            if c + 1 < len(a) and a[c + 1] < a[c]:\n                c += 1                               # the smaller child\n            if a[i] <= a[c]:\n                break\n            a[i], a[c] = a[c], a[i]\n            i = c\n        return x","runs":[{"steps":[{"l":7,"n":"Put 4 at the end.","v":[["self.a as a tree",{"t":[[0,0,"4","",0]],"e":[],"z":[]}],["x",{"x":"4"}],["self.a",{"a":["4"]}]]},{"l":7,"n":"Put 7 at the end.","v":[["self.a as a tree",{"t":[[0,1,"7","",0],[1,0,"4","",0]],"e":[[1,0]],"z":[]}],["x",{"x":"7"}],["self.a",{"a":["4","7"]}]]},{"l":7,"n":"Put 5 at the end.","v":[["self.a as a tree",{"t":[[0,1,"7","",0],[1,0,"4","",0],[2,1,"5","",0]],"e":[[1,0],[1,2]],"z":[]}],["x",{"x":"5"}],["self.a",{"a":["4","7","5"]}]]},{"l":7,"n":"Put 2 at the end.","v":[["self.a as a tree",{"t":[[0,2,"2","",0],[1,1,"7","",0],[2,0,"4","",0],[3,1,"5","",0]],"e":[[1,0],[2,1],[2,3]],"z":[]}],["x",{"x":"2"}],["self.a",{"a":["4","7","5","2"]}]]},{"l":11,"n":"2 is smaller than its parent 7. Swap them.","v":[["self.a as a tree",{"t":[[0,2,"7","",0],[1,1,"2","",0],[2,0,"4","",0],[3,1,"5","",0]],"e":[[1,0],[2,1],[2,3]],"z":[]}],["x",{"x":"2"}],["i",{"x":"3"}],["p",{"x":"1"}],["self.a",{"a":["4","2","5","7"]}]]},{"l":11,"n":"2 is smaller than its parent 4. Swap them.","v":[["self.a as a tree",{"t":[[0,2,"7","",0],[1,1,"4","",0],[2,0,"2","",0],[3,1,"5","",0]],"e":[[1,0],[2,1],[2,3]],"z":[]}],["x",{"x":"2"}],["i",{"x":"1"}],["p",{"x":"0"}],["self.a",{"a":["2","4","5","7"]}]]},{"l":16,"n":"Swap the first and the last value.","v":[["self.a as a tree",{"t":[[0,2,"2","",0],[1,1,"4","",0],[2,0,"7","",0],[3,1,"5","",0]],"e":[[1,0],[2,1],[2,3]],"z":[]}],["self.a",{"a":["7","4","5","2"]}]]},{"l":17,"n":"Remove 2. Now 7 is at the top and must sink.","v":[["self.a as a tree",{"t":[[0,1,"4","",0],[1,0,"7","",0],[2,1,"5","",0]],"e":[[1,0],[1,2]],"z":[]}],["x",{"x":"2"}],["i",{"x":"0"}],["self.a",{"a":["7","4","5"]}]]},{"l":24,"n":"7 is larger than its smaller child 4. Swap them.","v":[["self.a as a tree",{"t":[[0,1,"7","",0],[1,0,"4","",0],[2,1,"5","",0]],"e":[[1,0],[1,2]],"z":[]}],["x",{"x":"2"}],["i",{"x":"0"}],["c",{"x":"1"}],["self.a",{"a":["4","7","5"]}]]},{"l":26,"n":"Every parent is small enough again. Return 2.","v":[["self.a as a tree",{"t":[[0,1,"7","",0],[1,0,"4","",0],[2,1,"5","",0]],"e":[[1,0],[1,2]],"z":[]}],["x",{"x":"2"}],["i",{"x":"1"}],["c",{"x":"1"}],["self.a",{"a":["4","7","5"]}]]}],"res":"[None, None, None, None, 2]","tab":null,"call":"replay(MinHeap, (\"push\", 4), (\"push\", 7), (\"push\", 5), (\"push\", 2), (\"pop\",))","label":"Push and pop"}]}</script></div>
+<h2>When do you need a heap?</h2>
+<p>You need the smallest or largest item <strong>again and again</strong>, while items are added or removed. If you need it only once, use <code>min</code>. If all data is there from the start and nothing changes, sort it.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Thinking that the list is sorted.</strong> Only <code>h[0]</code> is sure.</li>
+<li><strong><code>h.append(x)</code> or <code>h.sort()</code></strong> on a heap. Use <code>heappush</code>. A sorted list is a valid heap, but an append breaks the rule.</li>
+<li><strong>Forgetting the minus</strong> when you read from a max heap.</li>
+<li><strong>Changing an item inside the heap.</strong> Push a new entry and ignore the old one when it comes out. Dijkstra's algorithm in the topic Graphs does this.</li>
+</ul>

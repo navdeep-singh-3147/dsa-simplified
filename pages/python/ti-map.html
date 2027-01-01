@@ -1,0 +1,53 @@
+<header class="ph"><div class="eb">Tries · Basics</div><h1>Which pattern do I use?</h1><p class="lead">First decide whether you need a trie at all. Often a set or a sorted list is enough.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Ask these questions, from top to bottom</h2>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>Do you ask about beginnings?</b><span>Starts with, shortest root, suggestions.</span></div><ul><li><a href="#ti-basics"><b>The trie class</b><span>Insert, search, starts with</span></a></li><li><a href="#ti-prefix"><b>Stop on the way</b><span>The first mark, or ready answers</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>Is a letter unknown?</b><span>Dots, several possible letters.</span></div><ul><li><a href="#ti-search"><b>Trie and recursion</b><span>Try all children at a dot</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>Are the items tokens?</b><span>Fixed answers, tokenizers.</span></div><ul><li><a href="#ti-ai"><b>Trie of tokens</b><span>Allowed next tokens, longest match</span></a></li></ul></section></figure>
+<h2>Clue words</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Words in the question</th>
+<th>First idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"<button type="button" class="tm" data-n="Prefix" data-x="The beginning of a text or list, such as &quot;to&quot; in &quot;token&quot;.">prefix</button>", "starts with"</td>
+<td><a href="#ti-basics">Trie</a>, or a sorted list with bisect</td>
+</tr>
+<tr>
+<td>"autocomplete", "suggestions"</td>
+<td><a href="#ti-prefix">Trie with ready answers</a></td>
+</tr>
+<tr>
+<td>"shortest root", "first word that fits"</td>
+<td><a href="#ti-prefix">Stop at the first mark</a></td>
+</tr>
+<tr>
+<td>"<code>.</code> can be any letter"</td>
+<td><a href="#ti-search">Trie and recursion</a></td>
+</tr>
+<tr>
+<td>"find many words in a grid"</td>
+<td>Trie with backtracking</td>
+</tr>
+<tr>
+<td>"only these answers are allowed"</td>
+<td><a href="#ti-ai">Trie of tokens</a></td>
+</tr>
+<tr>
+<td>"longest match first", "tokenizer"</td>
+<td><a href="#ti-ai">Trie of tokens</a></td>
+</tr>
+<tr>
+<td>"is the word in the list"</td>
+<td>A set</td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: Name the simple option first</h4><p>"A sorted list with bisect finds all words with a beginning in O(log n). If words are added all the time, or each node should store something, I use a trie." This shows that you choose with a reason.</p></div>
+<h2>Three tests for every solution</h2>
+<ol>
+<li>One word is the beginning of another: <code>app</code> and <code>apple</code>.</li>
+<li>A text that leaves the trie in the middle.</li>
+<li>An empty trie, and an empty text.</li>
+</ol>

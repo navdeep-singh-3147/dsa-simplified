@@ -1,0 +1,45 @@
+<header class="ph"><div class="eb">Heaps · Patterns</div><h1>Two heaps for the middle</h1><p class="lead">Split the numbers into a small and a large half. The median is where the two halves meet.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A class stands in a line, sorted by height. You need only the person in the middle. So make two groups, the shorter half and the taller half. Inside a group nobody has to be sorted. You only need the <strong>tallest of the short ones</strong> and the <strong>shortest of the tall ones</strong>.</p>
+<ul>
+<li><code>low</code>: the smaller half, as a max heap. Its largest is on top.</li>
+<li><code>high</code>: the larger half, as a min heap. Its smallest is on top.</li>
+<li><code>low</code> has as many items as <code>high</code>, or one more.</li>
+</ul>
+<pre data-lang="text" data-file="After 5, 2, 9, 1"><code>low   (max heap)   2, 1          top 2
+high  (min heap)   5, 9          top 5          median = (2 + 5) / 2 = 3.5</code></pre>
+<h2>Worked example: the median of a stream</h2>
+<div class="lad" data-id="median_stream"><script type="application/json">{"id": "median_stream", "t": "Find Median from Data Stream", "app": [{"n": "Brute force: sort at each question", "t": "O(n log n) per median", "s": "O(n)", "i": "<p>Store all numbers. Sort them when the median is needed.<\/p>", "c": "class Median:\n    def __init__(self):\n        self.a = []\n\n    def add(self, x):\n        self.a.append(x)\n\n    def median(self):\n        a, m = sorted(self.a), len(self.a) // 2\n        return a[m] if len(a) % 2 else (a[m - 1] + a[m]) / 2\n", "k": ["<code>add<\/code> is O(1), <code>median<\/code> sorts n numbers: O(n log n).", "Space: all numbers, O(n)."], "q": "What if you keep the list sorted all the time?"}, {"n": "Better: keep a sorted list", "t": "O(n) per add", "s": "O(n)", "i": "<p>Insert each number at its place with <code>insort<\/code>. The median is in the middle.<\/p>", "c": "from bisect import insort\n\nclass Median:\n    def __init__(self):\n        self.a = []\n\n    def add(self, x):\n        insort(self.a, x)\n\n    def median(self):\n        a, m = self.a, len(self.a) // 2\n        return a[m] if len(a) % 2 else (a[m - 1] + a[m]) / 2\n", "k": ["Finding the place is O(log n), but moving the other numbers is O(n). <code>median<\/code> is O(1).", "Space: O(n)."], "q": "You do not need the order inside each half. Can <code>add<\/code> be O(log n)?"}, {"n": "Best: two heaps", "t": "O(log n) add, O(1) median", "s": "O(n)", "i": "<p><code>low<\/code> holds the smaller half with its largest on top. <code>high<\/code> holds the larger half with its smallest on top.<\/p>", "c": "import heapq\n\nclass Median:\n    def __init__(self):\n        self.low, self.high = [], []         # low holds negative numbers: a max heap\n\n    def add(self, x):\n        largest = -heapq.heappushpop(self.low, -x)\n        heapq.heappush(self.high, largest)\n        if len(self.high) > len(self.low):\n            heapq.heappush(self.low, -heapq.heappop(self.high))\n\n    def median(self):\n        if len(self.low) > len(self.high):\n            return -self.low[0]\n        return (self.high[0] - self.low[0]) / 2\n", "k": ["<code>add<\/code> does at most three heap steps: O(log n). <code>median<\/code> only looks at the tops: O(1).", "Space: all numbers, O(n)."], "q": ""}], "why": "<p>Every new number goes through <strong>both<\/strong> heaps: first into <code>low<\/code>, then the largest of <code>low<\/code> moves to <code>high<\/code>. So the halves are always correctly separated, and you need no comparison. Then only the sizes are repaired. If all numbers are between 0 and 100, 101 counters are enough.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Find Median from Data Stream<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Find Median from Data Stream","file":"median_stream.py","code":"import heapq\n\nclass Median:\n    def __init__(self):\n        self.low, self.high = [], []         # low holds negative numbers: a max heap\n\n    def add(self, x):\n        largest = -heapq.heappushpop(self.low, -x)\n        heapq.heappush(self.high, largest)\n        if len(self.high) > len(self.low):\n            heapq.heappush(self.low, -heapq.heappop(self.high))\n\n    def median(self):\n        if len(self.low) > len(self.high):\n            return -self.low[0]\n        return (self.high[0] - self.low[0]) / 2","runs":[{"steps":[{"l":8,"n":"5 goes into the small half. Its largest number, 5, comes out.","v":[["x",{"x":"5"}],["largest",{"x":"5"}],["small half",{"a":[]}],["large half",{"a":[]}]]},{"l":9,"n":"5 goes into the large half.","v":[["x",{"x":"5"}],["largest",{"x":"5"}],["small half",{"a":[]}],["large half",{"a":["5"]}]]},{"l":11,"n":"The large half is now bigger. Its smallest number, 5, goes back.","v":[["x",{"x":"5"}],["largest",{"x":"5"}],["small half",{"a":["5"]}],["large half",{"a":[]}]]},{"l":8,"n":"2 goes into the small half. Its largest number, 5, comes out.","v":[["x",{"x":"2"}],["largest",{"x":"5"}],["small half",{"a":["2"]}],["large half",{"a":[]}]]},{"l":9,"n":"5 goes into the large half.","v":[["x",{"x":"2"}],["largest",{"x":"5"}],["small half",{"a":["2"]}],["large half",{"a":["5"]}]]},{"l":14,"n":"An even count: take the average of both tops, 2 and 5.","v":[["small half",{"a":["2"]}],["large half",{"a":["5"]}]]},{"l":8,"n":"9 goes into the small half. Its largest number, 9, comes out.","v":[["x",{"x":"9"}],["largest",{"x":"9"}],["small half",{"a":["2"]}],["large half",{"a":["5"]}]]},{"l":9,"n":"9 goes into the large half.","v":[["x",{"x":"9"}],["largest",{"x":"9"}],["small half",{"a":["2"]}],["large half",{"a":["5","9"]}]]},{"l":11,"n":"The large half is now bigger. Its smallest number, 5, goes back.","v":[["x",{"x":"9"}],["largest",{"x":"9"}],["small half",{"a":["2","5"]}],["large half",{"a":["9"]}]]},{"l":8,"n":"1 goes into the small half. Its largest number, 5, comes out.","v":[["x",{"x":"1"}],["largest",{"x":"5"}],["small half",{"a":["1","2"]}],["large half",{"a":["9"]}]]},{"l":9,"n":"5 goes into the large half.","v":[["x",{"x":"1"}],["largest",{"x":"5"}],["small half",{"a":["1","2"]}],["large half",{"a":["5","9"]}]]},{"l":14,"n":"An even count: take the average of both tops, 2 and 5.","v":[["small half",{"a":["1","2"]}],["large half",{"a":["5","9"]}]]}],"res":"[None, None, 3.5, None, None, 3.5]","tab":null,"call":"replay(Median, (\"add\", 5), (\"add\", 2), (\"median\",), (\"add\", 9), (\"add\", 1), (\"median\",))","label":"Four numbers"}]}</script></div>
+<div class="trick" ><h4>Trick: Send every number through both heaps</h4><p>Push into <code>low</code>, move the largest of <code>low</code> to <code>high</code>, then repair the sizes. You need no <code>if x &lt; ...</code>. It is always correct, also with equal numbers and with empty heaps.</p></div>
+<h2>What if there are limits?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Situation</th>
+<th>Better idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All numbers are between 0 and 100</td>
+<td>101 counters. Walk through them to the middle</td>
+</tr>
+<tr>
+<td>The median of the last k numbers only</td>
+<td>A sorted list with <code>insort</code>, or two heaps that ignore old numbers when they come to the top</td>
+</tr>
+<tr>
+<td>Billions of numbers, a small error is fine</td>
+<td>A summary such as t-digest. Monitoring tools use it for the p99 latency</td>
+</tr>
+</tbody>
+</table>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Forgetting the minus</strong> in <code>low</code>.</li>
+<li><strong>Sizes that run apart.</strong> They may differ by at most 1. Repair them after every number.</li>
+<li><strong><code>//</code> in place of <code>/</code></strong> for the average.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="median_stream">Find Median from Data Stream</a></p>

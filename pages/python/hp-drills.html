@@ -1,0 +1,34 @@
+<header class="ph"><div class="eb">Heaps · Revise</div><h1>Code drills for heaps</h1><p class="lead">Twelve short exercises. Draw the heap as a tree when you are not sure.</p><div class="meta"><span>Code in Python</span></div></header>
+<div id="drillUI" data-topic="Heaps"></div>
+
+<h2>What to look for</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>In the code</th>
+<th>Ask yourself</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>heappush(h, -x)</code></td>
+<td>Is the minus turned back when it is read?</td>
+</tr>
+<tr>
+<td><code>h[1]</code>, <code>h[-1]</code></td>
+<td>Only <code>h[0]</code> is known</td>
+</tr>
+<tr>
+<td><code>(priority, object)</code></td>
+<td>What happens with equal priorities?</td>
+</tr>
+<tr>
+<td><code>len(h) &gt; k</code></td>
+<td>Who leaves, the best or the weakest?</td>
+</tr>
+<tr>
+<td><code>x in h</code></td>
+<td>This is O(n)</td>
+</tr>
+</tbody>
+</table>

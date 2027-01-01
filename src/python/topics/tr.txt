@@ -1,0 +1,1027 @@
+@topic Trees
+#### max_depth | Maximum Depth of a Binary Tree | 104 | Tree, depth first | must | 8 | tr-dfs
+Return the number of levels of a tree. `tree([...])` builds one from its values, level by level, with `None` for a missing child.
+
+```
+max_depth(tree([3, 9, 20, None, None, 15, 7]))  ->  3
+```
+== hints
+What is the depth of an empty tree?
+Suppose somebody gives you the depth of the left and of the right part. How do you get your own depth?
+Trust the recursion: call the function on both children and use the results.
+== tests
+max_depth(tree([3, 9, 20, None, None, 15, 7])) -> 3
+max_depth(tree([1, None, 2])) -> 2
+max_depth(tree([5])) -> 1
+max_depth(tree([])) -> 0
+big: max_depth(tree(list(range(1, 2 ** 15)))) -> 15
+== why
+Three parts make every tree recursion: the empty case, the calls for both children, and one line that joins the results. Learn this one by heart. About ten other problems have the same three lines.
+== ask
+What is the depth of an empty tree? | 0.
+Can the tree be very deep and thin? | Ask it. In Python, recursion stops at about 1,000 levels.
+== way Brute force: write down every path | O(n · h) | O(n · h)
+Collect the path from the root to each leaf. The longest one gives the depth. `h` is the height.
+---code
+def max_depth(root):
+    paths = []
+    def walk(node, path):
+        if not node:
+            paths.append(path)
+            return
+        walk(node.left, path + [node.val])
+        walk(node.right, path + [node.val])
+    walk(root, [])
+    return max(len(p) for p in paths)
+---count
+At each of the n nodes you copy a path with up to h values: O(n · h).
+Space: all paths, O(n · h).
+---next
+You need only the length. What must each node really know?
+== way Better: level by level | O(n) | O(w)
+Hold all nodes of one level. Replace them by their children and count the rounds. `w` is the widest level.
+---code
+def max_depth(root):
+    level, depth = [root] if root else [], 0
+    while level:
+        depth += 1
+        level = [c for node in level for c in (node.left, node.right) if c]
+    return depth
+---count
+Each node is in one level: O(n).
+Space: the widest level. In a full tree that is half of the nodes, O(n).
+---next
+This is good, and it also works for very deep trees. Can you write it shorter?
+== best O(n) | O(h) | Best: ask both children
+The depth of a node is 1 plus the larger depth of its children. An empty tree has depth 0.
+---count
+Each node is visited once with O(1) work: O(n).
+Space: one open call for each level, O(h). That is O(log n) for a balanced tree and O(n) for a chain.
+== run
+stack: node
+run: max_depth(tree([3, 9, 20, None, None, 15, 7])) | Normal case
+run: max_depth(tree([1, None, 2])) | One side only
+---
+def max_depth(node):
+    if not node:                         #: An empty place. Its depth is 0. || Node {node}: ask the left child first, then the right one.
+        return 0
+    left = max_depth(node.left)
+    right = max_depth(node.right)
+    return 1 + max(left, right)          #: Node {node}: left gives {left}, right gives {right}. So 1 + {max(left, right)} = {1 + max(left, right)}.
+#### invert_tree | Invert Binary Tree | 226 | Tree, depth first | must | 8 | tr-dfs
+Mirror the tree: every left child becomes the right one, and the other way round. Return the root.
+
+```
+[4, 2, 7, 1, 3, 6, 9]  becomes  [4, 7, 2, 9, 6, 3, 1]
+```
+== hints
+What must happen at one single node?
+Swap both children. Then the same must happen inside each child.
+== tests
+levels(invert(tree([4, 2, 7, 1, 3, 6, 9]))) -> [4, 7, 2, 9, 6, 3, 1]
+levels(invert(tree([1, 2]))) -> [1, None, 2]
+levels(invert(tree([]))) -> []
+levels(invert(tree([5]))) -> [5]
+big: levels(invert(tree(list(range(1, 2 ** 15)))))[:3] -> [1, 3, 2]
+== why
+The swap in one line is safe, because Python first reads both old children. If you write two lines without a helper name, the second line reads a child that is already changed.
+== ask
+May I change the tree? | Yes.
+== way First version: build a new tree | O(n) | O(n)
+Make a new node for each old one, with the children swapped.
+---code
+def invert(root):
+    if not root:
+        return None
+    return TreeNode(root.val, invert(root.right), invert(root.left))
+---count
+Each node is visited and copied once: O(n).
+Space: n new nodes, O(n).
+---next
+This is the right choice if the old tree must stay. Can you do it without new nodes?
+== best O(n) | O(h) | Best: swap in place
+Swap the children of a node. Then do the same for both children.
+---count
+Each node is visited once: O(n).
+Space: the open calls, O(h).
+== run
+stack: node
+run: invert(tree([4, 2, 7, 1, 3])) | Normal case
+---
+def invert(node):
+    if not node:                                     # nothing to swap
+        return None
+    node.left, node.right = node.right, node.left    #: Swap the children of {node}: left is now {node.left}, right is {node.right}.
+    invert(node.left)
+    invert(node.right)
+    return node                                      #: Everything below {node} is mirrored.
+#### same_tree | Same Tree | 100 | Tree, depth first | extra | 8 | tr-dfs
+Return whether two trees have the same shape and the same values.
+== hints
+Compare the two roots. Then the two left parts, then the two right parts.
+What if one of them is empty, and the other is not?
+== tests
+same(tree([1, 2, 3]), tree([1, 2, 3])) -> True
+same(tree([1, 2]), tree([1, None, 2])) -> False
+same(tree([]), tree([])) -> True
+same(tree([1, 2, 3]), tree([1, 3, 2])) -> False
+same(tree([1]), tree([])) -> False
+== why
+`if not a or not b: return a is b` handles three cases in one line: both empty is True, only one empty is False. "Symmetric Tree" is the same code, but you compare the left of one with the right of the other.
+== ask
+Must the shape be the same too? | Yes.
+== way First version: compare two lists | O(n) | O(n)
+Write both trees as lists, with a mark for each empty place. Compare the lists.
+---code
+def same(a, b):
+    def walk(node):
+        if not node:
+            return ["empty"]
+        return [node.val] + walk(node.left) + walk(node.right)
+    return walk(a) == walk(b)
+---count
+Joining lists copies values again at each level: O(n · h). With one shared list it is O(n).
+Space: both lists, O(n).
+---next
+If the roots are different, you still walk through everything. Can you stop early?
+== best O(n) | O(h) | Best: walk through both together
+Compare the two nodes. Then compare left with left and right with right. Stop at the first difference.
+---count
+At most n pairs of nodes, O(1) each: O(n).
+Space: the open calls, O(h).
+== run
+run: same(tree([1, 2, 3]), tree([1, 2, 4])) | One value is different
+run: same(tree([1, 2]), tree([1, None, 2])) | Other shape
+---
+def same(a, b):
+    if not a or not b:                   #: At least one place is empty. They are the same only if both are empty. || Compare {a} with {b}.
+        return a is b
+    if a.val != b.val:                   #: The values are different. Stop. || The values are equal. Now compare the children.
+        return False
+    return same(a.left, b.left) and same(a.right, b.right)
+#### diameter | Diameter of a Binary Tree | 543 | Tree, paths | must | 16 | tr-path
+Return the number of edges on the longest path between any two nodes. The path does not have to go through the root.
+
+```
+diameter(tree([1, 2, 3, 4, 5]))  ->  3        4 - 2 - 1 - 3
+```
+== hints
+Every path has one highest node. What is the longest path with the highest node x?
+It is the depth on the left plus the depth on the right.
+One walk can compute the depth and, on the way, keep the best sum.
+== tests
+diameter(tree([1, 2, 3, 4, 5])) -> 3
+diameter(tree([1, 2])) -> 1
+diameter(tree([1])) -> 0
+diameter(tree([])) -> 0
+diameter(tree([1, 2, None, 3, 4, 5, None, None, 6])) -> 4
+big: diameter(tree(list(range(1, 2 ** 15)))) -> 28
+== why
+The function **returns** one thing (the depth, which the parent needs) and **stores** another (the best path so far). Many medium and hard tree problems are built like this. `nonlocal` lets the inner function change `best`.
+== ask
+Do you count edges or nodes? | Edges.
+== way Brute force: depth for every node | O(n · h) | O(h)
+For each node, compute the depth of both sides new, and add them.
+---code
+def diameter(root):
+    def depth(node):
+        return 1 + max(depth(node.left), depth(node.right)) if node else 0
+    if not root:
+        return 0
+    here = depth(root.left) + depth(root.right)
+    return max(here, diameter(root.left), diameter(root.right))
+---count
+The depth of a low node is computed again for each node above it: O(n · h). For a chain, that is O(n²).
+Space: the open calls, O(h).
+---next
+You compute the same depths again and again. Can one walk give you both things?
+== best O(n) | O(h) | Best: depth and best in one walk
+Each node gets the depths of its children. It uses their sum for the best path and returns its own depth.
+---count
+Each node is visited once: O(n).
+Space: the open calls, O(h).
+== run
+trace: depth
+stack: node
+show: best=best
+run: diameter(tree([1, 2, 3, 4, 5])) | Normal case
+run: diameter(tree([1, 2, None, 3, 4, 5])) | Not through the root
+---
+def diameter(root):
+    best = 0
+    def depth(node):
+        nonlocal best
+        if not node:
+            return 0
+        left, right = depth(node.left), depth(node.right)
+        best = max(best, left + right)   #: The longest path with {node} at the top has {left} + {right} = {left + right} edges. Best so far: {best}.
+        return 1 + max(left, right)      #: {node} tells its parent: my depth is {1 + max(left, right)}.
+    depth(root)
+    return best
+#### max_path_sum | Binary Tree Maximum Path Sum | 124 | Tree, paths | extra | 24 | tr-path
+A path goes from node to node along edges, and uses each node once. Return the largest sum of a path. It needs at least one node. Values can be negative.
+
+```
+max_path(tree([-10, 9, 20, None, None, 15, 7]))  ->  42        15 - 20 - 7
+```
+== hints
+It is the same idea as the diameter. What does a node tell its parent?
+A path that goes up can take only **one** side.
+What do you do with a side that has a negative sum?
+== tests
+max_path(tree([-10, 9, 20, None, None, 15, 7])) -> 42
+max_path(tree([1, 2, 3])) -> 6
+max_path(tree([-3])) -> -3
+max_path(tree([2, -1])) -> 2
+max_path(tree([-2, -1])) -> -1
+== why
+`max(0, ...)` means: a side with a negative sum is left out. `best` must start at minus infinity and not at 0, or a tree with only negative values gives 0.
+== ask
+Can the path be a single node? | Yes.
+Can all values be negative? | Yes.
+== way Brute force: every node as the top | O(n · h) | O(h)
+For each node, compute the best way down on both sides new.
+---code
+def max_path(root):
+    def down(node):
+        return max(0, node.val + max(down(node.left), down(node.right))) if node else 0
+    def walk(node):
+        if not node:
+            return float("-inf")
+        here = node.val + down(node.left) + down(node.right)
+        return max(here, walk(node.left), walk(node.right))
+    return walk(root)
+---count
+`down` of a low node runs once for each node above it: O(n · h), in a chain O(n²).
+Space: the open calls, O(h).
+---next
+The same trick as for the diameter: one walk, two results.
+== best O(n) | O(h) | Best: one walk, two results
+Use both sides for the best path. Return only the better side to the parent.
+---count
+Each node is visited once: O(n).
+Space: the open calls, O(h).
+== run
+trace: gain
+stack: node
+show: best=best
+run: max_path(tree([-10, 9, 20, None, None, 15, 7])) | Normal case
+run: max_path(tree([2, -1])) | A negative side
+---
+def max_path(root):
+    best = float("-inf")
+    def gain(node):                                  # the best sum that goes up from here
+        nonlocal best
+        if not node:
+            return 0
+        left = max(0, gain(node.left))
+        right = max(0, gain(node.right))
+        best = max(best, node.val + left + right)    #: A path with {node} at the top: {node} + {left} + {right} = {node.val + left + right}. Best so far: {best}.
+        return node.val + max(left, right)           #: Only one side can go up: {node} + {max(left, right)} = {node.val + max(left, right)}.
+    gain(root)
+    return best
+#### path_sum_count | Path Sum III | 437 | Tree, paths | extra | 24 | tr-path
+Count the paths that go **downwards** and have the sum `target`. They can start and end at any node.
+
+```
+count_paths(tree([10, 5, -3, 3, 2, None, 11]), 8)  ->  2        5 - 3   and   -3 - 11
+```
+== hints
+Look at one path from the root to a leaf. It is an array. Which array problem is this?
+"Subarray Sum Equals K": count the earlier running sums with the value `total - target`.
+When you leave a node, its running sum must not count for other branches.
+== tests
+count_paths(tree([10, 5, -3, 3, 2, None, 11]), 8) -> 2
+count_paths(tree([10, 5, -3, 3, 2, None, 11, 3, -2, None, 1]), 8) -> 3
+count_paths(tree([1]), 1) -> 1
+count_paths(tree([]), 0) -> 0
+count_paths(tree([0, 0]), 0) -> 3
+== why
+It joins two things you know: [prefix sums](#prefix-sums) and depth-first search. The line `seen[total] -= 1` undoes the work of this node. Without it, sums from one branch would count in another one.
+== ask
+Can values be negative? | Yes. So a longer path can have a smaller sum.
+== way Brute force: start at every node | O(n · h) | O(h)
+For each node, count the paths that start there.
+---code
+def count_paths(root, target):
+    def start(node, left):
+        if not node:
+            return 0
+        left -= node.val
+        return (left == 0) + start(node.left, left) + start(node.right, left)
+    if not root:
+        return 0
+    return start(root, target) + count_paths(root.left, target) + count_paths(root.right, target)
+---count
+From each node you walk through everything below it: O(n · h), in a chain O(n²).
+Space: the open calls, O(h).
+---next
+Which problem is it, if the tree is only one long chain?
+== best O(n) | O(h) | Best: running sums on the way down
+Keep the running sums of the current path in a dict. At each node, ask how many of them are `total - target`.
+---count
+Each node does a fixed number of dict steps: O(n).
+Space: one path, O(h).
+== run
+trace: walk
+stack: node
+hide: root
+run: count_paths(tree([10, 5, -3, 3, 2, None, 11]), 8) | Two paths
+---
+def count_paths(root, target):
+    seen = {0: 1}                                    # running sums on the current path
+    def walk(node, total):
+        if not node:
+            return 0
+        total += node.val
+        found = seen.get(total - target, 0)          #: The sum down to {node} is {total}. We need an earlier sum {total - target}: found {found}.
+        seen[total] = seen.get(total, 0) + 1
+        found += walk(node.left, total) + walk(node.right, total)
+        seen[total] -= 1                             #: Leave {node}. Its sum {total} must not count in other branches.
+        return found
+    return walk(root, 0)
+#### level_order | Binary Tree Level Order Traversal | 102 | Tree, level by level | must | 12 | tr-bfs
+Return the values level by level, from left to right.
+
+```
+level_order(tree([3, 9, 20, None, None, 15, 7]))  ->  [[3], [9, 20], [15, 7]]
+```
+== hints
+Which nodes do you look at after the root? And after those?
+First come, first served: that is a queue.
+How do you know where a level ends? Look at the length of the queue at the start of a round.
+== tests
+level_order(tree([3, 9, 20, None, None, 15, 7])) -> [[3], [9, 20], [15, 7]]
+level_order(tree([1])) -> [[1]]
+level_order(tree([])) -> []
+level_order(tree([1, 2, None, 3])) -> [[1], [2], [3]]
+big: len(level_order(tree(list(range(1, 2 ** 15))))) -> 15
+== why
+`for _ in range(len(q))` takes exactly one level. The length is read once, before new children are added. This frame solves the right side view, zigzag order, the average of each level and the smallest depth.
+== ask
+What is the answer for an empty tree? | An empty list.
+== way First version: depth first with a level number | O(n) | O(n)
+Walk through the tree with recursion, and carry the level. Put each value into the list of its level.
+---code
+def level_order(root):
+    out = []
+    def walk(node, d):
+        if not node:
+            return
+        if d == len(out):
+            out.append([])
+        out[d].append(node.val)
+        walk(node.left, d + 1)
+        walk(node.right, d + 1)
+    walk(root, 0)
+    return out
+---count
+Each node is visited once: O(n).
+Space: the result, and O(h) open calls.
+---next
+It is correct. But what if you must stop at the first level with some property? Then you want to go level by level.
+== best O(n) | O(w) | Best: queue, one level at a time
+Take all nodes of the current level from the queue, and add their children at the end.
+---count
+Each node enters and leaves the queue once: O(n).
+Space: the widest level, O(w), plus the result.
+== run
+show: queue=[x.val for x in q]
+hide: q
+run: level_order(tree([3, 9, 20, None, None, 15, 7])) | Normal case
+run: level_order(tree([1, 2, None, 3])) | A chain
+---
+from collections import deque
+
+def level_order(root):
+    out, q = [], deque([root] if root else [])
+    while q:
+        level = []
+        for _ in range(len(q)):              # exactly the nodes of this level
+            node = q.popleft()
+            level.append(node.val)           #: Take {node} from the queue. This level so far: {level}.
+            if node.left:
+                q.append(node.left)
+            if node.right:
+                q.append(node.right)
+        out.append(level)                    #: The level is complete. The queue now holds the next level: {[x.val for x in q]}.
+    return out                               #: The queue is empty, so all levels are done.
+#### right_side | Binary Tree Right Side View | 199 | Tree, level by level | must | 12 | tr-bfs
+You stand on the right side of the tree. Return the values that you can see, from top to bottom.
+
+```
+right_side(tree([1, 2, 3, None, 5]))  ->  [1, 3, 5]
+```
+== hints
+How many nodes of each level can you see?
+It is not always the right child. What if the right part is shorter?
+Take the last node of each level.
+== tests
+right_side(tree([1, 2, 3, None, 5])) -> [1, 3, 5]
+right_side(tree([1, None, 3])) -> [1, 3]
+right_side(tree([1, 2, 3, 4])) -> [1, 3, 4]
+right_side(tree([])) -> []
+big: len(right_side(tree(list(range(1, 2 ** 15))))) -> 15
+== why
+"Always go right" is the typical wrong answer. In `[1, 2, 3, 4]`, the 4 is on the left side, but nothing hides it. With recursion: go to the right child first, and keep the first node that you meet on each level.
+== ask
+Can a node on the left be visible? | Yes, if the right part ends earlier.
+== way First version: all levels, then the last | O(n) | O(n)
+Build the lists of all levels and take the last value of each.
+---code
+def right_side(root):
+    levels_, level = [], [root] if root else []
+    while level:
+        levels_.append([node.val for node in level])
+        level = [c for node in level for c in (node.left, node.right) if c]
+    return [x[-1] for x in levels_]
+---count
+Each node once: O(n).
+Space: all values are stored, O(n).
+---next
+You store every value and use one for each level. What is really needed?
+== best O(n) | O(w) | Best: keep only the last of each level
+Hold the nodes of one level. Write down the last one, then go to the children.
+---count
+Each node is in one level: O(n).
+Space: the widest level, O(w).
+== run
+show: this level=[x.val for x in level]
+hide: level, c, x
+run: right_side(tree([1, 2, 3, None, 5])) | Normal case
+run: right_side(tree([1, 2, 3, 4])) | The left part is deeper
+---
+def right_side(root):
+    out, level = [], [root] if root else []
+    while level:
+        out.append(level[-1].val)            #: The last node of this level is {out[-1]}. It is visible.
+        level = [c for node in level for c in (node.left, node.right) if c]      #: Go to the children: {[x.val for x in level]}.
+    return out                               #: There is no next level.
+#### lowest_common_ancestor | Lowest Common Ancestor | 236 | Tree, depth first | must | 18 | tr-dfs
+Return the lowest node that has both `p` and `q` below it. A node counts as below itself. All values are different, and both exist.
+
+```
+lca(tree([3, 5, 1, 6, 2, 0, 8]), 6, 2)  ->  the node 5
+```
+== hints
+Stand on one node. Where can p and q be?
+If one is on the left and the other is on the right, you are at the answer.
+Let each call report: "I found p, q or the answer", or None.
+== tests
+lca(tree([3, 5, 1, 6, 2, 0, 8]), 6, 2).val -> 5
+lca(tree([3, 5, 1, 6, 2, 0, 8]), 5, 1).val -> 3
+lca(tree([3, 5, 1, 6, 2, 0, 8]), 5, 6).val -> 5
+lca(tree([1, 2]), 1, 2).val -> 1
+== why
+On LeetCode, `p` and `q` are nodes, so the line is `if not node or node is p or node is q`. Why may you stop at p without looking for q below it? If q is below p, then p is the answer. If not, the other side reports q.
+== ask
+Do both nodes exist? | Yes.
+Is it a search tree? | No. In a search tree it is easier.
+== way Brute force: two paths | O(n) | O(n)
+Find the path from the root to p and to q. The last node that both paths share is the answer.
+---code
+def lca(root, p, q):
+    def path(node, x):
+        if not node:
+            return None
+        if node.val == x:
+            return [node]
+        rest = path(node.left, x) or path(node.right, x)
+        return [node] + rest if rest else None
+    last = None
+    for a, b in zip(path(root, p), path(root, q)):
+        if a is b:
+            last = a
+    return last
+---count
+Two walks, and the paths are copied on the way up: O(n + h²), at most O(n²) for a chain.
+Space: both paths, O(h).
+---next
+Can you do it in one walk, without storing paths?
+== best O(n) | O(h) | Best: let both sides report
+Each call returns p, q or the answer if it is below, otherwise None. If both sides report something, this node is the answer.
+---count
+Each node is visited at most once: O(n).
+Space: the open calls, O(h).
+== run
+stack: node
+run: lca(tree([3, 5, 1, 6, 2, 0, 8]), 6, 2) | Both on the left
+run: lca(tree([3, 5, 1]), 5, 1) | One on each side
+---
+def lca(node, p, q):
+    if not node or node.val in (p, q):       #: {"Empty. Report None." if node is None else f"This is {node}. Report it upwards."} || {node} is not one of them. Ask both children.
+        return node
+    left = lca(node.left, p, q)
+    right = lca(node.right, p, q)
+    if left and right:                       #: The left side reports {left} and the right side {right}. So {node} is the answer. || At {node}: left reports {left}, right reports {right}. Pass on the one that exists.
+        return node
+    return left or right
+#### validate_bst | Validate Binary Search Tree | 98 | Binary search tree | must | 16 | tr-bst
+In a search tree, all values on the left of a node are smaller and all values on the right are larger. Return whether the tree is one.
+
+```
+is_bst(tree([5, 3, 8, 1, 6]))  ->  False        6 is on the left side of 5
+```
+== hints
+Is it enough to compare each node with its two children? Look at the example.
+Which values are allowed at a node? That depends on all nodes above it.
+Pass two limits down.
+== tests
+is_bst(tree([5, 3, 8, 1, 6])) -> False
+is_bst(tree([5, 3, 8, 1, 4])) -> True
+is_bst(tree([2, 2])) -> False
+is_bst(tree([1])) -> True
+is_bst(tree([])) -> True
+is_bst(tree([5, 4, 6, None, None, 3, 7])) -> False
+big: is_bst(tree(list(range(1, 2 ** 15)))) -> False
+== why
+Comparing only with the children is the most frequent wrong answer. In `[5, 3, 8, 1, 6]` each node fits its own children, but 6 is on the wrong side of 5.
+== ask
+Are equal values allowed? | No.
+== way Brute force: read both sides of every node | O(n · h) | O(h)
+For each node, find the largest value on the left and the smallest one on the right.
+---code
+def is_bst(root):
+    def all_values(node):
+        return [node.val] + all_values(node.left) + all_values(node.right) if node else []
+    if not root:
+        return True
+    if any(v >= root.val for v in all_values(root.left)):
+        return False
+    if any(v <= root.val for v in all_values(root.right)):
+        return False
+    return is_bst(root.left) and is_bst(root.right)
+---count
+Each node is read again for every node above it: O(n · h) at least.
+Space: lists of values, O(n).
+---next
+What do you know about the order when you read left, node, right?
+== way Better: the in-order must rise | O(n) | O(n)
+Read the tree in the order left, node, right. In a search tree, this list is sorted.
+---code
+def is_bst(root):
+    out = []
+    def walk(node):
+        if node:
+            walk(node.left)
+            out.append(node.val)
+            walk(node.right)
+    walk(root)
+    return all(a < b for a, b in zip(out, out[1:]))
+---count
+One walk and one check: O(n).
+Space: the list with all values, O(n).
+---next
+Good. Can you stop at the first wrong node, without a list?
+== best O(n) | O(h) | Best: pass down two limits
+Each node must lie between `low` and `high`. Going left makes `high` smaller, going right makes `low` larger.
+---count
+Each node is checked once, with two comparisons: O(n).
+Space: the open calls, O(h).
+== run
+stack: node
+run: is_bst(tree([5, 3, 8, 1, 6])) | Not valid
+run: is_bst(tree([2, 1, 3])) | Valid
+---
+def is_bst(node, low=float("-inf"), high=float("inf")):
+    if not node:
+        return True
+    if not low < node.val < high:            #: {node} must be between {low} and {high}. It is not. So this is no search tree. || {node} is between {low} and {high}. Good. Check both sides.
+        return False
+    return is_bst(node.left, low, node.val) and is_bst(node.right, node.val, high)
+#### kth_bst | Kth Smallest Element in a BST | 230 | Binary search tree | must | 16 | tr-bst
+Return the `k`-th smallest value of a search tree. `k` starts at 1.
+
+```
+kth_smallest(tree([5, 3, 8, 1, 4]), 3)  ->  4
+```
+== hints
+In which order must you read a search tree to get sorted values?
+Left, node, right. Where can you stop?
+With your own stack you can stop at any moment.
+== tests
+kth_smallest(tree([5, 3, 8, 1, 4]), 3) -> 4
+kth_smallest(tree([5, 3, 8, 1, 4]), 1) -> 1
+kth_smallest(tree([1]), 1) -> 1
+kth_smallest(tree([3, 1, None, None, 2]), 2) -> 2
+== why
+The loop "go left as far as possible, take one, go right" is the in-order walk without recursion. It is also the solution of "BST Iterator". If the tree changes often and you ask many times, store in each node how many nodes are on its left. Then each question is O(h).
+== ask
+Is k always valid? | Yes.
+== way Brute force: collect and sort | O(n log n) | O(n)
+Collect all values in any order, sort them, and take number k.
+---code
+def kth_smallest(root, k):
+    values, todo = [], [root]
+    while todo:
+        node = todo.pop()
+        if node:
+            values.append(node.val)
+            todo += [node.left, node.right]
+    return sorted(values)[k - 1]
+---count
+Collecting is O(n), sorting is O(n log n).
+Space: all values, O(n).
+---next
+You do not use that it is a search tree.
+== way Better: in-order list | O(n) | O(n)
+Read left, node, right. The list is sorted already.
+---code
+def kth_smallest(root, k):
+    def walk(node):
+        return walk(node.left) + [node.val] + walk(node.right) if node else []
+    return walk(root)[k - 1]
+---count
+One walk, but joining lists copies values: between O(n) and O(n · h).
+Space: the list, O(n).
+---next
+For k = 1 you still read the whole tree. Can you stop after k values?
+== best O(h + k) | O(h) | Best: in-order with a stack, then stop
+Go left as far as possible and remember the way on a stack. Take one node, count it, and go to its right side.
+---count
+h steps down to the smallest value, then about k more: O(h + k).
+Space: one path on the stack, O(h).
+== run
+show: stack=[x.val for x in stack]
+hide: stack
+run: kth_smallest(tree([5, 3, 8, 1, 4]), 3) | The third one
+run: kth_smallest(tree([3, 1, None, None, 2]), 2) | It is on a right side
+---
+def kth_smallest(root, k):
+    stack, node = [], root
+    while True:
+        while node:
+            stack.append(node)               #: Put {node} on the stack and go left.
+            node = node.left
+        node = stack.pop()
+        k -= 1                               #: No node further left. Take {node} from the stack. {k} more to go.
+        if k == 0:
+            return node.val                  #: {node} is the value we want.
+        node = node.right
+#### build_tree | Build a Tree from Two Orders | 105 | Tree, build | extra | 24 | tr-build
+You get the values of a tree in two orders: **pre-order** (node, left, right) and **in-order** (left, node, right). All values are different. Build the tree.
+
+```
+build([3, 9, 20, 15, 7], [9, 3, 15, 20, 7])  ->  the tree [3, 9, 20, None, None, 15, 7]
+```
+== hints
+Which value is the root? One of the two lists tells you at once.
+Find the root in the in-order list. What is on the left of it, and what is on the right?
+Searching the root each time is slow. A dict from value to position helps.
+== tests
+levels(build([3, 9, 20, 15, 7], [9, 3, 15, 20, 7])) -> [3, 9, 20, None, None, 15, 7]
+levels(build([1], [1])) -> [1]
+levels(build([], [])) -> []
+levels(build([1, 2, 3], [3, 2, 1])) -> [1, 2, None, 3]
+big: levels(build(list(range(900)), list(range(900))))[:3] -> [0, None, 1]
+== why
+The order of the two calls matters: the left part must be built first, because in the pre-order list its values come directly after the root. With post-order, you go from the back and build the right part first.
+== ask
+Are all values different? | Yes. Otherwise the answer is not clear.
+== way Brute force: cut the lists | O(n²) | O(n²)
+The first value is the root. Find it in the in-order list, cut both lists there, and build both sides.
+---code
+def build(pre, ino):
+    if not pre:
+        return None
+    i = ino.index(pre[0])
+    return TreeNode(pre[0], build(pre[1:i + 1], ino[:i]), build(pre[i + 1:], ino[i + 1:]))
+---count
+In a chain, each of the n calls searches and copies up to n values: O(n²).
+Space: the copies in the open calls, O(n²) in the worst case.
+---next
+Two things are slow: the search and the copies. How do you avoid both?
+== best O(n) | O(n) | Best: positions, and one moving index
+Store the position of each value in the in-order list. Take the roots from the pre-order list one by one. Pass the borders, not copies.
+---count
+Each node is made once, and a lookup is O(1): O(n).
+Space: the dict, and the open calls: O(n).
+== run
+trace: make
+hide: pre, ino, roots, place
+run: build([3, 9, 20, 15, 7], [9, 3, 15, 20, 7]) | Normal case
+---
+def build(pre, ino):
+    place = {v: i for i, v in enumerate(ino)}
+    roots = iter(pre)                            # gives the next root each time
+    def make(lo, hi):                            # the part ino[lo:hi]
+        if lo >= hi:
+            return None
+        node = TreeNode(next(roots))             #: The next root is {node}. It owns the in-order part {ino[lo:hi]}.
+        i = place[node.val]
+        node.left = make(lo, i)                  # left first
+        node.right = make(i + 1, hi)
+        return node                              #: The part below {node} is complete: left {node.left}, right {node.right}.
+    return make(0, len(ino))
+#### serialize_tree | Serialize and Deserialize Binary Tree | 297 | Tree, build | must | 24 | tr-build
+Write two functions: `save` turns a tree into one text, and `load` builds the same tree from it. You choose the format.
+== hints
+One order alone, such as pre-order, is not enough. What is missing?
+Write a mark for every empty place. Then the shape is clear.
+Read the text in the same order in which you wrote it. Each call takes exactly the parts that belong to it.
+== tests
+levels(load(save(tree([1, 2, 3, None, None, 4, 5])))) -> [1, 2, 3, None, None, 4, 5]
+levels(load(save(tree([])))) -> []
+levels(load(save(tree([-1, None, 20])))) -> [-1, None, 20]
+levels(load(save(tree([7, 7, 7])))) -> [7, 7, 7]
+isinstance(save(tree([1])), str) -> True
+big: levels(load(save(tree(list(range(1, 2 ** 13)))))) == list(range(1, 2 ** 13)) -> True
+== why
+With marks for the empty places, **one** order is enough, and equal values are no problem. `next(parts)` keeps the reading position for all calls together, so you do not have to pass an index around.
+== ask
+Is the format free? | Yes.
+Can values be negative or repeated? | Yes, both.
+== way First version: level by level | O(n) | O(n)
+Write the values level by level, with a mark for a missing child. To load, give each node its next two values.
+---code
+def save(root):
+    out, level = [], [root]
+    for node in level:
+        out.append(str(node.val) if node else "-")
+        if node:
+            level += [node.left, node.right]
+    return " ".join(out)
+
+def load(text):
+    parts = iter(text.split())
+    def make():
+        x = next(parts)
+        return None if x == "-" else TreeNode(int(x))
+    root = make()
+    level = [root] if root else []
+    for node in level:
+        node.left, node.right = make(), make()
+        level += [c for c in (node.left, node.right) if c]
+    return root
+---count
+Each node and each empty place is written and read once: O(n).
+Space: the text and the lists, O(n).
+---next
+This is fine, and it is how LeetCode writes trees. Can you make it shorter with recursion?
+== best O(n) | O(n) | Best: pre-order with marks
+Write node, left, right, with `-` for an empty place. To load, read in the same order.
+---count
+n nodes and n + 1 empty places, each written and read once: O(n).
+Space: the text, O(n).
+== run
+trace: make
+hide: text, parts, x
+show: read so far=x
+run: load("1 2 - - 3 4 - - -") | Load a text
+---
+def save(root):
+    if not root:
+        return "-"
+    return f"{root.val} {save(root.left)} {save(root.right)}"
+
+def load(text):
+    parts = iter(text.split())
+    def make():
+        x = next(parts)                      #: Read `{x}`. {"It is an empty place." if x == "-" else "Make a node and build its left side next."}
+        if x == "-":
+            return None
+        node = TreeNode(int(x))
+        node.left = make()
+        node.right = make()
+        return node                          #: Node {node} is complete: left {node.left}, right {node.right}.
+    return make()
+#### best_split | Best Split of a Decision Tree | - | Trees in ML | ml | 30 | tr-ai
+You have one feature `x` and a label 0 or 1 for each row. A split puts all rows with `x <= t` on the left. Return the threshold `t` with the lowest **weighted Gini**, and that value, rounded to 3 digits.
+
+- Gini of a group: `1 - p² - (1 - p)²`, where `p` is the share of 1s.
+- Weighted: each side counts with its share of the rows.
+- Use the smaller of the two neighbouring values as `t`. Both sides must have rows.
+
+```
+best_split([2, 1, 3, 4], [0, 0, 1, 1])  ->  (2, 0.0)
+```
+== hints
+Which thresholds are worth a try? Only the values that appear in `x`.
+If the rows are sorted by x, the left group grows by one row at each step.
+Keep only two counts for the left side: the rows and the ones. The right side is the rest.
+== tests
+best_split([2, 1, 3, 4], [0, 0, 1, 1]) -> (2, 0.0)
+best_split([1, 2, 3, 4, 5], [0, 0, 1, 0, 1]) -> (2, 0.267)
+best_split([1, 1, 2, 2], [0, 1, 1, 1]) -> (1, 0.25)
+best_split([5, 5], [0, 1]) -> (None, 1)
+big: best_split(list(range(20000)), [0] * 10000 + [1] * 10000) -> (9999, 0.0)
+== why
+Two rows with the same `x` can never be separated. So a split is allowed only where the next value is different. For a whole tree, call this for every feature, split the rows, and repeat on both sides until a group is pure, too small or too deep.
+== ask
+Can values of x repeat? | Yes. Equal values stay together.
+What if no split is possible? | Return `(None, 1)`.
+== way Brute force: count new for each threshold | O(n²) | O(n)
+Try each value as `t`. Build both groups and compute their Gini values.
+---code
+def best_split(x, y):
+    def gini(g):
+        p = sum(g) / len(g)
+        return 1 - p * p - (1 - p) ** 2
+    best = (None, 1)
+    for t in sorted(set(x))[:-1]:
+        left = [b for a, b in zip(x, y) if a <= t]
+        right = [b for a, b in zip(x, y) if a > t]
+        g = (len(left) * gini(left) + len(right) * gini(right)) / len(x)
+        if g < best[1]:
+            best = (t, g)
+    return best[0], round(best[1], 3)
+---count
+Up to n thresholds, and each one reads all n rows: O(n²).
+Space: both groups, O(n).
+---next
+From one threshold to the next, only a few rows change the side. How do you use that?
+== best O(n log n) | O(n) | Best: sort once, then move one row at a time
+Sort the rows by x. Move them from right to left one by one, and update two counts.
+---count
+Sorting is O(n log n). Then one walk with O(1) for each row.
+Space: the sorted rows, O(n).
+== run
+hide: x, y, row_x, row_y, nx
+show: left=f"{i} rows, {ones} ones" if i else None
+ptr rows: i
+run: best_split([2, 1, 3, 4], [0, 0, 1, 1]) | A perfect split
+run: best_split([1, 1, 2, 2], [0, 1, 1, 1]) | Equal values
+---
+def best_split(x, y):
+    def gini(ones, n):
+        p = ones / n
+        return 1 - p * p - (1 - p) ** 2
+    rows, n, total = sorted(zip(x, y)), len(x), sum(y)       #: Sort the rows by x: {rows}. There are {total} ones in {n} rows.
+    best, ones = (None, 1), 0
+    for i in range(1, n):
+        ones += rows[i - 1][1]                   # one more row on the left
+        if rows[i - 1][0] == rows[i][0]:         #: The next row has the same x. You cannot split here. || The left side has {i} rows with {ones} ones, the right side {n - i} rows with {total - ones} ones.
+            continue
+        g = (i * gini(ones, i) + (n - i) * gini(total - ones, n - i)) / n      #: Split at x ≤ {rows[i - 1][0]}: the weighted Gini is {round(g, 3)}.
+        if g < best[1]:
+            best = (rows[i - 1][0], g)           #: This is the best split so far.
+    return best[0], round(best[1], 3)            #: The best threshold is {best[0]} with {round(best[1], 3)}.
+==== DRILLS
+## predict | Three orders
+def walk(node, out):
+    if node:
+        walk(node.left, out)
+        out.append(node.val)
+        walk(node.right, out)
+    return out
+print(walk(tree([4, 2, 6, 1, 3]), []))
+---why
+The value is added between the two calls: left, node, right. This is the in-order. In a search tree it is sorted.
+
+## predict | What is counted?
+def f(node):
+    return 1 + f(node.left) + f(node.right) if node else 0
+print(f(tree([5, 3, 8, None, 4])))
+---why
+Each node adds 1 to the counts of both sides. So it returns the number of nodes.
+
+## predict | The queue after one level
+from collections import deque
+q = deque([tree([1, 2, 3, 4, None, 5])])
+for _ in range(2):
+    for _ in range(len(q)):
+        node = q.popleft()
+        q.extend(c for c in (node.left, node.right) if c)
+print([x.val for x in q])
+---why
+After the first round the queue holds 2 and 3. After the second one it holds their children, 4 and 5.
+
+## bug | Only the children
+def is_bst(node):
+    if not node:
+        return True
+    if node.left and node.left.val >= node.val:
+        return False
+    if node.right and node.right.val <= node.val:
+        return False
+    return is_bst(node.left) and is_bst(node.right)
+---tests
+is_bst(tree([5, 3, 8])) -> True
+is_bst(tree([5, 3, 8, 1, 6])) -> False
+---fix
+def is_bst(node, low=float("-inf"), high=float("inf")):
+    if not node:
+        return True
+    if not low < node.val < high:
+        return False
+    return is_bst(node.left, low, node.val) and is_bst(node.right, node.val, high)
+---why
+6 fits its parent 3, but it is on the left side of 5. Each node must respect all nodes above it. So pass limits down.
+
+## bug | The shortest way to a leaf
+def min_depth(node):
+    if not node:
+        return 0
+    return 1 + min(min_depth(node.left), min_depth(node.right))
+---tests
+min_depth(tree([1, 2, 3, 4])) -> 2
+min_depth(tree([1, 2])) -> 2
+min_depth(tree([])) -> 0
+---fix
+def min_depth(node):
+    if not node:
+        return 0
+    if not node.left or not node.right:
+        return 1 + min_depth(node.left) + min_depth(node.right)
+    return 1 + min(min_depth(node.left), min_depth(node.right))
+---why
+An empty side is not a leaf. If one side is missing, you must go down the other side. The missing side adds 0.
+
+## bug | The swap that loses a child
+def invert(node):
+    if node:
+        node.left = invert(node.right)
+        node.right = invert(node.left)
+    return node
+---tests
+levels(invert(tree([1, 2, 3]))) -> [1, 3, 2]
+levels(invert(tree([1]))) -> [1]
+---fix
+def invert(node):
+    if node:
+        node.left, node.right = invert(node.right), invert(node.left)
+    return node
+---why
+The second line already reads the new left child. The old one is lost. One line with both sides reads the old values first.
+
+## fill | Sum of all values
+def total(node):
+    if not node:
+        return 0
+    return ____
+---tests
+total(tree([1, 2, 3])) -> 6
+total(tree([])) -> 0
+total(tree([5, None, 5])) -> 10
+---answer
+node.val + total(node.left) + total(node.right)
+---why
+Your own value, plus what both children report. The pattern is the same as for the depth.
+
+## fill | Is it a leaf?
+def count_leaves(node):
+    if not node:
+        return 0
+    if ____:
+        return 1
+    return count_leaves(node.left) + count_leaves(node.right)
+---tests
+count_leaves(tree([1, 2, 3])) -> 2
+count_leaves(tree([1, 2])) -> 1
+count_leaves(tree([1])) -> 1
+---answer
+not node.left and not node.right
+---why
+A leaf has no child at all. One missing child is not enough.
+
+## fill | Search in a search tree
+def find(node, x):
+    while node and node.val != x:
+        node = ____
+    return node is not None
+---tests
+find(tree([5, 3, 8, 1, 4]), 4) -> True
+find(tree([5, 3, 8, 1, 4]), 7) -> False
+find(tree([]), 1) -> False
+---answer
+node.left if x < node.val else node.right
+---why
+One comparison tells you the side. So you walk down one path only: O(h).
+
+## cost | One path down
+def find(node, x):         # balanced search tree, n nodes
+    while node and node.val != x:
+        node = node.left if x < node.val else node.right
+    return node
+---options
+O(1) ; O(log n) ; O(n) ; O(n log n)
+---answer
+O(log n)
+---why
+A balanced tree with n nodes has about log₂ n levels, and you visit one node on each. In a chain it would be O(n).
+
+## cost | Depth inside a walk
+def depth(node):
+    return 1 + max(depth(node.left), depth(node.right)) if node else 0
+
+def balanced(node):        # a chain with n nodes
+    if not node:
+        return True
+    return balanced(node.left) and balanced(node.right) and abs(depth(node.left) - depth(node.right)) < 2
+---options
+O(log n) ; O(n) ; O(n log n) ; O(n²)
+---answer
+O(n²)
+---why
+Each node starts a new walk through everything below it. In a chain that is n + (n − 1) + ... Compute depth and answer in one walk.
+
+## cost | Space of a recursion
+def count(node):           # balanced tree, n nodes
+    return 1 + count(node.left) + count(node.right) if node else 0
+# What is the SPACE?
+---options
+O(1) ; O(log n) ; O(n) ; O(n log n)
+---answer
+O(log n)
+---why
+Only the calls on the current path are open at the same time. A balanced tree has about log₂ n levels.

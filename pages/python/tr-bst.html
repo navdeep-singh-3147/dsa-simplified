@@ -1,0 +1,112 @@
+<header class="ph"><div class="eb">Trees · Patterns</div><h1>Binary search trees</h1><p class="lead">Smaller values are on the left, larger ones on the right, at every node. So one comparison removes one whole side, as in binary search.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>It is a sorted list in the form of a tree. To find a value, compare it with the root and go to one side. You never have to look at the other side.</p>
+<figure class="dg"><svg viewBox="0 0 280 156" role="img" aria-label="A tree with the values 8 3 10 1 6 14" style="max-width:280px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M146.7 33.4L89.3 68.6"/><path class="pl0" d="M173.4 38.0L194.6 64.0"/><path class="pl0" d="M62.6 92.0L41.4 118.0"/><path class="pl0" d="M85.4 92.0L106.6 118.0"/><path class="pl0" d="M217.4 92.0L238.6 118.0"/><circle class="pb " cx="30" cy="132" r="18"/><text class="pt" x="30" y="136.5">1</text><circle class="pb hi" cx="74" cy="78" r="18"/><text class="pt" x="74" y="82.5">3</text><circle class="pb hi" cx="118" cy="132" r="18"/><text class="pt" x="118" y="136.5">6</text><circle class="pb hi" cx="162" cy="24" r="18"/><text class="pt" x="162" y="28.5">8</text><circle class="pb " cx="206" cy="78" r="18"/><text class="pt" x="206" y="82.5">10</text><circle class="pb " cx="250" cy="132" r="18"/><text class="pt" x="250" y="136.5">14</text></svg><figcaption>The search for 6: smaller than 8, so left. Larger than 3, so right. Found after three steps.</figcaption></figure>
+<div class="io"><pre data-lang="python" data-file="Search and insert"><code>class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val, self.left, self.right = val, left, right
+
+def find(node, x):
+    while node and node.val != x:
+        node = node.left if x &lt; node.val else node.right
+    return node is not None
+
+def insert(node, x):
+    if not node:
+        return TreeNode(x)                   # the free place
+    if x &lt; node.val:
+        node.left = insert(node.left, x)
+    elif x &gt; node.val:
+        node.right = insert(node.right, x)
+    return node
+
+root = None
+for x in [8, 3, 10, 6]:
+    root = insert(root, x)
+print(find(root, 6), find(root, 7), root.left.right.val)</code></pre><pre data-lang="out" data-file="Output"><code>True False 6</code></pre></div>
+<table class="stack">
+<thead>
+<tr>
+<th></th>
+<th>Search tree, balanced</th>
+<th>Search tree, a chain</th>
+<th>Sorted list</th>
+<th>dict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Find</td>
+<td>O(log n)</td>
+<td>O(n)</td>
+<td>O(log n)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Insert, delete</td>
+<td>O(log n)</td>
+<td>O(n)</td>
+<td>O(n)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Smallest, next larger</td>
+<td>O(log n)</td>
+<td>O(n)</td>
+<td>O(1), O(log n)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>All values in order</td>
+<td>O(n)</td>
+<td>O(n)</td>
+<td>O(n)</td>
+<td>O(n log n)</td>
+</tr>
+</tbody>
+</table>
+<p>If you insert sorted values, the tree becomes a chain. Real libraries keep the tree balanced (red-black trees, B-trees in databases). You do not have to write these in an interview. But you should know <strong>why</strong> they exist.</p>
+<h2>Worked example 1: is it a search tree?</h2>
+<div class="lad" data-id="validate_bst"><script type="application/json">{"id": "validate_bst", "t": "Validate Binary Search Tree", "app": [{"n": "Brute force: read both sides of every node", "t": "O(n · h)", "s": "O(h)", "i": "<p>For each node, find the largest value on the left and the smallest one on the right.<\/p>", "c": "def is_bst(root):\n    def all_values(node):\n        return [node.val] + all_values(node.left) + all_values(node.right) if node else []\n    if not root:\n        return True\n    if any(v >= root.val for v in all_values(root.left)):\n        return False\n    if any(v <= root.val for v in all_values(root.right)):\n        return False\n    return is_bst(root.left) and is_bst(root.right)\n", "k": ["Each node is read again for every node above it: O(n · h) at least.", "Space: lists of values, O(n)."], "q": "What do you know about the order when you read left, node, right?"}, {"n": "Better: the in-order must rise", "t": "O(n)", "s": "O(n)", "i": "<p>Read the tree in the order left, node, right. In a search tree, this list is sorted.<\/p>", "c": "def is_bst(root):\n    out = []\n    def walk(node):\n        if node:\n            walk(node.left)\n            out.append(node.val)\n            walk(node.right)\n    walk(root)\n    return all(a < b for a, b in zip(out, out[1:]))\n", "k": ["One walk and one check: O(n).", "Space: the list with all values, O(n)."], "q": "Good. Can you stop at the first wrong node, without a list?"}, {"n": "Best: pass down two limits", "t": "O(n)", "s": "O(h)", "i": "<p>Each node must lie between <code>low<\/code> and <code>high<\/code>. Going left makes <code>high<\/code> smaller, going right makes <code>low<\/code> larger.<\/p>", "c": "def is_bst(node, low=float(\"-inf\"), high=float(\"inf\")):\n    if not node:\n        return True\n    if not low < node.val < high:\n        return False\n    return is_bst(node.left, low, node.val) and is_bst(node.right, node.val, high)\n", "k": ["Each node is checked once, with two comparisons: O(n).", "Space: the open calls, O(h)."], "q": ""}], "why": "<p>Comparing only with the children is the most frequent wrong answer. In <code>[5, 3, 8, 1, 6]<\/code> each node fits its own children, but 6 is on the wrong side of 5.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Validate Binary Search Tree<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Validate Binary Search Tree","file":"validate_bst.py","code":"def is_bst(node, low=float(\"-inf\"), high=float(\"inf\")):\n    if not node:\n        return True\n    if not low < node.val < high:\n        return False\n    return is_bst(node.left, low, node.val) and is_bst(node.right, node.val, high)","runs":[{"steps":[{"l":4,"n":"5 is between -∞ and ∞. Good. Check both sides.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"3","",0],[2,2,"6","",0],[3,0,"5","node",1],[4,1,"8","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["low",{"x":"-inf"}],["high",{"x":"inf"}],["call stack",{"a":["5"]}]]},{"l":4,"n":"3 is between -∞ and 5. Good. Check both sides.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"3","node",1],[2,2,"6","",0],[3,0,"5","",1],[4,1,"8","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["low",{"x":"-inf"}],["high",{"x":"5"}],["call stack",{"a":["5","3"]}]]},{"l":4,"n":"1 is between -∞ and 3. Good. Check both sides.","v":[["tree",{"t":[[0,2,"1","node",1],[1,1,"3","",1],[2,2,"6","",0],[3,0,"5","",1],[4,1,"8","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["low",{"x":"-inf"}],["high",{"x":"3"}],["call stack",{"a":["5","3","1"]}]]},{"l":4,"n":"6 must be between 3 and 5. It is not. So this is no search tree.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"3","",1],[2,2,"6","node",1],[3,0,"5","",1],[4,1,"8","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["low",{"x":"3"}],["high",{"x":"5"}],["call stack",{"a":["5","3","6"]}]]}],"res":"False","tab":null,"call":"is_bst(tree([5, 3, 8, 1, 6]))","label":"Not valid"},{"steps":[{"l":4,"n":"2 is between -∞ and ∞. Good. Check both sides.","v":[["tree",{"t":[[0,1,"1","",0],[1,0,"2","node",1],[2,1,"3","",0]],"e":[[1,0],[1,2]],"z":[]}],["low",{"x":"-inf"}],["high",{"x":"inf"}],["call stack",{"a":["2"]}]]},{"l":4,"n":"1 is between -∞ and 2. Good. Check both sides.","v":[["tree",{"t":[[0,1,"1","node",1],[1,0,"2","",1],[2,1,"3","",0]],"e":[[1,0],[1,2]],"z":[]}],["low",{"x":"-inf"}],["high",{"x":"2"}],["call stack",{"a":["2","1"]}]]},{"l":4,"n":"3 is between 2 and ∞. Good. Check both sides.","v":[["tree",{"t":[[0,1,"1","",0],[1,0,"2","",1],[2,1,"3","node",1]],"e":[[1,0],[1,2]],"z":[]}],["low",{"x":"2"}],["high",{"x":"inf"}],["call stack",{"a":["2","3"]}]]}],"res":"True","tab":null,"call":"is_bst(tree([2, 1, 3]))","label":"Valid"}]}</script></div>
+<div class="trick" ><h4>Trick: Pass limits down</h4><p>Each step to the left sets a new upper limit, each step to the right a new lower one. So every node knows what all nodes above it allow.</p></div>
+<h2>Worked example 2: the k-th smallest value</h2>
+<div class="lad" data-id="kth_bst"><script type="application/json">{"id": "kth_bst", "t": "Kth Smallest Element in a BST", "app": [{"n": "Brute force: collect and sort", "t": "O(n log n)", "s": "O(n)", "i": "<p>Collect all values in any order, sort them, and take number k.<\/p>", "c": "def kth_smallest(root, k):\n    values, todo = [], [root]\n    while todo:\n        node = todo.pop()\n        if node:\n            values.append(node.val)\n            todo += [node.left, node.right]\n    return sorted(values)[k - 1]\n", "k": ["Collecting is O(n), sorting is O(n log n).", "Space: all values, O(n)."], "q": "You do not use that it is a search tree."}, {"n": "Better: in-order list", "t": "O(n)", "s": "O(n)", "i": "<p>Read left, node, right. The list is sorted already.<\/p>", "c": "def kth_smallest(root, k):\n    def walk(node):\n        return walk(node.left) + [node.val] + walk(node.right) if node else []\n    return walk(root)[k - 1]\n", "k": ["One walk, but joining lists copies values: between O(n) and O(n · h).", "Space: the list, O(n)."], "q": "For k = 1 you still read the whole tree. Can you stop after k values?"}, {"n": "Best: in-order with a stack, then stop", "t": "O(h + k)", "s": "O(h)", "i": "<p>Go left as far as possible and remember the way on a stack. Take one node, count it, and go to its right side.<\/p>", "c": "def kth_smallest(root, k):\n    stack, node = [], root\n    while True:\n        while node:\n            stack.append(node)\n            node = node.left\n        node = stack.pop()\n        k -= 1\n        if k == 0:\n            return node.val\n        node = node.right\n", "k": ["h steps down to the smallest value, then about k more: O(h + k).", "Space: one path on the stack, O(h)."], "q": ""}], "why": "<p>The loop \"go left as far as possible, take one, go right\" is the in-order walk without recursion. It is also the solution of \"BST Iterator\". If the tree changes often and you ask many times, store in each node how many nodes are on its left. Then each question is O(h).<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Kth Smallest Element in a BST<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Kth Smallest Element in a BST","file":"kth_bst.py","code":"def kth_smallest(root, k):\n    stack, node = [], root\n    while True:\n        while node:\n            stack.append(node)\n            node = node.left\n        node = stack.pop()\n        k -= 1\n        if k == 0:\n            return node.val\n        node = node.right","runs":[{"steps":[{"l":5,"n":"Put 5 on the stack and go left.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"3","",0],[2,2,"4","",0],[3,0,"5","node, root",1],[4,1,"8","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["k",{"x":"3"}],["stack",{"a":["5"]}]]},{"l":5,"n":"Put 3 on the stack and go left.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"3","node",0],[2,2,"4","",0],[3,0,"5","root",1],[4,1,"8","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["k",{"x":"3"}],["stack",{"a":["5","3"]}]]},{"l":5,"n":"Put 1 on the stack and go left.","v":[["tree",{"t":[[0,2,"1","node",0],[1,1,"3","",0],[2,2,"4","",0],[3,0,"5","root",1],[4,1,"8","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["k",{"x":"3"}],["stack",{"a":["5","3","1"]}]]},{"l":8,"n":"No node further left. Take 1 from the stack. 2 more to go.","v":[["tree",{"t":[[0,2,"1","node",0],[1,1,"3","",0],[2,2,"4","",0],[3,0,"5","root",1],[4,1,"8","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["k",{"x":"2"}],["stack",{"a":["5","3"]}]]},{"l":8,"n":"No node further left. Take 3 from the stack. 1 more to go.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"3","node",0],[2,2,"4","",0],[3,0,"5","root",1],[4,1,"8","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["k",{"x":"1"}],["stack",{"a":["5"]}]]},{"l":5,"n":"Put 4 on the stack and go left.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"3","",0],[2,2,"4","node",0],[3,0,"5","root",1],[4,1,"8","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["k",{"x":"1"}],["stack",{"a":["5","4"]}]]},{"l":8,"n":"No node further left. Take 4 from the stack. 0 more to go.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"3","",0],[2,2,"4","node",0],[3,0,"5","root",1],[4,1,"8","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["k",{"x":"0"}],["stack",{"a":["5"]}]]},{"l":10,"n":"4 is the value we want.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"3","",0],[2,2,"4","node",0],[3,0,"5","root",1],[4,1,"8","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["k",{"x":"0"}],["stack",{"a":["5"]}]]}],"res":"4","tab":null,"call":"kth_smallest(tree([5, 3, 8, 1, 4]), 3)","label":"The third one"},{"steps":[{"l":5,"n":"Put 3 on the stack and go left.","v":[["tree",{"t":[[0,1,"1","",0],[1,2,"2","",0],[2,0,"3","node, root",1]],"e":[[0,1],[2,0]],"z":[]}],["k",{"x":"2"}],["stack",{"a":["3"]}]]},{"l":5,"n":"Put 1 on the stack and go left.","v":[["tree",{"t":[[0,1,"1","node",0],[1,2,"2","",0],[2,0,"3","root",1]],"e":[[0,1],[2,0]],"z":[]}],["k",{"x":"2"}],["stack",{"a":["3","1"]}]]},{"l":8,"n":"No node further left. Take 1 from the stack. 1 more to go.","v":[["tree",{"t":[[0,1,"1","node",0],[1,2,"2","",0],[2,0,"3","root",1]],"e":[[0,1],[2,0]],"z":[]}],["k",{"x":"1"}],["stack",{"a":["3"]}]]},{"l":5,"n":"Put 2 on the stack and go left.","v":[["tree",{"t":[[0,1,"1","",0],[1,2,"2","node",0],[2,0,"3","root",1]],"e":[[0,1],[2,0]],"z":[]}],["k",{"x":"1"}],["stack",{"a":["3","2"]}]]},{"l":8,"n":"No node further left. Take 2 from the stack. 0 more to go.","v":[["tree",{"t":[[0,1,"1","",0],[1,2,"2","node",0],[2,0,"3","root",1]],"e":[[0,1],[2,0]],"z":[]}],["k",{"x":"0"}],["stack",{"a":["3"]}]]},{"l":10,"n":"2 is the value we want.","v":[["tree",{"t":[[0,1,"1","",0],[1,2,"2","node",0],[2,0,"3","root",1]],"e":[[0,1],[2,0]],"z":[]}],["k",{"x":"0"}],["stack",{"a":["3"]}]]}],"res":"2","tab":null,"call":"kth_smallest(tree([3, 1, None, None, 2]), 2)","label":"It is on a right side"}]}</script></div>
+<div class="trick" ><h4>Trick: In-order means sorted</h4><p>"Left, node, right" gives the values of a search tree in sorted order. So k-th smallest, smallest difference, two swapped nodes and "is it valid" all become simple list problems.</p></div>
+<h2>Go deeper</h2>
+<h3>Common ancestor in a search tree</h3>
+<p>You need no search on both sides. Go left while both values are smaller, and right while both are larger. Where they separate is the answer: O(h).</p>
+<div class="io"><pre data-lang="python" data-file="Where two values separate"><code>class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val, self.left, self.right = val, left, right
+
+def lca(node, p, q):
+    while (p - node.val) * (q - node.val) &gt; 0:       # both on the same side
+        node = node.left if p &lt; node.val else node.right
+    return node.val
+
+root = TreeNode(8, TreeNode(3, TreeNode(1), TreeNode(6)), TreeNode(10))
+print(lca(root, 1, 6), lca(root, 1, 10))</code></pre><pre data-lang="out" data-file="Output"><code>3 8</code></pre></div>
+<h3>From a sorted list to a balanced tree</h3>
+<p>The middle value is the root. Both halves do the same.</p>
+<div class="io"><pre data-lang="python" data-file="Sorted list to search tree"><code>class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val, self.left, self.right = val, left, right
+
+def build(a, lo, hi):
+    if lo &gt;= hi:
+        return None
+    mid = (lo + hi) // 2
+    return TreeNode(a[mid], build(a, lo, mid), build(a, mid + 1, hi))
+
+root = build([1, 3, 6, 8, 10], 0, 5)
+print(root.val, root.left.val, root.right.val)</code></pre><pre data-lang="out" data-file="Output"><code>6 3 10</code></pre></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Comparing only with the children</strong> when you check a tree.</li>
+<li><strong>Equal values.</strong> Ask whether they are allowed, and on which side.</li>
+<li><strong>Saying O(log n) without "balanced".</strong> For a chain it is O(n).</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="validate_bst">Validate Binary Search Tree</a> <a class="solve" href="#problems" data-lab="kth_bst">Kth Smallest Element in a BST</a></p>

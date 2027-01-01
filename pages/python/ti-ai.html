@@ -1,0 +1,71 @@
+<header class="ph"><div class="eb">Tries · Patterns</div><h1>Tries in language models</h1><p class="lead">Each step is a token in place of a letter. This is how you force a model to give one of the allowed answers.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You ask a model for the city of an order. It must be one of 5,000 known cities. If you only ask nicely, it will invent one sooner or later. With a trie of tokens, the model can <strong>only</strong> walk along existing paths.</p>
+<pre data-lang="text" data-file="The allowed answers as a trie of tokens"><code>top
+ ├─ "New"
+ │    ├─ " York"  ── end
+ │    └─ " Delhi" ── end
+ └─ "Paris" ── end</code></pre>
+<h2>Worked example: which tokens may come next?</h2>
+<div class="lad" data-id="allowed_tokens"><script type="application/json">{"id": "allowed_tokens", "t": "Constrained Decoding", "app": [{"n": "Brute force: check all answers", "t": "O(n · m) per step", "s": "O(1)", "i": "<p>Look at each answer that begins with the prefix, and collect its next token.<\/p>", "c": "class Constraint:\n    def __init__(self, options):\n        self.options = options\n\n    def allowed(self, prefix):\n        k, out = len(prefix), set()\n        for o in self.options:\n            if o[:k] == prefix:\n                out.add(o[k] if len(o) > k else \"<end>\")\n        return sorted(out)\n", "k": ["Each step compares all n answers with up to m tokens: O(n · m). For 100,000 product names this is slow, and it happens for every token.", "Space: besides the answers, only the result."], "q": "From one step to the next, only one token is added. Which structure lets you go one step further?"}, {"n": "Best: a trie of tokens", "t": "O(m + c) per call", "s": "O(n · m)", "i": "<p>Build a trie once. Walk down the prefix, and return the children. <code>c<\/code> is the number of children.<\/p>", "c": "class Constraint:\n    def __init__(self, options):\n        self.root = {}\n        for o in options:\n            node = self.root\n            for t in o + [\"<end>\"]:\n                node = node.setdefault(t, {})\n\n    def allowed(self, prefix):\n        node = self.root\n        for t in prefix:\n            if t not in node:\n                return []\n            node = node[t]\n        return sorted(node)\n", "k": ["Walking down is O(m). Sorting the c children is O(c log c). During generation you keep the current node, so each step is O(1).", "Space: one node for each token of the answers, O(n · m)."], "q": ""}], "why": "<p>The model gives a score for every token. Before choosing, set the score of all tokens that are not allowed to minus infinity. So the answer is always valid. Tools for structured output do the same with a grammar in place of a fixed list, for example for JSON.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Constrained Decoding<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Constrained Decoding","file":"allowed_tokens.py","code":"class Constraint:\n    def __init__(self, options):\n        self.root = {}\n        for o in options:\n            node = self.root\n            for t in o + [\"<end>\"]:\n                node = node.setdefault(t, {})\n\n    def allowed(self, prefix):\n        node = self.root\n        for t in prefix:\n            if t not in node:\n                return []\n            node = node[t]\n        return sorted(node)","runs":[{"steps":[{"l":10,"n":"Start at the top. Possible first tokens: ['New', 'Paris'].","v":[["trie",{"t":[[1.25,0,"·","",0],[0.5,1,"New","",0],[0.0,2," York","",0],[0,3,"<end>","",0],[1.0,2," Delhi","",0],[1,3,"<end>","",0],[2.0,1,"Paris","",0],[2,2,"<end>","",0]],"e":[[2,3],[1,2],[4,5],[1,4],[0,1],[6,7],[0,6]],"z":[]}],["prefix",{"a":["'New'"]}]]},{"l":12,"n":"Follow the token `New`.","v":[["trie",{"t":[[1.25,0,"·","",0],[0.5,1,"New","",0],[0.0,2," York","",0],[0,3,"<end>","",0],[1.0,2," Delhi","",0],[1,3,"<end>","",0],[2.0,1,"Paris","",0],[2,2,"<end>","",0]],"e":[[2,3],[1,2],[4,5],[1,4],[0,1],[6,7],[0,6]],"z":[]}],["t",{"x":"'New'"}],["prefix",{"a":["'New'"]}]]},{"l":15,"n":"The children of this node are allowed: [' Delhi', ' York'].","v":[["trie",{"t":[[1.25,0,"·","",0],[0.5,1,"New","node",0],[0.0,2," York","",0],[0,3,"<end>","",0],[1.0,2," Delhi","",0],[1,3,"<end>","",0],[2.0,1,"Paris","",0],[2,2,"<end>","",0]],"e":[[2,3],[1,2],[4,5],[1,4],[0,1],[6,7],[0,6]],"z":[]}],["t",{"x":"'New'"}],["prefix",{"a":["'New'"]}]]}],"res":"[' Delhi', ' York']","tab":null,"call":"Constraint([[\"New\", \" York\"], [\"New\", \" Delhi\"], [\"Paris\"]]).allowed([\"New\"])","label":"After \"New\""},{"steps":[{"l":10,"n":"Start at the top. Possible first tokens: ['a'].","v":[["trie",{"t":[[0.5,0,"·","",0],[0.5,1,"a","",0],[0,2,"<end>","",0],[1.0,2,"b","",0],[1,3,"<end>","",0]],"e":[[1,2],[3,4],[1,3],[0,1]],"z":[]}],["prefix",{"a":["'a'"]}]]},{"l":12,"n":"Follow the token `a`.","v":[["trie",{"t":[[0.5,0,"·","",0],[0.5,1,"a","",0],[0,2,"<end>","",0],[1.0,2,"b","",0],[1,3,"<end>","",0]],"e":[[1,2],[3,4],[1,3],[0,1]],"z":[]}],["t",{"x":"'a'"}],["prefix",{"a":["'a'"]}]]},{"l":15,"n":"The children of this node are allowed: ['<end>', 'b'].","v":[["trie",{"t":[[0.5,0,"·","",0],[0.5,1,"a","node",0],[0,2,"<end>","",0],[1.0,2,"b","",0],[1,3,"<end>","",0]],"e":[[1,2],[3,4],[1,3],[0,1]],"z":[]}],["t",{"x":"'a'"}],["prefix",{"a":["'a'"]}]]}],"res":"['<end>', 'b']","tab":null,"call":"Constraint([[\"a\"], [\"a\", \"b\"]]).allowed([\"a\"])","label":"End or go on"}]}</script></div>
+<h2>Use it while generating</h2>
+<div class="io"><pre data-lang="python" data-file="The best allowed token in each step"><code>def build(options):
+    root = {}
+    for o in options:
+        node = root
+        for t in o + ["&lt;end&gt;"]:
+            node = node.setdefault(t, {})
+    return root
+
+def generate(scores_for, options):
+    """scores_for(tokens) returns a score for every token, like a model."""
+    node, out = build(options), []
+    while True:
+        scores = scores_for(out)
+        token = max(node, key=lambda t: scores.get(t, float("-inf")))    # only children
+        if token == "&lt;end&gt;":
+            return out
+        out.append(token)
+        node = node[token]                       # one step down, no new walk
+
+def toy_model(tokens):                           # it would love to say "London"
+    return {"London": 9.0, "New": 3.0, "Paris": 2.5, " Delhi": 1.0, " York": 0.4, "&lt;end&gt;": 0.1}
+
+print(generate(toy_model, [["New", " York"], ["New", " Delhi"], ["Paris"]]))</code></pre><pre data-lang="out" data-file="Output"><code>['New', ' Delhi']</code></pre></div>
+<p>"London" has the highest score, but it is not a child of the top node. So it can never be chosen.</p>
+<div class="trick" ><h4>Trick: Keep the node, not the prefix</h4><p>During generation, remember the current node. Then each step is O(1), and you never walk from the top again.</p></div>
+<h2>A tokenizer with a trie</h2>
+<p>Some tokenizers always take the <strong>longest</strong> known piece. With a trie, one walk finds it: remember the last mark that you passed.</p>
+<div class="io"><pre data-lang="python" data-file="Longest match first"><code>def build(vocab):
+    root = {}
+    for piece in vocab:
+        node = root
+        for c in piece:
+            node = node.setdefault(c, {})
+        node["$"] = piece
+    return root
+
+def tokenize(root, text):
+    out, i = [], 0
+    while i &lt; len(text):
+        node, j, best = root, i, None
+        while j &lt; len(text) and text[j] in node:
+            node = node[text[j]]
+            j += 1
+            best = node.get("$", best)           # the longest piece so far
+        out.append(best or text[i])              # unknown: take one character
+        i += len(out[-1])
+    return out
+
+print(tokenize(build(["un", "happy", "happiness", "ness", "h"]), "unhappiness"))</code></pre><pre data-lang="out" data-file="Output"><code>['un', 'happiness']</code></pre></div>
+<p>Learned tokenizers such as BPE do not use the longest match. They apply learned <a href="#text-ai">merges in order</a>.</p>
+<div class="say"><h4>Greedy or constrained beam search?</h4><p>"Taking the best allowed token in each step can lead into a bad branch. So for short fixed lists, I would also score every complete answer and take the best one. For large lists I combine the trie with beam search."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Tokenizing answers without the space.</strong> " York" and "York" are different tokens.</li>
+<li><strong>Forgetting the end token</strong> when one answer is the beginning of another.</li>
+<li><strong>Filtering after the choice.</strong> Then you must try again. Filter the scores before it.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="allowed_tokens">Constrained Decoding</a> <a class="solve" href="#problems" data-lab="wordpiece">Split a Word into Known Pieces</a> <a class="solve" href="#problems" data-lab="bpe_merges">Learn BPE Merges</a></p>

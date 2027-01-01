@@ -1,0 +1,84 @@
+<header class="ph"><div class="eb">Heaps · Revise</div><h1>All heap tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Patterns in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Pattern</th>
+<th>One line</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#hp-topk">k best</a></td>
+<td>Min heap with the k largest. The weakest is on top</td>
+<td>O(n log k), O(k)</td>
+</tr>
+<tr>
+<td><a href="#hp-merge">Merge k lists</a></td>
+<td>Heap with the fronts. Push the next one of the same list</td>
+<td>O(N log k), O(k)</td>
+</tr>
+<tr>
+<td><a href="#hp-two">Median</a></td>
+<td>Two heaps, sizes differ by at most 1</td>
+<td>O(log n) add, O(1) read</td>
+</tr>
+<tr>
+<td><a href="#hp-greedy">Most urgent first</a></td>
+<td>Take the best, push it back later</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><a href="#hp-beam">Beam search</a></td>
+<td>Extend all k, keep the k best</td>
+<td>O(steps · k · V log k)</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How heaps work</h3>
+<ul>
+<li><strong>Python has only a min heap.</strong> For a max heap, store negative numbers: <code>heappush(h, -x)</code>, and read with <code>-h[0]</code>. For pairs, use <code>(-score, name)</code>. <a href="#hp-basics">Open</a></li>
+<li><strong>Three parts in an entry.</strong> Use <code>(priority, number, object)</code>. The number (a counter) decides when two priorities are equal. Without it, Python compares the objects and raises a TypeError. It also keeps the order of arrival. <a href="#hp-basics">Open</a></li>
+</ul>
+<h3>Which pattern do I use?</h3>
+<ul>
+<li><strong>Say the sort version first.</strong> "Sorting is O(n log n). Because k is much smaller than n, a heap with k items gives O(n log k) and only O(k) space." This one sentence covers both solutions. <a href="#hp-map">Open</a></li>
+</ul>
+<h3>The k best</h3>
+<ul>
+<li><strong>It feels the wrong way round.</strong> k largest: min heap. k smallest: max heap (with minus). Ask yourself "who leaves first?". That one must be on top. <a href="#hp-topk">Open</a></li>
+<li><strong>Two rules in one pair.</strong> Python compares pairs from left to right. <code>(-count, word)</code> means "high count first, then a to z". Put a minus before each number that should be large first. <a href="#hp-topk">Open</a></li>
+</ul>
+<h3>Merge many sorted lists</h3>
+<ul>
+<li><strong>See the hidden sorted lists.</strong> Many problems do not say "merge". A matrix with sorted rows, sums of pairs, multiples of 2, 3 and 5: each of them is a set of sorted lists. <a href="#hp-merge">Open</a></li>
+</ul>
+<h3>Two heaps for the middle</h3>
+<ul>
+<li><strong>Send every number through both heaps.</strong> Push into <code>low</code>, move the largest of <code>low</code> to <code>high</code>, then repair the sizes. You need no <code>if x &lt; ...</code>. It is always correct, also with equal numbers and with empty heaps. <a href="#hp-two">Open</a></li>
+</ul>
+<h3>Most urgent first</h3>
+<ul>
+<li><strong>Look at the most frequent one.</strong> In many greedy problems, one item sets the limit. Build the frame with it, and fill the gaps with the others. <a href="#hp-greedy">Open</a></li>
+<li><strong>Hold it back for one step.</strong> Take an item out, use it, and push it back <strong>after</strong> the next one is taken. So it cannot be chosen twice in a row, and you need no extra check. <a href="#hp-greedy">Open</a></li>
+</ul>
+<h3>Beam search and sampling</h3>
+<ul>
+<li><strong>Add logarithms.</strong> 0.1 multiplied 400 times is 0 for a computer. The logarithm of a product is the sum of the logarithms, so the order of the sequences stays the same and nothing gets lost. <a href="#hp-beam">Open</a></li>
+</ul>
+<h2>Code to write without thinking</h2>
+<pre data-lang="python" data-file="Lines that save time"><code>heapq.heapify(a)                               # O(n)
+heapq.heappush(h, (-score, i, item))           # max heap with a safe entry
+if len(h) &gt; k: heapq.heappop(h)                # keep k
+heapq.nlargest(k, items, key=...)              # the short way
+heapq.heappushpop(h, x)                        # push, then pop
+parent, left, right = (i - 1) // 2, 2 * i + 1, 2 * i + 2</code></pre>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Min heap or max heap: who must leave first?</li>
+<li>Did you turn the minus back?</li>
+<li>Can two priorities be equal?</li>
+<li>Did you compare it with sorting and quickselect?</li>
+</ol>

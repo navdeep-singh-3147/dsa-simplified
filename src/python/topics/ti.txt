@@ -1,0 +1,578 @@
+@topic Tries
+#### trie_class | Implement Trie (Prefix Tree) | 208 | Trie | must | 16 | ti-basics
+Store words so that you can ask for a whole word and for a beginning.
+
+- `insert(word)` adds a word.
+- `search(word)` returns whether this exact word was added.
+- `starts_with(prefix)` returns whether any word begins with it.
+
+```
+replay(Trie, ("insert", "apple"), ("search", "app"), ("starts_with", "app"))
+  ->  [None, False, True]
+```
+== hints
+Words with the same beginning should share it. Draw `car`, `cat` and `dog` as a tree of letters.
+A node is only a dict from a letter to the next node.
+How do you know that `app` is a word and not only the beginning of `apple`?
+== tests
+replay(Trie, ("insert", "apple"), ("search", "app"), ("starts_with", "app")) -> [None, False, True]
+replay(Trie, ("insert", "app"), ("insert", "apple"), ("search", "app"), ("search", "apple")) -> [None, None, True, True]
+replay(Trie, ("search", "a"), ("starts_with", "a")) -> [False, False]
+replay(Trie, ("insert", "to"), ("search", "ton"), ("search", "to")) -> [None, False, True]
+== why
+The mark `"$"` says "a word ends here". Forgetting it is the most common mistake: then every beginning counts as a word. In other languages you write a class with 26 places for the children. In Python a dict is shorter, and it works for every alphabet.
+== ask
+Which letters can appear? | Lower case a to z.
+Can the same word be added twice? | Yes. It changes nothing.
+== way Brute force: a list of words | O(n · m) per question | O(n · m)
+Store the words in a list. For each question, compare with all n words. `m` is the length of a word.
+---code
+class Trie:
+    def __init__(self):
+        self.words = []
+
+    def insert(self, word):
+        self.words.append(word)
+
+    def search(self, word):
+        return word in self.words
+
+    def starts_with(self, prefix):
+        return any(w.startswith(prefix) for w in self.words)
+---count
+Each question compares up to n words with m letters: O(n · m).
+Space: all letters, O(n · m).
+---next
+Use a set, and `search` is fast. What about `starts_with`?
+== way Better: a set with all beginnings | O(m²) to add, O(m) to ask | O(n · m²)
+Store each beginning of each word in a set, and the whole words in another one.
+---code
+class Trie:
+    def __init__(self):
+        self.words, self.starts = set(), set()
+
+    def insert(self, word):
+        self.words.add(word)
+        for i in range(len(word) + 1):
+            self.starts.add(word[:i])
+
+    def search(self, word):
+        return word in self.words
+
+    def starts_with(self, prefix):
+        return prefix in self.starts
+---count
+A word with m letters has m beginnings, and together they have about m² / 2 letters: O(m²).
+A question reads one text: O(m).
+Space: O(n · m²) letters.
+---next
+The beginnings `a`, `ap`, `app` repeat the same letters. How can they share them?
+== best O(m) each | O(n · m) | Best: a tree of letters
+Each node is a dict from a letter to the next node. A word is a path from the top.
+---count
+Each method walks over the m letters of one word: O(m). It does not matter how many words are stored.
+Space: at most one node for each letter, O(n · m). Shared beginnings need less.
+== run
+trace: insert, search, _walk
+trie: self.root
+hide: prefix
+run: replay(Trie, ("insert", "to"), ("insert", "tea"), ("search", "te"), ("search", "to")) | Two words
+---
+class Trie:
+    def __init__(self):
+        self.root = {}
+
+    def insert(self, word):
+        node = self.root
+        for c in word:
+            node = node.setdefault(c, {})        #: `{c}`: go to this node. Make it if it does not exist.
+        node["$"] = True                         #: The word `{word}` ends here. Set the mark.
+
+    def _walk(self, text):
+        node = self.root
+        for c in text:
+            if c not in node:                    #: There is no `{c}` here. || Follow the letter `{c}`.
+                return None
+            node = node[c]
+        return node
+
+    def search(self, word):
+        node = self._walk(word)
+        return node is not None and "$" in node      #: {"The path exists and has the mark. It is a word." if node is not None and "$" in node else "The path exists, but without the mark. It is only a beginning." if node is not None else "The path does not exist."}
+
+    def starts_with(self, prefix):
+        return self._walk(prefix) is not None
+#### replace_words | Replace Words | 648 | Trie | extra | 14 | ti-prefix
+You get a list of roots and a sentence. Replace each word by the **shortest** root that it begins with. Words without a root stay as they are.
+
+```
+replace_words(["cat", "bat", "rat"], "the cattle was rattled by the battery")
+  ->  "the cat was rat by the bat"
+```
+== hints
+For one word, which beginnings do you have to check, and in which order?
+With a trie, one walk over the word checks all beginnings at the same time.
+Stop at the first mark.
+== tests
+replace_words(["cat", "bat", "rat"], "the cattle was rattled by the battery") -> "the cat was rat by the bat"
+replace_words(["a", "aa"], "aab ab b") -> "a a b"
+replace_words([], "hi you") -> "hi you"
+replace_words(["abc"], "ab") -> "ab"
+== why
+Store the root itself at the mark: `node["$"] = root`. Then you do not have to build it from letters. For short words a set with all beginnings is equally good. Say both, and take the trie when the words are long or the list of roots is very large.
+== ask
+Which root, if several fit? | The shortest.
+== way Brute force: try every root | O(W · R · m) | O(1)
+For each of the W words, test all R roots, and keep the shortest one that fits.
+---code
+def replace_words(roots, sentence):
+    out = []
+    for word in sentence.split():
+        fits = [r for r in roots if word.startswith(r)]
+        out.append(min(fits, key=len) if fits else word)
+    return " ".join(out)
+---count
+W words times R roots times up to m letters: O(W · R · m).
+Space: besides the result, only the fitting roots.
+---next
+The number of roots should not matter. What changes if the roots are in a set?
+== way Better: a set of roots | O(W · m²) | O(R · m)
+For each word, test its beginnings from short to long in a set.
+---code
+def replace_words(roots, sentence):
+    roots = set(roots)
+    def short(word):
+        for i in range(1, len(word)):
+            if word[:i] in roots:
+                return word[:i]
+        return word
+    return " ".join(short(w) for w in sentence.split())
+---count
+A word has m beginnings, and making each one costs up to m: O(m²) for each word.
+Space: the set, O(R · m).
+---next
+You read the first letters again for every beginning. Can one walk be enough?
+== best O(W · m) | O(R · m) | Best: one walk in a trie
+Put all roots into a trie. Walk through each word, and stop at the first mark.
+---count
+Each letter of the sentence is read at most once: O(W · m).
+Space: the trie, O(R · m).
+== run
+trace: short
+trie: trie
+run: replace_words(["cat", "ca", "bat"], "cattle bus batman") | Three words
+---
+def replace_words(roots, sentence):
+    trie = {}
+    for root in roots:
+        node = trie
+        for c in root:
+            node = node.setdefault(c, {})
+        node["$"] = root
+    def short(word):
+        node = trie                          #: Start at the top with `{word}`.
+        for c in word:
+            if c not in node:                #: There is no `{c}` here. No root fits. || Follow `{c}`.
+                return word
+            node = node[c]
+            if "$" in node:                  #: The root `{node["$"]}` ends here. Take it. || No root ends here. Go on.
+                return node["$"]
+        return word
+    return " ".join(short(w) for w in sentence.split())
+#### autocomplete | Search Suggestions System | 1268 | Trie | must | 20 | ti-prefix
+After each letter that a user types, show up to 3 products that begin with the typed text. They are sorted from a to z.
+
+```
+suggest(["mouse", "mobile", "money", "monitor"], "mon")
+  ->  [["mobile", "money", "monitor"], ["mobile", "money", "monitor"], ["money", "monitor"]]
+```
+== hints
+Sort the products first. Where are all words with the same beginning then?
+Each node of a trie could know its first three products.
+If you insert the products in sorted order, the first three that pass a node are the right ones.
+== tests
+suggest(["mouse", "mobile", "money", "monitor"], "mon") -> [["mobile", "money", "monitor"], ["mobile", "money", "monitor"], ["money", "monitor"]]
+suggest(["bag", "box"], "bx") -> [["bag", "box"], []]
+suggest([], "a") -> [[]]
+suggest(["a", "aa", "aaa", "aaaa"], "a") -> [["a", "aa", "aaa"]]
+== why
+The trie stores answers **before** anybody asks. This is the design of real autocomplete: each node keeps its best results, sorted by popularity. In an interview, the version with `bisect` is also very good and much shorter. Offer both.
+== ask
+Is the result sorted by name or by popularity? | By name.
+== way Brute force: filter at each letter | O(L · n · m) | O(1)
+For each of the L beginnings, filter all n products and sort the fitting ones.
+---code
+def suggest(products, typed):
+    out = []
+    for i in range(1, len(typed) + 1):
+        out.append(sorted(p for p in products if p.startswith(typed[:i]))[:3])
+    return out
+---count
+For each letter you read all products, and sort the ones that fit: at least O(L · n · m).
+Space: the fitting products.
+---next
+Sort once. Then the words with the same beginning stand next to each other. How do you find the first one?
+== way Better: sort once, then bisect | O(n log n + L · log n) | O(n)
+In the sorted list, find the place where the typed text would be. The next three words are the candidates.
+---code
+from bisect import bisect_left
+
+def suggest(products, typed):
+    products = sorted(products)
+    out = []
+    for i in range(1, len(typed) + 1):
+        p = typed[:i]
+        at = bisect_left(products, p)
+        out.append([w for w in products[at:at + 3] if w.startswith(p)])
+    return out
+---count
+One sort, then one binary search for each letter.
+Space: the sorted list, O(n).
+---next
+Very good. What if results should be sorted by popularity, and each key press must be O(1)?
+== best O(total letters) to build, O(1) per key | O(total letters) | Best: a trie with ready answers
+Insert the products in sorted order. Each node keeps the first three that pass through it.
+---count
+Building walks once over all letters, after one sort. Then each typed letter is one step down: O(1).
+Space: one node for each letter at most, with up to 3 references.
+== run
+cells: typed
+hide: trie, node, products
+show: suggestions here=out[-1] if out else None
+run: suggest(["mouse", "mobile", "money", "monitor"], "mon") | Normal case
+run: suggest(["bag", "box"], "bx") | No match
+---
+def suggest(products, typed):
+    trie = {}
+    for p in sorted(products):
+        node = trie
+        for c in p:
+            node = node.setdefault(c, {"top": []})
+            if len(node["top"]) < 3:
+                node["top"].append(p)                #: `{p}` passes `{c}`. This node now knows {node["top"]}.
+    out, node = [], trie
+    for c in typed:
+        node = node.get(c, {})                       # an empty dict, if nothing fits any more
+        out.append(node.get("top", []))              #: The user types `{c}`. The answer is ready: {out[-1]}.
+    return out
+#### word_dictionary | Add and Search Words with a Dot | 211 | Trie, search | must | 20 | ti-search
+`add(word)` stores a word. `search(pattern)` returns whether a stored word fits. In the pattern, a dot `.` stands for any letter.
+
+```
+replay(WordDict, ("add", "bad"), ("add", "dad"), ("search", ".ad"), ("search", "b.."), ("search", "pad"))
+  ->  [None, None, True, True, False]
+```
+== hints
+Without dots it is the normal search in a trie.
+What do you do at a dot? You do not know the letter, so try all of them.
+"Try all children" means recursion.
+== tests
+replay(WordDict, ("add", "bad"), ("add", "dad"), ("search", ".ad"), ("search", "b.."), ("search", "pad")) -> [None, None, True, True, False]
+replay(WordDict, ("add", "a"), ("search", "."), ("search", ".."), ("search", "a")) -> [None, True, False, True]
+replay(WordDict, ("search", ".")) -> [False]
+replay(WordDict, ("add", "at"), ("search", "a"), ("search", ".t")) -> [None, False, True]
+== why
+At a dot, `node.values()` also holds the mark. That is why the loop skips `"$"`. The worst case is a pattern of only dots: then you walk through the whole trie.
+== ask
+How many dots can a pattern have? | Any number.
+== way Brute force: compare with all words | O(n · m) per search | O(n · m)
+Group the words by length. Compare the pattern with each word of the same length.
+---code
+class WordDict:
+    def __init__(self):
+        self.words = {}
+
+    def add(self, word):
+        self.words.setdefault(len(word), set()).add(word)
+
+    def search(self, pattern):
+        return any(all(p in (".", c) for p, c in zip(pattern, w)) for w in self.words.get(len(pattern), ()))
+---count
+Up to n words of this length, and m letters for each: O(n · m).
+Space: all words, O(n · m).
+---next
+For `b..` you also compare all words that begin with other letters. How do you skip them together?
+== best O(m) without dots | O(n · m) | Best: trie, and try all children at a dot
+A letter follows one path. A dot tries every child with recursion.
+---count
+Without dots: one path, O(m). With dots: at most all nodes of the trie down to depth m, O(26ᵐ) in theory.
+Space: the trie, and O(m) open calls.
+== run
+trace: fits
+trie: self.root
+run: replay(WordDict, ("add", "bad"), ("add", "dot"), ("search", ".ot")) | One dot
+---
+class WordDict:
+    def __init__(self):
+        self.root = {}
+
+    def add(self, word):
+        node = self.root
+        for c in word:
+            node = node.setdefault(c, {})
+        node["$"] = {}
+
+    def search(self, pattern):
+        def fits(node, i):
+            if i == len(pattern):
+                return "$" in node                   #: The pattern is over. {"A word ends here. It fits." if "$" in node else "No word ends here."}
+            c = pattern[i]
+            if c == ".":                             #: A dot: try all children {[k for k in node if k != "$"]}. || Is there a child `{c}`? {"Yes, follow it." if c in node else "No. This path is wrong."}
+                return any(fits(node[k], i + 1) for k in node if k != "$")
+            return c in node and fits(node[c], i + 1)
+        return fits(self.root, 0)
+#### allowed_tokens | Constrained Decoding | - | Trie in ML | ml | 20 | ti-ai
+A language model may only produce one of the given answers. Each answer is a list of tokens. `allowed(prefix)` returns the sorted tokens that may come next. Use `"<end>"` if an answer can end here. If the prefix fits no answer, return `[]`.
+
+```
+options = [["New", " York"], ["New", " Delhi"], ["Paris"]]
+Constraint(options).allowed(["New"])     ->  [" Delhi", " York"]
+Constraint(options).allowed(["Paris"])   ->  ["<end>"]
+```
+== hints
+It is a trie, but each step is a token and not a letter.
+`allowed` walks down the prefix and looks at the children of the last node.
+Where do you store that an answer ends?
+== tests
+Constraint([["New", " York"], ["New", " Delhi"], ["Paris"]]).allowed(["New"]) -> [" Delhi", " York"]
+Constraint([["New", " York"], ["New", " Delhi"], ["Paris"]]).allowed([]) -> ["New", "Paris"]
+Constraint([["Paris"]]).allowed(["Paris"]) -> ["<end>"]
+Constraint([["a"], ["a", "b"]]).allowed(["a"]) -> ["<end>", "b"]
+Constraint([["a"]]).allowed(["x"]) -> []
+== why
+The model gives a score for every token. Before choosing, set the score of all tokens that are not allowed to minus infinity. So the answer is always valid. Tools for structured output do the same with a grammar in place of a fixed list, for example for JSON.
+== ask
+Can one answer be the beginning of another? | Yes. Then the end and more tokens are both allowed.
+== way Brute force: check all answers | O(n · m) per step | O(1)
+Look at each answer that begins with the prefix, and collect its next token.
+---code
+class Constraint:
+    def __init__(self, options):
+        self.options = options
+
+    def allowed(self, prefix):
+        k, out = len(prefix), set()
+        for o in self.options:
+            if o[:k] == prefix:
+                out.add(o[k] if len(o) > k else "<end>")
+        return sorted(out)
+---count
+Each step compares all n answers with up to m tokens: O(n · m). For 100,000 product names this is slow, and it happens for every token.
+Space: besides the answers, only the result.
+---next
+From one step to the next, only one token is added. Which structure lets you go one step further?
+== best O(m + c) per call | O(n · m) | Best: a trie of tokens
+Build a trie once. Walk down the prefix, and return the children. `c` is the number of children.
+---count
+Walking down is O(m). Sorting the c children is O(c log c). During generation you keep the current node, so each step is O(1).
+Space: one node for each token of the answers, O(n · m).
+== run
+trace: allowed
+trie: self.root
+hide: prefix
+show: prefix=prefix
+run: Constraint([["New", " York"], ["New", " Delhi"], ["Paris"]]).allowed(["New"]) | After "New"
+run: Constraint([["a"], ["a", "b"]]).allowed(["a"]) | End or go on
+---
+class Constraint:
+    def __init__(self, options):
+        self.root = {}
+        for o in options:
+            node = self.root
+            for t in o + ["<end>"]:
+                node = node.setdefault(t, {})
+
+    def allowed(self, prefix):
+        node = self.root                     #: Start at the top. Possible first tokens: {sorted(node)}.
+        for t in prefix:
+            if t not in node:                #: No answer goes on with `{t}`. || Follow the token `{t}`.
+                return []
+            node = node[t]
+        return sorted(node)                  #: The children of this node are allowed: {sorted(node)}.
+==== DRILLS
+## predict | Shared letters
+def add(trie, word):
+    for c in word:
+        trie = trie.setdefault(c, {})
+    trie["$"] = True
+
+t = {}
+for w in ["to", "tea", "ten"]:
+    add(t, w)
+print(list(t), list(t["t"]), list(t["t"]["e"]))
+---why
+All words share the `t`. After it come `o` and `e`, and after `te` come `a` and `n`.
+
+## predict | The mark
+t = {"a": {"$": True, "t": {"$": True}}}
+print("$" in t["a"], "$" in t, "t" in t["a"])
+---why
+`a` is a word, and `at` is a word too. The top has no mark, because the empty text was not added.
+
+## predict | How many nodes?
+def count(node):
+    return 1 + sum(count(m) for m in node.values())
+
+t = {}
+for w in ["car", "cat", "cart"]:
+    node = t
+    for c in w:
+        node = node.setdefault(c, {})
+print(count(t))
+---why
+The top, then c, a, r, t (from cat) and t (from cart): 6 nodes for 10 letters. Shared beginnings save space.
+
+## bug | Every beginning is a word
+def has(trie, word):
+    for c in word:
+        if c not in trie:
+            return False
+        trie = trie[c]
+    return True
+---tests
+has({"t": {"o": {"$": {}}}}, "to") -> True
+has({"t": {"o": {"$": {}}}}, "t") -> False
+---fix
+def has(trie, word):
+    for c in word:
+        if c not in trie:
+            return False
+        trie = trie[c]
+    return "$" in trie
+---why
+The path exists for every beginning. Only the mark tells you that a word ends here.
+
+## bug | Always a new node
+def build(words):
+    root = {}
+    for w in words:
+        node = root
+        for c in w:
+            node[c] = {}
+            node = node[c]
+        node["$"] = {}
+    return root
+---tests
+build(["a"]) -> {"a": {"$": {}}}
+build(["ab", "ac"]) -> {"a": {"b": {"$": {}}, "c": {"$": {}}}}
+---fix
+def build(words):
+    root = {}
+    for w in words:
+        node = root
+        for c in w:
+            node = node.setdefault(c, {})
+        node["$"] = {}
+    return root
+---why
+`node[c] = {}` replaces the old node, and all words below it are lost. `setdefault` keeps it if it exists.
+
+## bug | The walk does not start again
+def build(words):
+    root = {}
+    node = root
+    for w in words:
+        for c in w:
+            node = node.setdefault(c, {})
+        node["$"] = {}
+    return root
+---tests
+build(["a"]) -> {"a": {"$": {}}}
+build(["a", "b"]) -> {"a": {"$": {}}, "b": {"$": {}}}
+---fix
+def build(words):
+    root = {}
+    for w in words:
+        node = root
+        for c in w:
+            node = node.setdefault(c, {})
+        node["$"] = {}
+    return root
+---why
+Each word must start at the top. Otherwise the second word is attached below the first one.
+
+## fill | One step down
+def insert(root, word):
+    node = root
+    for c in word:
+        node = ____
+    node["$"] = {}
+    return root
+---tests
+insert({}, "ab") -> {"a": {"b": {"$": {}}}}
+insert({"a": {"$": {}}}, "ab") -> {"a": {"$": {}, "b": {"$": {}}}}
+---answer
+node.setdefault(c, {})
+---why
+It returns the child if it exists. If not, it stores an empty dict and returns that.
+
+## fill | The shortest root
+def shortest(root, word):
+    """The first beginning of the word that has a mark, or the word."""
+    node = root
+    for i, c in enumerate(word):
+        if c not in node:
+            break
+        node = node[c]
+        if "$" in node:
+            return ____
+    return word
+---tests
+shortest({"c": {"a": {"$": {}}}}, "cat") -> "ca"
+shortest({"c": {"a": {"$": {}}}}, "dog") -> "dog"
+---answer
+word[:i + 1]
+---why
+You have read the letters 0 to i. The slice needs `i + 1` as its end.
+
+## fill | All words below a node
+def words(node, text=""):
+    out = [text] if "$" in node else []
+    for c, child in sorted(node.items()):
+        if c != "$":
+            out += ____
+    return out
+---tests
+words({"a": {"$": {}, "b": {"$": {}}}}) -> ["a", "ab"]
+words({}) -> []
+---answer
+words(child, text + c)
+---why
+Recursion goes to each child and takes the letter along. Sorted children give sorted words.
+
+## cost | Search one word
+def has(trie, word):       # n words stored, the word has m letters
+    for c in word:
+        if c not in trie:
+            return False
+        trie = trie[c]
+    return "$" in trie
+---options
+O(m) ; O(n) ; O(n · m) ; O(log n)
+---answer
+O(m)
+---why
+One step for each letter. The number of stored words does not matter.
+
+## cost | Only dots
+# Pattern of m dots, alphabet with 26 letters, full trie.
+def fits(node, m):
+    if m == 0:
+        return "$" in node
+    return any(fits(node[k], m - 1) for k in node if k != "$")
+---options
+O(m) ; O(26 · m) ; O(26ᵐ) ; O(m²)
+---answer
+O(26ᵐ)
+---why
+At each dot, all 26 children can be tried. So the number of paths is 26 · 26 · ... Say this worst case aloud.
+
+## cost | Beginnings with slices
+def starts(word):          # m letters
+    return {word[:i] for i in range(len(word) + 1)}
+---options
+O(m) ; O(m log m) ; O(m²) ; O(2ᵐ)
+---answer
+O(m²)
+---why
+The slices have 0, 1, 2, ... m letters. Together that is about m² / 2 letters to copy.

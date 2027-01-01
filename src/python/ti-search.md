@@ -1,0 +1,49 @@
+title: Search with unknown letters
+lead: A known letter follows one path. An unknown one tries them all. This is recursion on a trie.
+---
+## The idea
+In a crossword you know `b . d`. You look under B. For the second letter you try every possible one, and for each you check whether a D follows. Branches that do not exist are never visited.
+
+## Worked example: a dot for any letter
+@ladder word_dictionary
+
+@dry word_dictionary
+
+@trick any stops at the first success
+`any(f(x) for x in ...)` stops as soon as one call returns True. With a list in the brackets, `any([f(x) for x in ...])`, all calls run first.
+@end
+
+## Go deeper: one wrong letter
+**Task.** Is there a stored word that differs from the text in exactly one letter? Carry the number of allowed changes along. This is the start of a spell checker.
+
+```python run Words with at most k wrong letters
+def insert(root, word):
+    for c in word:
+        root = root.setdefault(c, {})
+    root["$"] = word
+
+def close(node, text, k, i=0):
+    """All stored words of the same length with at most k different letters."""
+    if i == len(text):
+        return [node["$"]] if "$" in node else []
+    out = []
+    for c, child in node.items():
+        if c != "$" and (c == text[i] or k > 0):
+            out += close(child, text, k - (c != text[i]), i + 1)
+    return out
+
+root = {}
+for w in ["cat", "car", "dog", "cut", "dot"]:
+    insert(root, w)
+print(close(root, "cat", 1))
+```
+
+The trie saves work here, because all words with the same wrong beginning are cut off together.
+
+## Common mistakes
+- **Going into the mark** as if it were a letter. Skip `"$"`.
+- **Returning True at the end of the pattern** without checking the mark.
+- **Saying O(m)** for patterns with dots. The worst case visits the whole trie.
+
+## Practise
+{{word_dictionary}}

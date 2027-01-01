@@ -125,7 +125,7 @@ def bestruns():
         for r in d['runs']:assert r['steps'],(i,r['call'])
     miss=set(LABS)-set(RUNS);assert not miss,('no dry run',miss)
 def dorun(pid,head,body):
-    f,_,title=head.partition('|');conf,code=body.split('\n---\n',1);ptr={};win={};hide=set();tab=[];runs=[];only=None;show=[];cells=[];stack=None;heaps=[];nms=[]
+    f,_,title=head.partition('|');conf,code=body.split('\n---\n',1);ptr={};win={};hide=set();tab=[];runs=[];only=None;show=[];cells=[];stack=None;heaps=[];nms=[];trie=None
     for l in conf.strip().splitlines():
         k,_,v=l.partition(': ')
         if k.startswith('ptr '):ptr[k[4:]]=names(v)
@@ -135,6 +135,7 @@ def dorun(pid,head,body):
         elif k=='trace':only=[x.strip() for x in v.split(',')]
         elif k=='stack':stack=v
         elif k=='heap':heaps=[x.strip() for x in v.split(',')]
+        elif k=='trie':trie=v
         elif k=='names':nms=names(v)
         elif k=='cells':cells=[x.strip() for x in v.split(',')]
         elif k=='show':show=[tuple(y.strip() for y in x.split('=',1)) for x in v.split(' ;; ')]
@@ -142,7 +143,7 @@ def dorun(pid,head,body):
         else:raise SystemExit(f'{pid}: {l}')
     R=[];clean=''
     for call,lab in runs:
-        clean,t=trace(code,call,ptr,win,hide,tab,HNS,only,show,cells,stack,heaps,nms);t.update(call=call,label=lab);R.append(t)
+        clean,t=trace(code,call,ptr,win,hide,tab,HNS,only,show,cells,stack,heaps,nms,trie);t.update(call=call,label=lab);R.append(t)
         if len(t['steps'])>70:print('LONG',pid,call,len(t['steps']))
     ntr[0]+=len(R)
     d={'title':title.strip(),'file':f.strip(),'code':clean,'runs':R}

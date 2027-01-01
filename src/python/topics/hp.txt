@@ -1,0 +1,763 @@
+@topic Heaps
+#### my_heap | Build a Min Heap | - | Heap | extra | 24 | hp-basics
+Write a min heap in one list, without `heapq`. `push(x)` adds a value. `pop()` removes and returns the smallest one. Both must be O(log n).
+== hints
+The children of position `i` are at `2i + 1` and `2i + 2`. Where is the parent?
+Push: put the value at the end. While it is smaller than its parent, swap them.
+Pop: put the last value at the top. While a child is smaller, swap with the **smaller** child.
+== tests
+replay(MinHeap, ("push", 5), ("push", 2), ("push", 7), ("pop",), ("pop",), ("pop",)) -> [None, None, None, 2, 5, 7]
+replay(MinHeap, ("push", 1), ("pop",), ("push", 3), ("push", 3), ("pop",)) -> [None, 1, None, None, 3]
+replay(MinHeap, *[("push", x) for x in [9, 4, 8, 1, 7, 3]], *[("pop",)] * 6)[6:] -> [1, 3, 4, 7, 8, 9]
+== why
+When a value sinks, it must be swapped with the smaller child. With the larger one, the new parent would be larger than its other child. `heapq` works the same way.
+== ask
+Can `pop` be called on an empty heap? | No.
+== way Brute force: search the smallest | O(n) for pop | O(n)
+Keep a normal list. `pop` looks for the smallest value and removes it.
+---code
+class MinHeap:
+    def __init__(self):
+        self.a = []
+
+    def push(self, x):
+        self.a.append(x)
+
+    def pop(self):
+        x = min(self.a)
+        self.a.remove(x)
+        return x
+---count
+`push` is O(1). `pop` reads all n values: O(n).
+Space: the values, O(n).
+---next
+With a sorted list, `pop` is fast, but adding is O(n). Is there something between unsorted and sorted?
+== best O(log n) each | O(n) | Best: a tree inside a list
+Each parent is at most as large as its children. A change moves along one path from the top to the bottom.
+---count
+A heap with n values has about log₂ n levels. Push and pop move one value along one path: O(log n).
+Space: the list, O(n).
+== run
+trace: push, pop
+heap: self.a
+hide: a
+show: self.a=list(self.a)
+run: replay(MinHeap, ("push", 4), ("push", 7), ("push", 5), ("push", 2), ("pop",)) | Push and pop
+---
+class MinHeap:
+    def __init__(self):
+        self.a = []
+
+    def push(self, x):
+        a = self.a
+        a.append(x)                                  #: Put {x} at the end.
+        i = len(a) - 1
+        while i and a[i] < a[(i - 1) // 2]:          # smaller than the parent
+            p = (i - 1) // 2
+            a[i], a[p] = a[p], a[i]                  #: {a[p]} is smaller than its parent {a[i]}. Swap them.
+            i = p
+
+    def pop(self):
+        a = self.a
+        a[0], a[-1] = a[-1], a[0]                    #: Swap the first and the last value.
+        x, i = a.pop(), 0                            #: Remove {x}. Now {a[0] if a else "nothing"} is at the top and must sink.
+        while 2 * i + 1 < len(a):
+            c = 2 * i + 1
+            if c + 1 < len(a) and a[c + 1] < a[c]:
+                c += 1                               # the smaller child
+            if a[i] <= a[c]:
+                break
+            a[i], a[c] = a[c], a[i]                  #: {a[c]} is larger than its smaller child {a[i]}. Swap them.
+            i = c
+        return x                                     #: Every parent is small enough again. Return {x}.
+#### kth_stream | Kth Largest Element in a Stream | 703 | Heap, k best | must | 12 | hp-topk
+Numbers arrive one after the other. After each one, return the `k`-th largest so far, or None if there are fewer than `k`.
+
+```
+kth_each([4, 5, 8, 2, 10], 3)  ->  [None, None, 4, 4, 5]
+```
+== hints
+How many of the old numbers can still become the answer later?
+Keep only the k largest. Which one of them is the answer?
+You need the smallest of the k. Which structure gives it at once?
+== tests
+kth_each([4, 5, 8, 2, 10], 3) -> [None, None, 4, 4, 5]
+kth_each([1, 2, 3], 1) -> [1, 2, 3]
+kth_each([5, 5, 5], 2) -> [None, 5, 5]
+kth_each([], 2) -> []
+big: kth_each(list(range(100000)), 100)[-1] -> 99900
+== why
+For the k **largest** you need a **min** heap. Its top is the weakest of the good ones, and that is the one to replace. Most people take the wrong type first. `heappushpop` adds and removes in one step.
+== ask
+Do equal numbers count separately? | Yes.
+== way Brute force: sort after each number | O(n² log n) | O(n)
+Keep all numbers. Sort them after each new one.
+---code
+def kth_each(nums, k):
+    seen, out = [], []
+    for x in nums:
+        seen.append(x)
+        seen.sort(reverse=True)
+        out.append(seen[k - 1] if len(seen) >= k else None)
+    return out
+---count
+n times a sort of up to n numbers: O(n² log n).
+Space: all numbers, O(n).
+---next
+Most numbers can never be the answer again. Which ones do you have to keep?
+== best O(n log k) | O(k) | Best: min heap with k numbers
+Keep the k largest numbers in a min heap. The top is the k-th largest.
+---count
+Each number costs one push and at most one pop in a heap with k items: O(log k).
+Space: k numbers, O(k).
+== run
+heap: heap
+run: kth_each([4, 5, 8, 2, 10], 3) | Normal case
+---
+import heapq
+
+def kth_each(nums, k):
+    heap, out = [], []
+    for x in nums:
+        heapq.heappush(heap, x)              #: Add {x} to the heap.
+        if len(heap) > k:
+            heapq.heappop(heap)              #: More than {k} numbers. Remove the smallest, {min(heap_)}.
+        out.append(heap[0] if len(heap) == k else None)      #: {f"The top, {heap[0]}, is the k-th largest (k = {k})." if len(heap) == k else f"There are fewer than {k} numbers."}
+    return out
+#### k_closest_points | K Closest Points to Origin | 973 | Heap, k best | must | 14 | hp-topk
+Return the `k` points that are closest to (0, 0), in any order.
+
+```
+k_closest([[1, 3], [-2, 2], [5, 1]], 1)  ->  [[-2, 2]]
+```
+== hints
+Do you need the square root to compare distances?
+You want the k **smallest** distances. Which one of the kept points must leave first?
+Python has only min heaps. Store the negative distance.
+== tests
+k_closest([[1, 3], [-2, 2], [5, 1]], 1) -> [[-2, 2]]
+k_closest([[3, 3], [5, -1], [-2, 4]], 2) ~> [[3, 3], [-2, 4]]
+k_closest([[0, 1]], 1) -> [[0, 1]]
+big: len(k_closest([[i, i] for i in range(50000)], 10)) -> 10
+== why
+Leave out the root: if a² < b², then a < b. With `heapq.nsmallest(k, points, key=...)` it is one line, and inside it does the same. For one time and all data in memory, quickselect is O(n) on average. The heap wins when points arrive as a stream.
+== ask
+Does the order matter? | No.
+Can points repeat? | Yes.
+== way Brute force: sort all | O(n log n) | O(n)
+Sort by distance and take the first k.
+---code
+def k_closest(points, k):
+    return sorted(points, key=lambda p: p[0] ** 2 + p[1] ** 2)[:k]
+---count
+Sorting n points: O(n log n).
+Space: the sorted copy, O(n).
+---next
+You sort all points but need only k. What if there are 100 million points and k is 10?
+== best O(n log k) | O(k) | Best: max heap with k points
+Keep the k closest points. On top is the farthest of them. A closer point replaces it.
+---count
+Each point costs at most one push and one pop in a heap with k items: O(n log k).
+Space: k points, O(k).
+== run
+heap: heap
+hide: points
+run: k_closest([[1, 3], [-2, 2], [5, 1], [1, 1]], 2) | Two closest
+---
+import heapq
+
+def k_closest(points, k):
+    heap = []                                        # (-distance, x, y): the farthest is on top
+    for x, y in points:
+        d = x * x + y * y
+        heapq.heappush(heap, (-d, x, y))             #: The point ({x}, {y}) has the squared distance {d}. Add it as {-d}.
+        if len(heap) > k:
+            heapq.heappop(heap)                      #: More than {k} points. The farthest one, ({min(heap_)[1]}, {min(heap_)[2]}), leaves.
+    return [[x, y] for _, x, y in heap]              #: The {k} closest points are left.
+#### top_k_words | Top K Frequent Words | 692 | Heap, k best | extra | 16 | hp-topk
+Return the `k` most frequent words, the most frequent first. Words with the same count are sorted from a to z.
+
+```
+top_words(["i", "love", "code", "i", "love", "tea"], 3)  ->  ["i", "love", "code"]
+```
+== hints
+Count first. Then you have pairs of word and count.
+Two rules: high counts first, then a to z. How do you write that as one key?
+`(-count, word)` is smaller for better words.
+== tests
+top_words(["i", "love", "code", "i", "love", "tea"], 3) -> ["i", "love", "code"]
+top_words(["b", "a"], 1) -> ["a"]
+top_words(["x"], 1) -> ["x"]
+top_words(["a", "b", "b", "a", "c"], 2) -> ["a", "b"]
+== why
+The pair `(-count, word)` puts both rules into one comparison. `heapify` makes a heap from a list in O(n), which is faster than n pushes. To keep only k items in a min heap, you would need the opposite order for words, and that is not possible with a simple minus.
+== ask
+How are equal counts sorted? | From a to z.
+== way Brute force: sort all words | O(n + m log m) | O(m)
+Count, then sort all m different words by both rules.
+---code
+from collections import Counter
+
+def top_words(words, k):
+    count = Counter(words)
+    return sorted(count, key=lambda w: (-count[w], w))[:k]
+---count
+Counting is O(n). Sorting m different words is O(m log m).
+Space: the counts, O(m).
+---next
+This is a good answer. If k is small and m is very large, can you avoid the full sort?
+== best O(n + k log m) | O(m) | Best: heapify, then take k
+Make a heap from all pairs in O(m). Then take the top k times.
+---count
+Counting O(n), `heapify` O(m), and k pops with O(log m) each.
+Space: the counts and the heap, O(m).
+== run
+heap: heap
+hide: words
+run: top_words(["i", "love", "code", "i", "love", "tea"], 3) | Three words
+---
+import heapq
+from collections import Counter
+
+def top_words(words, k):
+    heap = [(-c, w) for w, c in Counter(words).items()]      #: Make pairs with negative counts: {heap}.
+    heapq.heapify(heap)                      #: Turn the list into a heap in O(m).
+    out = []
+    while heap and len(out) < k:
+        out.append(heapq.heappop(heap)[1])   #: Take the top: `{out[-1]}`.
+    return out
+#### merge_k_lists | Merge K Sorted Lists | 23 | Heap, merge | must | 20 | hp-merge
+Join `k` sorted linked lists into one sorted list.
+
+```
+merge_k([1 -> 4 -> 5,  1 -> 3 -> 4,  2 -> 6])  ->  1 -> 1 -> 2 -> 3 -> 4 -> 4 -> 5 -> 6
+```
+== hints
+The next node of the result is always one of the k front nodes.
+Finding the smallest of k values again and again: that is a heap.
+Two nodes with the same value: what does Python compare next in the pair `(value, node)`?
+== tests
+vals(merge_k([ll([1, 4, 5]), ll([1, 3, 4]), ll([2, 6])])) -> [1, 1, 2, 3, 4, 4, 5, 6]
+vals(merge_k([])) -> []
+vals(merge_k([ll([])])) -> []
+vals(merge_k([ll([2]), ll([]), ll([1])])) -> [1, 2]
+big: len(vals(merge_k([ll(range(200)) for _ in range(200)]))) -> 40000
+== why
+The number `i` in the middle of the entry decides when two values are equal. Without it, Python compares two nodes and raises a TypeError. Use it in every heap that holds objects. Merging the lists in pairs, like merge sort, has the same cost.
+== ask
+Can a list be empty? | Yes.
+== way Brute force: collect and sort | O(N log N) | O(N)
+Write all N values into one Python list, sort it, and build a new linked list.
+---code
+def merge_k(lists):
+    values = []
+    for node in lists:
+        while node:
+            values.append(node.val)
+            node = node.next
+    dummy = tail = ListNode()
+    for v in sorted(values):
+        tail.next = ListNode(v)
+        tail = tail.next
+    return dummy.next
+---count
+Sorting N values: O(N log N).
+Space: N values and N new nodes, O(N).
+---next
+Each list is already sorted. Use that.
+== way Better: compare all fronts | O(N · k) | O(1)
+Look at the k front nodes, take the smallest, and go one step further in its list.
+---code
+def merge_k(lists):
+    lists = [x for x in lists if x]
+    dummy = tail = ListNode()
+    while lists:
+        i = min(range(len(lists)), key=lambda j: lists[j].val)
+        tail.next = lists[i]
+        tail = tail.next
+        lists[i] = lists[i].next
+        if not lists[i]:
+            lists.pop(i)
+    return dummy.next
+---count
+For each of the N nodes you look at up to k fronts: O(N · k).
+Space: only names, O(1).
+---next
+From one step to the next, only one front changes. Who can find the smallest faster?
+== best O(N log k) | O(k) | Best: heap with the fronts
+Keep the k fronts in a heap. Take the smallest, attach it, and push the next node of the same list.
+---count
+Each of the N nodes goes in and out of a heap with at most k items: O(N log k).
+Space: k entries, O(k).
+== run
+heap: heap
+hide: lists, i, v, node
+run: vals(merge_k([ll([1, 4]), ll([1, 3]), ll([2])])) | Three lists
+---
+import heapq
+
+def merge_k(lists):
+    heap = [(node.val, i, node) for i, node in enumerate(lists) if node]
+    heapq.heapify(heap)                      #: The heap holds the first node of each list: {[h[0] for h in heap]}.
+    dummy = tail = ListNode()
+    while heap:
+        v, i, node = heapq.heappop(heap)
+        tail.next = node
+        tail = node                          #: Take the smallest front, {v} from list {i}, and attach it.
+        if node.next:
+            heapq.heappush(heap, (node.next.val, i, node.next))      #: The next node of list {i} is {node.next}. Put it into the heap.
+    return dummy.next                        #: The heap is empty.
+#### median_stream | Find Median from Data Stream | 295 | Two heaps | must | 22 | hp-two
+Numbers arrive one after the other. `add(x)` stores a number, `median()` returns the median of all numbers so far. With an even count, it is the average of the two in the middle.
+
+```
+replay(Median, ("add", 1), ("add", 2), ("median",), ("add", 3), ("median",))
+  ->  [None, None, 1.5, None, 2]
+```
+== hints
+You only need the one or two numbers in the middle. What about the rest?
+Split the numbers into a smaller and a larger half. Which number of each half do you need?
+The largest of the small half, and the smallest of the large half: two heaps.
+== tests
+replay(Median, ("add", 1), ("add", 2), ("median",), ("add", 3), ("median",)) -> [None, None, 1.5, None, 2]
+replay(Median, ("add", 5), ("median",)) -> [None, 5]
+replay(Median, ("add", 5), ("add", 1), ("add", 1), ("median",)) -> [None, None, None, 1]
+replay(Median, ("add", -1), ("add", -2), ("median",)) -> [None, None, -1.5]
+big: replay(Median, *[("add", i) for i in range(50001)], ("median",))[-1] -> 25000
+== why
+Every new number goes through **both** heaps: first into `low`, then the largest of `low` moves to `high`. So the halves are always correctly separated, and you need no comparison. Then only the sizes are repaired. If all numbers are between 0 and 100, 101 counters are enough.
+== ask
+How often is `median` called? | Possibly after every number.
+== way Brute force: sort at each question | O(n log n) per median | O(n)
+Store all numbers. Sort them when the median is needed.
+---code
+class Median:
+    def __init__(self):
+        self.a = []
+
+    def add(self, x):
+        self.a.append(x)
+
+    def median(self):
+        a, m = sorted(self.a), len(self.a) // 2
+        return a[m] if len(a) % 2 else (a[m - 1] + a[m]) / 2
+---count
+`add` is O(1), `median` sorts n numbers: O(n log n).
+Space: all numbers, O(n).
+---next
+What if you keep the list sorted all the time?
+== way Better: keep a sorted list | O(n) per add | O(n)
+Insert each number at its place with `insort`. The median is in the middle.
+---code
+from bisect import insort
+
+class Median:
+    def __init__(self):
+        self.a = []
+
+    def add(self, x):
+        insort(self.a, x)
+
+    def median(self):
+        a, m = self.a, len(self.a) // 2
+        return a[m] if len(a) % 2 else (a[m - 1] + a[m]) / 2
+---count
+Finding the place is O(log n), but moving the other numbers is O(n). `median` is O(1).
+Space: O(n).
+---next
+You do not need the order inside each half. Can `add` be O(log n)?
+== best O(log n) add, O(1) median | O(n) | Best: two heaps
+`low` holds the smaller half with its largest on top. `high` holds the larger half with its smallest on top.
+---count
+`add` does at most three heap steps: O(log n). `median` only looks at the tops: O(1).
+Space: all numbers, O(n).
+== run
+trace: add, median
+show: small half=sorted(-v for v in self.low) ;; large half=sorted(self.high)
+run: replay(Median, ("add", 5), ("add", 2), ("median",), ("add", 9), ("add", 1), ("median",)) | Four numbers
+---
+import heapq
+
+class Median:
+    def __init__(self):
+        self.low, self.high = [], []         # low holds negative numbers: a max heap
+
+    def add(self, x):
+        largest = -heapq.heappushpop(self.low, -x)       #: {x} goes into the small half. Its largest number, {largest}, comes out.
+        heapq.heappush(self.high, largest)               #: {largest} goes into the large half.
+        if len(self.high) > len(self.low):
+            heapq.heappush(self.low, -heapq.heappop(self.high))      #: The large half is now bigger. Its smallest number, {min(self_.high)}, goes back.
+
+    def median(self):
+        if len(self.low) > len(self.high):   #: An odd count: the median is the largest of the small half, {-self.low[0]}. || An even count: take the average of both tops, {-self.low[0]} and {self.high[0]}.
+            return -self.low[0]
+        return (self.high[0] - self.low[0]) / 2
+#### task_scheduler | Task Scheduler | 621 | Heap, greedy | must | 20 | hp-greedy
+Each task takes 1 unit of time. Between two tasks with the same letter there must be at least `n` other units (tasks or pauses). Return the shortest total time.
+
+```
+least_time("AAABBB", 2)  ->  8        A B _ A B _ A B
+```
+== hints
+Which task should run first? The one with the most left to do.
+In one round of `n + 1` units, each letter may appear once.
+In each round, take the `n + 1` most frequent tasks. Which structure gives them?
+== tests
+least_time("AAABBB", 2) -> 8
+least_time("AAABBB", 0) -> 6
+least_time("AAAB", 2) -> 7
+least_time("ABCD", 3) -> 4
+least_time("AABBCC", 1) -> 6
+== why
+The formula is the best answer in an interview, but the heap is easier to find and also gives you the order. Formula: the most frequent task makes `most - 1` full rounds of `n + 1` units, plus one last round with all tasks that are equally frequent. If there are more tasks than this, no pause is needed.
+== ask
+May I change the order of tasks? | Yes.
+Do pauses at the end count? | No.
+== way First version: simulate with a heap | O(T) | O(1)
+In each round, take up to `n + 1` different tasks with the most left. `T` is the total time, and there are at most 26 letters.
+---code
+import heapq
+from collections import Counter
+
+def least_time(tasks, n):
+    heap = [-c for c in Counter(tasks).values()]
+    heapq.heapify(heap)
+    time = 0
+    while heap:
+        taken = [heapq.heappop(heap) for _ in range(min(n + 1, len(heap)))]
+        for c in taken:
+            if c + 1:
+                heapq.heappush(heap, c + 1)
+        time += n + 1 if heap else len(taken)
+    return time
+---count
+Each round costs at most 26 heap steps, and there are at most T rounds: O(T).
+Space: at most 26 counts, O(1).
+---next
+Good. Can you compute the time directly? Look at the most frequent task.
+== best O(n) | O(1) | Best: count the rounds
+Only the most frequent tasks decide how many rounds there are.
+---count
+Counting reads each task once: O(n). The rest works on at most 26 counts.
+Space: O(1).
+== run
+run: least_time("AAABBB", 2) | With pauses
+run: least_time("AABBCC", 1) | No pause needed
+---
+from collections import Counter
+
+def least_time(tasks, n):
+    counts = Counter(tasks).values()
+    most = max(counts)                               #: The most frequent task appears {most} times.
+    ties = sum(c == most for c in counts)            #: {ties} tasks appear that often.
+    frame = (most - 1) * (n + 1) + ties              #: {most - 1} full rounds with {n + 1} units, and {ties} tasks in the last round: {frame}.
+    return max(frame, len(tasks))                    #: There are {len(tasks)} tasks. The longer one counts: {max(frame, len(tasks))}.
+#### reorganize | Reorganize String | 767 | Heap, greedy | extra | 20 | hp-greedy
+Change the order of the letters so that no two equal letters stand next to each other. Return any such text, or `""` if it is not possible.
+
+```
+reorganize("aab")   ->  "aba"
+reorganize("aaab")  ->  ""
+```
+== hints
+Always use the letter with the most left. But not the same one twice in a row.
+Take the best letter out of the heap, and put it back only **one step later**.
+When is it impossible? If a letter is still held back at the end.
+== tests
+reorganize("aab") -> "aba"
+reorganize("aaab") -> ""
+sorted(reorganize("aabbcc")) -> ["a", "a", "b", "b", "c", "c"]
+(lambda r: all(x != y for x, y in zip(r, r[1:])))(reorganize("vvvlo")) -> True
+reorganize("a") -> "a"
+== why
+"Hold the last one back for one step" is the same idea as the pause in Task Scheduler with n = 1. It is impossible exactly when one letter appears more than `(n + 1) // 2` times.
+== ask
+Is any valid answer fine? | Yes.
+== way Brute force: try all orders | O(n! · n) | O(n)
+Go through all orders of the letters until one is valid.
+---code
+from itertools import permutations
+
+def reorganize(s):
+    for p in permutations(s):
+        if all(a != b for a, b in zip(p, p[1:])):
+            return "".join(p)
+    return ""
+---count
+There are n! orders, and each check reads n letters. For 15 letters this is already over a trillion.
+Space: one order, O(n).
+---next
+Which letter is the most dangerous one? Use it as early as possible.
+== best O(n log 26) = O(n) | O(1) | Best: most frequent first, with one step pause
+Take the letter with the most left. Hold it back for one step, then return it to the heap.
+---count
+Each letter costs two heap steps in a heap with at most 26 items: O(n).
+Space: at most 26 entries, besides the result.
+== run
+heap: heap
+run: reorganize("aabac") | Possible
+run: reorganize("aaab") | Not possible
+---
+import heapq
+from collections import Counter
+
+def reorganize(s):
+    heap = [(-c, x) for x, c in Counter(s).items()]
+    heapq.heapify(heap)
+    out, held = "", None                     # held: the letter that was just used
+    while heap:
+        c, x = heapq.heappop(heap)
+        out += x                             #: Take `{x}`, the letter with the most left: `{out}`.
+        if held:
+            heapq.heappush(heap, held)       #: The letter `{held[1]}` was held back for one step. It may be used again.
+        held = (c + 1, x) if c + 1 else None
+    return "" if held else out               #: {"Some letters are still held back, so it is not possible." if held else "All letters are used."}
+#### beam_search | Beam Search | - | Heap in ML | ml | 24 | hp-beam
+A small language model gives, for each token, the probabilities of the next one. Starting from `start`, generate `steps` tokens. After each step keep only the `k` best sequences. Return the tokens of the best one, without `start`.
+
+The score of a sequence is the product of its probabilities. Add logarithms in place of multiplying.
+
+```
+model = {"<s>": {"the": 0.6, "a": 0.4}, "the": {"cat": 0.4, "dog": 0.35}, "a": {"cat": 0.9, "dog": 0.1}}
+beam_search(model, "<s>", 1, 2)  ->  ["the", "cat"]     0.6 * 0.4 = 0.24
+beam_search(model, "<s>", 2, 2)  ->  ["a", "cat"]       0.4 * 0.9 = 0.36
+```
+== hints
+With k = 1 it is the greedy search: always the best next token.
+One step: make every sequence longer by every possible token. Then keep the k best.
+`heapq.nlargest(k, ...)` keeps the k best. Why logarithms? A product of 500 small numbers becomes 0.
+== tests
+beam_search({"<s>": {"the": 0.6, "a": 0.4}, "the": {"cat": 0.4, "dog": 0.35}, "a": {"cat": 0.9, "dog": 0.1}}, "<s>", 1, 2) -> ["the", "cat"]
+beam_search({"<s>": {"the": 0.6, "a": 0.4}, "the": {"cat": 0.4, "dog": 0.35}, "a": {"cat": 0.9, "dog": 0.1}}, "<s>", 2, 2) -> ["a", "cat"]
+beam_search({"x": {"x": 1.0}}, "x", 3, 3) -> ["x", "x", "x"]
+beam_search({"x": {"y": 0.5, "z": 0.5}}, "x", 2, 0) -> []
+== why
+Beam search is not sure to find the best sequence, because the best one can fall out early. Real systems also handle the end token, and divide the score by a power of the length. Otherwise short texts win, because every new token makes the sum smaller.
+== ask
+Does a sequence end early with an end token? | Not here. All have the same length.
+Are all probabilities above 0? | Yes.
+== way Brute force: all sequences | O(V^steps) | O(V^steps)
+Build every possible sequence and take the best. `V` is the number of tokens. This is the best result that a beam can reach. Only for `k = 1` the greedy way is asked, so it has its own branch.
+---code
+from math import log
+
+def beam_search(model, start, k, steps):
+    if k == 1:                                     # greedy
+        out = [start]
+        for _ in range(steps):
+            out.append(max(model[out[-1]], key=model[out[-1]].get))
+        return out[1:]
+    every = [(0.0, [start])]
+    for _ in range(steps):
+        every = [(s + log(p), seq + [t]) for s, seq in every for t, p in model[seq[-1]].items()]
+    return max(every)[1][1:]
+---count
+Each step multiplies the number of sequences by V. With 50,000 tokens and 3 steps that is 10¹⁴ sequences.
+Space: all sequences.
+---next
+Most of these sequences are bad from the start. How many do you want to keep after each step?
+== best O(steps · k · V log k) | O(k · V) | Best: keep the k best
+Make the k sequences longer by every token. Keep the k best with a heap of size k.
+---count
+Each step looks at k · V new sequences and keeps k: O(k · V log k).
+Space: the new sequences of one step, O(k · V).
+== run
+hide: model, s, seq, t, p, new, beams
+show: kept=[(" ".join(q[1:]), round(z, 2)) for z, q in beams]
+run: beam_search({"<s>": {"the": 0.6, "a": 0.4}, "the": {"cat": 0.4, "dog": 0.35}, "a": {"cat": 0.9, "dog": 0.1}}, "<s>", 2, 2) | Two sequences
+run: beam_search({"<s>": {"the": 0.6, "a": 0.4}, "the": {"cat": 0.4, "dog": 0.35}, "a": {"cat": 0.9, "dog": 0.1}}, "<s>", 1, 2) | Greedy
+---
+import heapq
+from math import log, exp
+
+def beam_search(model, start, k, steps):
+    beams = [(0.0, [start])]                         # (sum of logarithms, tokens)
+    for _ in range(steps):
+        new = []
+        for s, seq in beams:
+            for t, p in model[seq[-1]].items():
+                new.append((s + log(p), seq + [t]))  #: Add `{t}` with probability {p}: `{" ".join(new[-1][1][1:])}` has {round(exp(new[-1][0]), 2)}.
+        beams = heapq.nlargest(k, new)               #: Keep the {k} best of {len(new)}: {", ".join("`" + " ".join(q[1:]) + "`" for z, q in beams)}.
+    return beams[0][1][1:]                           #: The best sequence has the probability {round(exp(beams[0][0]), 2)}.
+==== DRILLS
+## predict | What is on top?
+import heapq
+h = []
+for x in [5, 1, 4, 2]:
+    heapq.heappush(h, x)
+heapq.heappop(h)
+print(h[0], len(h))
+---why
+The smallest value, 1, is removed. Then 2 is the smallest and stands on top.
+
+## predict | A max heap with minus
+import heapq
+h = [-x for x in [3, 9, 5]]
+heapq.heapify(h)
+print(-heapq.heappop(h), -h[0])
+---why
+The most negative number belongs to the largest value. Turn the sign back when you read.
+
+## predict | Is a heap sorted?
+import heapq
+h = [3, 1, 2]
+heapq.heapify(h)
+print(h[0], sorted(h) == [heapq.heappop(h) for _ in range(3)])
+---why
+Only `h[0]` is sure to be the smallest. The values come out sorted if you pop them one by one.
+
+## bug | The wrong k are kept
+import heapq
+
+def largest_k(nums, k):
+    h = []
+    for x in nums:
+        heapq.heappush(h, -x)
+        if len(h) > k:
+            heapq.heappop(h)
+    return sorted(-x for x in h)
+---tests
+largest_k([5, 1, 4, 2], 2) -> [4, 5]
+largest_k([1, 2, 3], 3) -> [1, 2, 3]
+---fix
+import heapq
+
+def largest_k(nums, k):
+    h = []
+    for x in nums:
+        heapq.heappush(h, x)
+        if len(h) > k:
+            heapq.heappop(h)
+    return sorted(h)
+---why
+With a minus, the largest values are removed first. For the k largest, use a min heap: its top is the weakest one, and that one leaves.
+
+## bug | Two equal values
+import heapq
+
+def order(tasks):
+    """Return the names, the smallest priority first."""
+    h = [(p, {"name": n}) for p, n in tasks]
+    heapq.heapify(h)
+    return [heapq.heappop(h)[1]["name"] for _ in range(len(h))]
+---tests
+order([(2, "b"), (1, "a")]) -> ["a", "b"]
+order([(1, "a"), (1, "b")]) -> ["a", "b"]
+---fix
+import heapq
+
+def order(tasks):
+    """Return the names, the smallest priority first."""
+    h = [(p, i, {"name": n}) for i, (p, n) in enumerate(tasks)]
+    heapq.heapify(h)
+    return [heapq.heappop(h)[2]["name"] for _ in range(len(h))]
+---why
+If the priorities are equal, Python compares the next part. Two dicts cannot be compared. A number in the middle decides, and it also keeps the order of arrival.
+
+## bug | The smallest is not at the end
+import heapq
+
+def two_smallest(nums):
+    h = list(nums)
+    heapq.heapify(h)
+    return [h[0], h[1]]
+---tests
+two_smallest([1, 5, 2]) -> [1, 2]
+two_smallest([4, 3]) -> [3, 4]
+---fix
+import heapq
+
+def two_smallest(nums):
+    h = list(nums)
+    heapq.heapify(h)
+    return [heapq.heappop(h), heapq.heappop(h)]
+---why
+Only position 0 is known. The second smallest is at position 1 **or** 2. Pop twice, or use `heapq.nsmallest(2, nums)`.
+
+## fill | Keep the k largest
+import heapq
+
+def largest_k(nums, k):
+    h = []
+    for x in nums:
+        heapq.heappush(h, x)
+        if ____:
+            heapq.heappop(h)
+    return sorted(h)
+---tests
+largest_k([5, 1, 4, 2], 2) -> [4, 5]
+largest_k([7], 3) -> [7]
+---answer
+len(h) > k
+---why
+First add, then remove the weakest if there is one too many.
+
+## fill | Parent of a position
+def is_heap(a):
+    return all(a[____] <= a[i] for i in range(1, len(a)))
+---tests
+is_heap([1, 3, 2, 7, 4]) -> True
+is_heap([2, 1]) -> False
+is_heap([1, 2, 3, 1]) -> False
+---answer
+(i - 1) // 2
+---why
+The children of `i` are at `2i + 1` and `2i + 2`. Going back from both gives `(i - 1) // 2`.
+
+## fill | Who is next?
+import heapq
+
+def finish(tasks, workers):
+    """Each task goes to the worker who is free first. Return the end time."""
+    free = [0] * workers
+    for t in tasks:
+        heapq.heappush(free, ____)
+    return max(free)
+---tests
+finish([3, 2, 2], 2) -> 4
+finish([5, 1, 1], 2) -> 5
+finish([1, 1], 1) -> 2
+---answer
+heapq.heappop(free) + t
+---why
+The smallest time in the heap belongs to the worker who is free first. He works `t` longer and goes back into the heap.
+
+## cost | Heapify
+import heapq
+
+def f(a):                  # n values
+    heapq.heapify(a)
+    return a[0]
+---options
+O(1) ; O(log n) ; O(n) ; O(n log n)
+---answer
+O(n)
+---why
+`heapify` is O(n), not O(n log n). Most values are near the bottom of the tree and move only a few steps.
+
+## cost | The k largest
+import heapq
+
+def f(nums, k):            # n values, heap with at most k
+    h = []
+    for x in nums:
+        heapq.heappush(h, x)
+        if len(h) > k:
+            heapq.heappop(h)
+    return h
+---options
+O(n) ; O(n log k) ; O(n log n) ; O(n · k)
+---answer
+O(n log k)
+---why
+The heap never holds more than k + 1 items. So each step costs log k, for n values.
+
+## cost | Search in a heap
+def has(h, x):             # a heap with n values
+    return x in h
+---options
+O(1) ; O(log n) ; O(n) ; O(n log n)
+---answer
+O(n)
+---why
+A heap only knows the smallest value. To find any other one, you must read everything. Use a set for that.

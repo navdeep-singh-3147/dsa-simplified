@@ -1,0 +1,77 @@
+<header class="ph"><div class="eb">Heaps · Patterns</div><h1>Beam search and sampling</h1><p class="lead">How a language model chooses its next words is a heap problem. Interviewers for AI roles like it, because it joins an algorithm with your daily work.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A model gives a probability for each possible next token. How do you choose?</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Method</th>
+<th>How it chooses</th>
+<th>Good for</th>
+<th>Weak point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Greedy</td>
+<td>Always the best token</td>
+<td>Short, fixed answers</td>
+<td>Cannot go back: a good start can lead to a bad end</td>
+</tr>
+<tr>
+<td>Beam search</td>
+<td>Keeps the k best sequences</td>
+<td>Translation, speech to text</td>
+<td>k times the work, texts become dull</td>
+</tr>
+<tr>
+<td>Top-k sampling</td>
+<td>A random one of the k best</td>
+<td>Chat, stories</td>
+<td>k is the same when the model is sure and when it is not</td>
+</tr>
+<tr>
+<td>Top-p sampling</td>
+<td>A random one of the smallest group that reaches p</td>
+<td>Chat, stories</td>
+<td>Needs a sort</td>
+</tr>
+</tbody>
+</table>
+<h2>Worked example: beam search</h2>
+<div class="lad" data-id="beam_search"><script type="application/json">{"id": "beam_search", "t": "Beam Search", "app": [{"n": "Brute force: all sequences", "t": "O(V^steps)", "s": "O(V^steps)", "i": "<p>Build every possible sequence and take the best. <code>V<\/code> is the number of tokens. This is the best result that a beam can reach. Only for <code>k = 1<\/code> the greedy way is asked, so it has its own branch.<\/p>", "c": "from math import log\n\ndef beam_search(model, start, k, steps):\n    if k == 1:                                     # greedy\n        out = [start]\n        for _ in range(steps):\n            out.append(max(model[out[-1]], key=model[out[-1]].get))\n        return out[1:]\n    every = [(0.0, [start])]\n    for _ in range(steps):\n        every = [(s + log(p), seq + [t]) for s, seq in every for t, p in model[seq[-1]].items()]\n    return max(every)[1][1:]\n", "k": ["Each step multiplies the number of sequences by V. With 50,000 tokens and 3 steps that is 10¹⁴ sequences.", "Space: all sequences."], "q": "Most of these sequences are bad from the start. How many do you want to keep after each step?"}, {"n": "Best: keep the k best", "t": "O(steps · k · V log k)", "s": "O(k · V)", "i": "<p>Make the k sequences longer by every token. Keep the k best with a heap of size k.<\/p>", "c": "import heapq\nfrom math import log, exp\n\ndef beam_search(model, start, k, steps):\n    beams = [(0.0, [start])]                         # (sum of logarithms, tokens)\n    for _ in range(steps):\n        new = []\n        for s, seq in beams:\n            for t, p in model[seq[-1]].items():\n                new.append((s + log(p), seq + [t]))\n        beams = heapq.nlargest(k, new)\n    return beams[0][1][1:]\n", "k": ["Each step looks at k · V new sequences and keeps k: O(k · V log k).", "Space: the new sequences of one step, O(k · V)."], "q": ""}], "why": "<p>Beam search is not sure to find the best sequence, because the best one can fall out early. Real systems also handle the end token, and divide the score by a power of the length. Otherwise short texts win, because every new token makes the sum smaller.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Beam Search<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Beam Search","file":"beam_search.py","code":"import heapq\nfrom math import log, exp\n\ndef beam_search(model, start, k, steps):\n    beams = [(0.0, [start])]                         # (sum of logarithms, tokens)\n    for _ in range(steps):\n        new = []\n        for s, seq in beams:\n            for t, p in model[seq[-1]].items():\n                new.append((s + log(p), seq + [t]))\n        beams = heapq.nlargest(k, new)\n    return beams[0][1][1:]","runs":[{"steps":[{"l":10,"n":"Add `the` with probability 0.6: `the` has 0.6.","v":[["start",{"x":"'<s>'"}],["k",{"x":"2"}],["steps",{"x":"2"}],["kept",{"a":["('', 0.0)"]}]]},{"l":10,"n":"Add `a` with probability 0.4: `a` has 0.4.","v":[["start",{"x":"'<s>'"}],["k",{"x":"2"}],["steps",{"x":"2"}],["kept",{"a":["('', 0.0)"]}]]},{"l":11,"n":"Keep the 2 best of 2: `the`, `a`.","v":[["start",{"x":"'<s>'"}],["k",{"x":"2"}],["steps",{"x":"2"}],["kept",{"a":["('the', -0.51)","('a', -0.92)"]}]]},{"l":10,"n":"Add `cat` with probability 0.4: `the cat` has 0.24.","v":[["start",{"x":"'<s>'"}],["k",{"x":"2"}],["steps",{"x":"2"}],["kept",{"a":["('the', -0.51)","('a', -0.92)"]}]]},{"l":10,"n":"Add `dog` with probability 0.35: `the dog` has 0.21.","v":[["start",{"x":"'<s>'"}],["k",{"x":"2"}],["steps",{"x":"2"}],["kept",{"a":["('the', -0.51)","('a', -0.92)"]}]]},{"l":10,"n":"Add `cat` with probability 0.9: `a cat` has 0.36.","v":[["start",{"x":"'<s>'"}],["k",{"x":"2"}],["steps",{"x":"2"}],["kept",{"a":["('the', -0.51)","('a', -0.92)"]}]]},{"l":10,"n":"Add `dog` with probability 0.1: `a dog` has 0.04.","v":[["start",{"x":"'<s>'"}],["k",{"x":"2"}],["steps",{"x":"2"}],["kept",{"a":["('the', -0.51)","('a', -0.92)"]}]]},{"l":11,"n":"Keep the 2 best of 4: `a cat`, `the cat`.","v":[["start",{"x":"'<s>'"}],["k",{"x":"2"}],["steps",{"x":"2"}],["kept",{"a":["('a cat', -1.02)","('the cat', -1.43)"]}]]},{"l":12,"n":"The best sequence has the probability 0.36.","v":[["start",{"x":"'<s>'"}],["k",{"x":"2"}],["steps",{"x":"2"}],["kept",{"a":["('a cat', -1.02)","('the cat', -1.43)"]}]]}],"res":"['a', 'cat']","tab":null,"call":"beam_search({\"<s>\": {\"the\": 0.6, \"a\": 0.4}, \"the\": {\"cat\": 0.4, \"dog\": 0.35}, \"a\": {\"cat\": 0.9, \"dog\": 0.1}}, \"<s>\", 2, 2)","label":"Two sequences"},{"steps":[{"l":10,"n":"Add `the` with probability 0.6: `the` has 0.6.","v":[["start",{"x":"'<s>'"}],["k",{"x":"1"}],["steps",{"x":"2"}],["kept",{"a":["('', 0.0)"]}]]},{"l":10,"n":"Add `a` with probability 0.4: `a` has 0.4.","v":[["start",{"x":"'<s>'"}],["k",{"x":"1"}],["steps",{"x":"2"}],["kept",{"a":["('', 0.0)"]}]]},{"l":11,"n":"Keep the 1 best of 2: `the`.","v":[["start",{"x":"'<s>'"}],["k",{"x":"1"}],["steps",{"x":"2"}],["kept",{"a":["('the', -0.51)"]}]]},{"l":10,"n":"Add `cat` with probability 0.4: `the cat` has 0.24.","v":[["start",{"x":"'<s>'"}],["k",{"x":"1"}],["steps",{"x":"2"}],["kept",{"a":["('the', -0.51)"]}]]},{"l":10,"n":"Add `dog` with probability 0.35: `the dog` has 0.21.","v":[["start",{"x":"'<s>'"}],["k",{"x":"1"}],["steps",{"x":"2"}],["kept",{"a":["('the', -0.51)"]}]]},{"l":11,"n":"Keep the 1 best of 2: `the cat`.","v":[["start",{"x":"'<s>'"}],["k",{"x":"1"}],["steps",{"x":"2"}],["kept",{"a":["('the cat', -1.43)"]}]]},{"l":12,"n":"The best sequence has the probability 0.24.","v":[["start",{"x":"'<s>'"}],["k",{"x":"1"}],["steps",{"x":"2"}],["kept",{"a":["('the cat', -1.43)"]}]]}],"res":"['the', 'cat']","tab":null,"call":"beam_search({\"<s>\": {\"the\": 0.6, \"a\": 0.4}, \"the\": {\"cat\": 0.4, \"dog\": 0.35}, \"a\": {\"cat\": 0.9, \"dog\": 0.1}}, \"<s>\", 1, 2)","label":"Greedy"}]}</script></div>
+<div class="trick" ><h4>Trick: Add logarithms</h4><p>0.1 multiplied 400 times is 0 for a computer. The logarithm of a product is the sum of the logarithms, so the order of the sequences stays the same and nothing gets lost.</p></div>
+<h2>Top-k and top-p sampling</h2>
+<div class="io"><pre data-lang="python" data-file="Choose from the best tokens"><code>import heapq
+import random
+
+def top_k(probs, k, rng):
+    best = heapq.nlargest(k, probs.items(), key=lambda t: t[1])
+    tokens, weights = zip(*best)
+    return rng.choices(tokens, weights)[0]          # the weights need no sum of 1
+
+def top_p(probs, p, rng):
+    total, kept = 0, []
+    for token, q in sorted(probs.items(), key=lambda t: -t[1]):
+        kept.append((token, q))
+        total += q
+        if total &gt;= p:                              # the token that reaches p is included
+            break
+    tokens, weights = zip(*kept)
+    return rng.choices(tokens, weights)[0], tokens
+
+probs = {"cat": 0.5, "dog": 0.3, "fish": 0.15, "car": 0.05}
+rng = random.Random(0)
+print([top_k(probs, 2, rng) for _ in range(6)])
+print(top_p(probs, 0.9, rng)[1])</code></pre><pre data-lang="out" data-file="Output"><code>['dog', 'dog', 'cat', 'cat', 'cat', 'cat']
+('cat', 'dog', 'fish')</code></pre></div>
+<p>Top-k is O(V log k) with a heap. Top-p needs the order of all tokens, so it is O(V log V).</p>
+<div class="say"><h4>What you add in an interview</h4><p>"In a real system I handle three more things. A beam that produced the end token is finished and moves to a separate list. I divide the score by a power of the length, because long texts have smaller sums. And I run all beams as one batch on the GPU, because the heap is cheap and the model call is not."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Multiplying probabilities.</strong> Long sequences all become 0.</li>
+<li><strong>Comparing beams with different lengths</strong> without a correction.</li>
+<li><strong>Copying long token lists</strong> in each step. Store the last token and a pointer to the beam before.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="beam_search">Beam Search</a> <a class="solve" href="#problems" data-lab="top_k_docs">Top-k documents by cosine similarity</a></p>

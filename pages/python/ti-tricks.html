@@ -1,0 +1,79 @@
+<header class="ph"><div class="eb">Tries · Revise</div><h1>All trie tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Patterns in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Pattern</th>
+<th>One line</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#ti-basics">Trie class</a></td>
+<td>Dicts inside dicts, <code>"$"</code> marks the end of a word</td>
+<td>O(m) each</td>
+</tr>
+<tr>
+<td><a href="#ti-prefix">Shortest match</a></td>
+<td>Walk down, return at the first mark</td>
+<td>O(m)</td>
+</tr>
+<tr>
+<td><a href="#ti-ai">Longest match</a></td>
+<td>Walk down, remember the last mark</td>
+<td>O(m)</td>
+</tr>
+<tr>
+<td><a href="#ti-prefix">Suggestions</a></td>
+<td>Each node stores its first results</td>
+<td>O(1) for each key</td>
+</tr>
+<tr>
+<td><a href="#ti-search">Unknown letter</a></td>
+<td>At a dot, try all children</td>
+<td>O(26ᵐ) worst case</td>
+</tr>
+<tr>
+<td><a href="#ti-ai">Allowed tokens</a></td>
+<td>The children of the current node</td>
+<td>O(1) for each step</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How tries work</h3>
+<ul>
+<li><strong>Dict and mark <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of a class.</strong> LeetCode solutions often write a <code>TrieNode</code> class with <code>children</code> and <code>is_end</code>. A nested dict with the key <code>"$"</code> does the same with half of the code. Say what the key means. <a href="#ti-basics">Open</a></li>
+<li><strong>Do not use a trie for exact words.</strong> For "is this word in the list?", a set is faster and smaller. Use a trie when <strong>beginnings</strong> matter. <a href="#ti-basics">Open</a></li>
+</ul>
+<h3>Which pattern do I use?</h3>
+<ul>
+<li><strong>Name the simple option first.</strong> "A sorted list with bisect finds all words with a beginning in O(log n). If words are added all the time, or each node should store something, I use a trie." This shows that you choose with a reason. <a href="#ti-map">Open</a></li>
+</ul>
+<h3>Work with beginnings</h3>
+<ul>
+<li><strong>Shortest or longest match.</strong> For the <strong>shortest</strong> match, return at the first mark. For the <strong>longest</strong>, store the mark in a variable and go on until the path ends. <a href="#ti-prefix">Open</a></li>
+<li><strong>Store the answer at the mark.</strong> In place of <code>True</code>, store the word itself, its number or its price: <code>node["$"] = word</code>. Then you have the result at once. <a href="#ti-prefix">Open</a></li>
+</ul>
+<h3>Search with unknown letters</h3>
+<ul>
+<li><strong>any stops at the first success.</strong> <code>any(f(x) for x in ...)</code> stops as soon as one call returns True. With a list in the brackets, <code>any([f(x) for x in ...])</code>, all calls run first. <a href="#ti-search">Open</a></li>
+</ul>
+<h3>Tries in language models</h3>
+<ul>
+<li><strong>Keep the node, not the <button type="button" class="tm" data-n="Prefix" data-x="The beginning of a text or list, such as &quot;to&quot; in &quot;token&quot;.">prefix</button>.</strong> During generation, remember the current node. Then each step is O(1), and you never walk from the top again. <a href="#ti-ai">Open</a></li>
+</ul>
+<h2>Code to write without thinking</h2>
+<pre data-lang="python" data-file="Lines that save time"><code>node = node.setdefault(c, {})             # one step down, make it if missing
+node["$"] = word                          # a word ends here
+if c not in node: return False            # left the trie
+return "$" in node                        # a word, not only a beginning
+any(fits(node[k], i + 1) for k in node if k != "$")</code></pre>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Is the mark set and checked?</li>
+<li>Does each word start at the top?</li>
+<li>Did you say why a set is not enough here?</li>
+<li>Did you name the memory: one node for each letter in the worst case?</li>
+</ol>

@@ -1,0 +1,35 @@
+<header class="ph"><div class="eb">Trees · Revise</div><h1>Code drills for trees</h1><p class="lead">Twelve short exercises. Draw a tree with four or five nodes for each one.</p><div class="meta"><span>Code in Python</span></div></header>
+<div id="drillUI" data-topic="Trees"></div>
+
+<p><code>tree([1, 2, 3])</code> builds a tree, <code>levels(root)</code> turns it into a list, and <code>TreeNode</code> is already defined.</p>
+<h2>What to look for</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>In the code</th>
+<th>Ask yourself</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The first line</td>
+<td>Is there a case for <code>None</code>?</td>
+</tr>
+<tr>
+<td><code>f(node.left)</code> alone on a line</td>
+<td>Is the result used or lost?</td>
+</tr>
+<tr>
+<td><code>min</code> of both sides</td>
+<td>What happens if one side is missing?</td>
+</tr>
+<tr>
+<td><code>node.left.val</code></td>
+<td>Can <code>node.left</code> be None?</td>
+</tr>
+<tr>
+<td>A comparison with the children</td>
+<td>Do nodes further up count too?</td>
+</tr>
+</tbody>
+</table>

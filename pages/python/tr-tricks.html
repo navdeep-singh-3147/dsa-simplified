@@ -1,0 +1,101 @@
+<header class="ph"><div class="eb">Trees · Revise</div><h1>All tree tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Patterns in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Pattern</th>
+<th>One line</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#tr-dfs">Ask both children</a></td>
+<td>Empty case, two calls, one line that joins</td>
+<td>O(n), O(h)</td>
+</tr>
+<tr>
+<td><a href="#tr-path">Paths</a></td>
+<td>Store left + right, return the better side</td>
+<td>O(n), O(h)</td>
+</tr>
+<tr>
+<td><a href="#tr-bfs">Level by level</a></td>
+<td>Queue, and <code>range(len(q))</code> for one level</td>
+<td>O(n), O(w)</td>
+</tr>
+<tr>
+<td><a href="#tr-bst">Search tree</a></td>
+<td>One comparison, one side. In-order is sorted</td>
+<td>O(h)</td>
+</tr>
+<tr>
+<td><a href="#tr-bst">Check a search tree</a></td>
+<td>Pass low and high down</td>
+<td>O(n), O(h)</td>
+</tr>
+<tr>
+<td><a href="#tr-build">Build</a></td>
+<td>Root, then left, then right</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><a href="#tr-ai">Best split</a></td>
+<td>Sort once, move one row at a time</td>
+<td>O(n log n)</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How trees work</h3>
+<ul>
+<li><strong>Trust the call.</strong> Write <code>left = f(node.left)</code> and believe that it is correct. Then you only think about one node. If the empty case is right and the last line is right, the whole function is right. <a href="#tr-basics">Open</a></li>
+<li><strong>Say h, then explain it.</strong> "The space is O(h). That is O(log n) for a balanced tree and O(n) in the worst case." This is more exact than O(n) alone, and interviewers notice it. <a href="#tr-basics">Open</a></li>
+</ul>
+<h3>Which pattern do I use?</h3>
+<ul>
+<li><strong>Say what the function returns.</strong> Before you write, say one sentence: "depth(node) returns the number of levels below and including node." Most wrong tree solutions mix up what is returned and what is stored. <a href="#tr-map">Open</a></li>
+</ul>
+<h3>Ask both children</h3>
+<ul>
+<li><strong>None means "nothing here".</strong> Let a call return the thing it found, or None. Then <code>left or right</code> passes it up, and <code>left and right</code> tells you that both sides have something. <a href="#tr-dfs">Open</a></li>
+</ul>
+<h3>Paths in a tree</h3>
+<ul>
+<li><strong>nonlocal, or a list.</strong> An inner function can read outer variables but not set them. Write <code>nonlocal best</code>, or use a list: <code>best = [0]</code> and <code>best[0] = ...</code>. Without this, Python makes a new local variable, and you get an error or a 0. <a href="#tr-path">Open</a></li>
+<li><strong>Cut off what does harm.</strong> <code>max(0, side)</code> means "take this side only if it helps". It is the same thought as in the <a href="#kadane">running best</a> for arrays. <a href="#tr-path">Open</a></li>
+<li><strong>Undo when you leave.</strong> What you add to a shared dict or list when you enter a node, you must remove when you leave it. This is the heart of the topic Backtracking too. <a href="#tr-path">Open</a></li>
+</ul>
+<h3>Level by level</h3>
+<ul>
+<li><strong>The length marks the end of the level.</strong> At the start of a round, the queue holds exactly one level. So take <code>len(q)</code> nodes. You need no second queue and no marks. <a href="#tr-bfs">Open</a></li>
+<li><strong>Two lists <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of a queue.</strong> <code>level = [c for n in level for c in (n.left, n.right) if c]</code> does one round in one line. It is as fast as a queue and easy to read. <a href="#tr-bfs">Open</a></li>
+</ul>
+<h3>Binary search trees</h3>
+<ul>
+<li><strong>Pass limits down.</strong> Each step to the left sets a new upper limit, each step to the right a new lower one. So every node knows what all nodes above it allow. <a href="#tr-bst">Open</a></li>
+<li><strong>In-order means sorted.</strong> "Left, node, right" gives the values of a search tree in sorted order. So k-th smallest, smallest difference, two swapped nodes and "is it valid" all become simple list problems. <a href="#tr-bst">Open</a></li>
+</ul>
+<h3>Build and save trees</h3>
+<ul>
+<li><strong>One iterator for all calls.</strong> <code>roots = iter(pre)</code> and <code>next(roots)</code> give each call the next root. You do not have to compute where the left part ends in the pre-order list. <a href="#tr-build">Open</a></li>
+<li><strong>Write the empty places too.</strong> With a mark for each missing child, one order is enough, and equal values are no problem. <a href="#tr-build">Open</a></li>
+</ul>
+<h3>Decision trees from scratch</h3>
+<ul>
+<li><strong>Sort once, then only update.</strong> Between two neighbouring thresholds only one row changes its side. So two counts are enough. The same idea gives the best split for regression: keep the sum and the sum of squares of the left side. <a href="#tr-ai">Open</a></li>
+</ul>
+<h2>Code to write without thinking</h2>
+<pre data-lang="python" data-file="Lines that save time"><code>def depth(n): return 1 + max(depth(n.left), depth(n.right)) if n else 0
+level = [c for n in level for c in (n.left, n.right) if c]   # next level
+n.left, n.right = n.right, n.left                            # swap
+node = node.left if x &lt; node.val else node.right             # search tree
+if not low &lt; node.val &lt; high: return False                   # check
+while node: stack.append(node); node = node.left             # in-order</code></pre>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Empty tree, one node, a chain?</li>
+<li>Did you say what the function returns?</li>
+<li>Time O(n), space O(h): did you explain h?</li>
+<li>Does <code>best</code> start at a value that allows negative numbers?</li>
+</ol>
