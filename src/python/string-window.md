@@ -63,6 +63,11 @@ A window is allowed if `length − most frequent count ≤ k`. All letters excep
 
 @dry char_replacement
 
+### All places, not only yes or no
+@ladder find_anagrams
+
+@dry find_anagrams
+
 ### At most k different characters
 The rule is now "the dict has at most `k` keys". So remove a key when its count becomes 0.
 
@@ -93,4 +98,4 @@ print(longest_k("eceba", 2), longest_k("aa", 1))
 - **Comparing with an old position.** In "abba", the first `a` is already outside.
 
 ## Practise
-{{longest_unique}} {{permutation_in_string}} {{min_window}} {{char_replacement}}
+{{longest_unique}} {{permutation_in_string}} {{min_window}} {{char_replacement}} {{find_anagrams}}

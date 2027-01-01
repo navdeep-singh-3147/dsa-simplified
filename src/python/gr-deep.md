@@ -49,6 +49,13 @@ In a directed graph, "A can reach B" does not mean that B can reach A. A group w
 3. So a walk from there visits exactly this group. Cross it off, and take the next one from the back of the list.
 @end
 
+## Use every edge once
+A way that uses every **edge** exactly once is called an Euler path. Do not mix it up with a way that visits every **node** once: that one is very hard.
+
+@ladder itinerary
+
+@dry itinerary
+
 ## Where you meet them
 | Question | It is |
 |---|---|
@@ -82,4 +89,4 @@ print(all_strong([[1], [2], [0]]), all_strong([[1], [2], []]))
 - **The first walk's order from the front.** You must start with the node that was finished **last**.
 
 ## Practise
-{{bridges}} {{strong_parts}}
+{{bridges}} {{strong_parts}} {{itinerary}}

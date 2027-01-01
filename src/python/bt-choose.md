@@ -54,6 +54,20 @@ The same pattern with a limit that cuts early.
 "`itertools` has `combinations`, `permutations` and `product`. I use them at work. I write the recursion here, because I want to stop early when a part is already wrong." This is a good answer when somebody asks why you do not use them.
 @end
 
+## Worked example 5: equal numbers and a sum
+@ladder combination_sum2
+
+@dry combination_sum2
+
+## Worked example 6: put things into groups
+@ladder equal_groups
+
+@dry equal_groups
+
+@trick Three cuts that always help
+**Sort** so that the critical ones come first, **stop** when a limit is reached, and **skip** choices that look the same as one you already tried.
+@end
+
 ## Go deeper: combinations of k numbers
 If not enough numbers are left to reach k, stop.
 
@@ -80,4 +94,4 @@ print(choose(4, 2))
 - **Not sorting** before the skip.
 
 ## Practise
-{{combination_sum}} {{subsets_dup}} {{letter_combinations}} {{grid_configs}}
+{{combination_sum}} {{subsets_dup}} {{letter_combinations}} {{grid_configs}} {{combination_sum2}} {{equal_groups}}

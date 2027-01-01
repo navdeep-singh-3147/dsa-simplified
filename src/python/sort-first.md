@@ -85,14 +85,15 @@ print(sorted(people, key=lambda p: (-p[1], p[0])))      # oldest first, then by 
 
 points = [[3, 3], [5, -1], [-2, 4]]
 print(sorted(points, key=lambda p: p[0]**2 + p[1]**2)[:2])   # 2 closest to the origin
-
-from functools import cmp_to_key
-nums = ["3", "30", "34", "5", "9"]
-bigger = cmp_to_key(lambda a, b: -1 if a + b > b + a else 1)
-print("".join(sorted(nums, key=bigger)))                # largest number you can build
 ```
 
 For "closest to the origin" you do not need the square root. If `a < b`, then the roots have the same order.
+
+Sometimes you can only say which of **two** items goes first. Then `cmp_to_key` turns this rule into a key:
+
+@ladder largest_number
+
+@dry largest_number
 
 ## Need the original positions?
 Sorting loses them. So sort the indexes, or pairs:
@@ -169,4 +170,4 @@ This is called coordinate compression. Afterwards, tricks that use values as ind
 | The data arrives as a stream | heap |
 
 ## Practise
-{{merge_intervals}} {{min_difference}} {{three_sum}} {{sort_colors}}
+{{merge_intervals}} {{min_difference}} {{three_sum}} {{sort_colors}} {{largest_number}}

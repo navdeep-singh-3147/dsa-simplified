@@ -22,6 +22,9 @@ One case is not in the chart, because there is no list to look at: if the questi
 | "k-th largest", "top k" | [Quickselect or a heap](#sorting) |
 | "in place", "O(1) space", "values from 1 to n" | [In-place tricks](#in-place) |
 | "rotate", "spiral", "rows and columns" | [Matrix](#matrix) |
+| "fewest jumps", "as many as possible", "smallest number of groups" | [Greedy](#gd-basics), if you can say why |
+| "appears twice, except one", "without extra memory" | [XOR](#bi-xor) |
+| "random", "equal chance", "stream" | [Random numbers in code](#bi-random) |
 
 @trick "Values from 1 to n" is a strong clue
 If every value fits an index, the array itself can be your table. You need no dict, and the space is O(1). See [First Missing Positive](#in-place).

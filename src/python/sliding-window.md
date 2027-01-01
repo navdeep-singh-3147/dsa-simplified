@@ -170,27 +170,9 @@ Every subarray has exactly one right end. If you count at each `right` how many 
 ### Exactly k
 A window cannot stop at "exactly k different values", because growing and shrinking can both keep the number the same. So subtract:
 
-```python run Subarrays with exactly k different values
-from collections import defaultdict
+@ladder k_distinct
 
-def at_most(nums, k):
-    cnt, left, total = defaultdict(int), 0, 0
-    for right, x in enumerate(nums):
-        cnt[x] += 1
-        while len(cnt) > k:
-            y = nums[left]
-            cnt[y] -= 1
-            if cnt[y] == 0:
-                del cnt[y]
-            left += 1
-        total += right - left + 1
-    return total
-
-def exactly(nums, k):
-    return at_most(nums, k) - at_most(nums, k - 1)
-
-print(exactly([1, 2, 1, 2, 3], 2))
-```
+@dry k_distinct
 
 ### Worked example 3: the maximum of every window
 **Task.** Return the largest number in each window of size k.
@@ -237,4 +219,4 @@ Use a window only if this is true: **when a window breaks the rule, every larger
 | Largest − smallest ≤ d | yes | The distance only grows |
 
 ## Practise
-{{min_subarray_len}} {{longest_ones}} {{max_average}} {{window_max}} {{subarray_product}}
+{{min_subarray_len}} {{longest_ones}} {{max_average}} {{window_max}} {{subarray_product}} {{k_distinct}}

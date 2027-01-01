@@ -207,6 +207,11 @@ def longest_equal(nums):
 "More A than B", "as many X as Y", "at least half": let one side count +1 and the other −1. Then it is a question about running totals.
 @end
 
+### Count the rests
+@ladder divisible_sums
+
+@dry divisible_sums
+
 ### Sums of rectangles
 For a grid, `pre[r][c]` is the sum of everything above and to the left. Build it once, then each rectangle needs four lookups:
 
@@ -261,4 +266,4 @@ print(totals, [round(picks.count(i) / 10_000, 2) for i in range(3)])
 ```
 
 ## Practise
-{{subarray_sum}} {{product_except_self}} {{range_sum}} {{car_pooling}} {{equal_zero_one}}
+{{subarray_sum}} {{product_except_self}} {{range_sum}} {{car_pooling}} {{equal_zero_one}} {{divisible_sums}}

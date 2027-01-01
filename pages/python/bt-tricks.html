@@ -66,6 +66,7 @@
 <ul>
 <li><strong>Sort, then break.</strong> In a sorted list, the first number that is too large ends the loop. <code>continue</code> would test all the others for nothing. <a href="#bt-choose">Open</a></li>
 <li><strong>Skip equal ones in the same loop.</strong> <code>if i &gt; start and nums[i] == nums[i - 1]: continue</code>. One loop fills <strong>one place</strong> of the path. At one place, each value should be tried once. <a href="#bt-choose">Open</a></li>
+<li><strong>Three cuts that always help.</strong> <strong>Sort</strong> so that the critical ones come first, <strong>stop</strong> when a limit is reached, and <strong>skip</strong> choices that look the same as one you already tried. <a href="#bt-choose">Open</a></li>
 </ul>
 <h3>Try every order</h3>
 <ul>
@@ -83,6 +84,7 @@
 <li><strong>Mark in the grid itself.</strong> Replace the letter by <code>#</code> while the cell is in use. The comparison with the next letter then fails by itself, and you need no set. <a href="#bt-grid">Open</a></li>
 <li><strong>Two cheap checks before you start.</strong> If the grid does not have enough of some letter, the answer is False at once. And if the <strong>last</strong> letter of the word is rarer in the grid than the first one, search the word backwards. Both are good answers to "can you make it faster?". <a href="#bt-grid">Open</a></li>
 <li><strong>Numbers for diagonals.</strong> All cells of one diagonal have the same <code>row - column</code>, or the same <code>row + column</code>. So a set of numbers tells you whether a diagonal is free. <a href="#bt-grid">Open</a></li>
+<li><strong>The hardest place first.</strong> Always continue where the <strong>fewest</strong> options are left. Dead ends then come early, when little work is lost. This rule alone often makes a search a thousand times faster. <a href="#bt-grid">Open</a></li>
 </ul>
 <h2>Code to write without thinking</h2>
 <pre data-lang="python" data-file="Lines that save time"><code>out.append(path[:])                                      # a copy

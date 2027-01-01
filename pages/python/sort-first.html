@@ -45,15 +45,12 @@ print(rooms([(9, 10), (9.5, 11), (10, 12)]))</code></pre><pre data-lang="out" da
 print(sorted(people, key=lambda p: (-p[1], p[0])))      # oldest first, then by name
 
 points = [[3, 3], [5, -1], [-2, 4]]
-print(sorted(points, key=lambda p: p[0]**2 + p[1]**2)[:2])   # 2 closest to the origin
-
-from functools import cmp_to_key
-nums = ["3", "30", "34", "5", "9"]
-bigger = cmp_to_key(lambda a, b: -1 if a + b &gt; b + a else 1)
-print("".join(sorted(nums, key=bigger)))                # largest number you can build</code></pre><pre data-lang="out" data-file="Output"><code>[['Asha', 31], ['Meera', 31], ['Ravi', 28]]
-[[3, 3], [-2, 4]]
-9534330</code></pre></div>
+print(sorted(points, key=lambda p: p[0]**2 + p[1]**2)[:2])   # 2 closest to the origin</code></pre><pre data-lang="out" data-file="Output"><code>[['Asha', 31], ['Meera', 31], ['Ravi', 28]]
+[[3, 3], [-2, 4]]</code></pre></div>
 <p>For "closest to the origin" you do not need the square root. If <code>a &lt; b</code>, then the roots have the same order.</p>
+<p>Sometimes you can only say which of <strong>two</strong> items goes first. Then <code>cmp_to_key</code> turns this rule into a key:</p>
+<div class="lad" data-id="largest_number"><script type="application/json">{"id": "largest_number", "t": "Largest Number", "app": [{"n": "Brute force: every order", "t": "O(n! · n)", "s": "O(n)", "i": "<p>Try all orders and take the largest text.<\/p>", "c": "from itertools import permutations\n\ndef largest_number(nums):\n    return str(max(int(\"\".join(p)) for p in permutations(map(str, nums))))\n", "k": ["n! orders.", "Space: one order."], "q": "With 20 numbers that is impossible. Look at two neighbours: when should they swap?"}, {"n": "Best: your own comparison", "t": "O(n log n)", "s": "O(n)", "i": "<p>Sort with the rule: a comes first if \"ab\" is larger than \"ba\".<\/p>", "c": "from functools import cmp_to_key\n\ndef largest_number(nums):\n    def rule(a, b):\n        return -1 if a + b > b + a else 1\n    text = \"\".join(sorted(map(str, nums), key=cmp_to_key(rule)))\n    return \"0\" if text[0] == \"0\" else text\n", "k": ["n log n comparisons of short texts.", "Space: the texts."], "q": ""}], "why": "<p>A sort needs only the answer for <strong>two<\/strong> items. So turn the question into one about a pair. The result must be consistent: if a goes before b and b before c, then a before c. That holds here. Only zeros: return \"0\" and not \"00\".<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Largest Number<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Largest Number","file":"largest_number.py","code":"from functools import cmp_to_key\n\ndef largest_number(nums):\n    def rule(a, b):\n        return -1 if a + b > b + a else 1\n    text = \"\".join(sorted(map(str, nums), key=cmp_to_key(rule)))\n    return \"0\" if text[0] == \"0\" else text","runs":[{"steps":[{"l":5,"n":"\"303\" or \"330\"? 3 goes first.","v":[["a",{"x":"'30'"}],["b",{"x":"'3'"}]]},{"l":5,"n":"\"930\" or \"309\"? 9 goes first.","v":[["a",{"x":"'9'"}],["b",{"x":"'30'"}]]},{"l":5,"n":"\"330\" or \"303\"? 3 goes first.","v":[["a",{"x":"'3'"}],["b",{"x":"'30'"}]]},{"l":5,"n":"\"930\" or \"309\"? 9 goes first.","v":[["a",{"x":"'9'"}],["b",{"x":"'30'"}]]},{"l":5,"n":"\"93\" or \"39\"? 9 goes first.","v":[["a",{"x":"'9'"}],["b",{"x":"'3'"}]]},{"l":7,"n":"The result is \"9330\".","v":[["text",{"x":"'9330'"}]]}],"res":"'9330'","tab":null,"call":"largest_number([3, 30, 9])","label":"Three numbers"}]}</script></div>
 <h2>Need the original positions?</h2>
 <p>Sorting loses them. So sort the indexes, or pairs:</p>
 <div class="io"><pre data-lang="python" data-file="Keep the index"><code>nums = [40, 10, 30]
@@ -128,4 +125,4 @@ print(ranks([900_000, 5, 5, 72]))</code></pre><pre data-lang="out" data-file="Ou
 </tbody>
 </table>
 <h2>Practise</h2>
-<p><a class="solve" href="#problems" data-lab="merge_intervals">Merge Intervals</a> <a class="solve" href="#problems" data-lab="min_difference">Smallest difference</a> <a class="solve" href="#problems" data-lab="three_sum">3Sum</a> <a class="solve" href="#problems" data-lab="sort_colors">Sort Colors</a></p>
+<p><a class="solve" href="#problems" data-lab="merge_intervals">Merge Intervals</a> <a class="solve" href="#problems" data-lab="min_difference">Smallest difference</a> <a class="solve" href="#problems" data-lab="three_sum">3Sum</a> <a class="solve" href="#problems" data-lab="sort_colors">Sort Colors</a> <a class="solve" href="#problems" data-lab="largest_number">Largest Number</a></p>

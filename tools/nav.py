@@ -58,10 +58,18 @@ NAVS={'python':{
       ['Basics', [['bt-basics', 'How backtracking works'], ['bt-map', 'Which pattern do I use?']]],
       ['Patterns', [['bt-choose', 'Choose some items'], ['bt-order', 'Try every order'], ['bt-build', 'Build it step by step'], ['bt-grid', 'Words and queens on a board']]],
       ['Revise', [['bt-drills', 'Code drills'], ['bt-tricks', 'All tricks on one page']]]]},
+    {'t':'Greedy','g':[
+      ['Basics', [['gd-basics', 'How greedy works']]],
+      ['Patterns', [['gd-reach', 'How far can you get?'], ['gd-pairs', 'Match two sides'], ['gd-split', 'Cut and group']]],
+      ['Revise', [['gd-drills', 'Code drills'], ['gd-tricks', 'All tricks on one page']]]]},
     {'t':'Dynamic programming','g':[
       ['Basics', [['dp-basics', 'How dynamic programming works'], ['dp-map', 'Which pattern do I use?']]],
-      ['Patterns', [['dp-line', 'One line'], ['dp-pick', 'Pick items for a sum'], ['dp-grid', 'Ways through a grid'], ['dp-two', 'Compare two texts'], ['dp-seq', 'Sequences and states'], ['dp-ai', 'Dynamic programming in ML']]],
+      ['Patterns', [['dp-line', 'One line'], ['dp-pick', 'Pick items for a sum'], ['dp-knap', 'The knapsack family'], ['dp-grid', 'Ways through a grid'], ['dp-two', 'Compare two texts'], ['dp-seq', 'Sequences and states'], ['dp-stock', 'All stock problems'], ['dp-inter', 'Intervals'], ['dp-more', 'Trees and sets'], ['dp-ai', 'Dynamic programming in ML']]],
       ['Revise', [['dp-drills', 'Code drills'], ['dp-tricks', 'All tricks on one page']]]]},
+    {'t':'Bits, math and random','g':[
+      ['Basics', [['bi-basics', 'How bits work']]],
+      ['Patterns', [['bi-xor', 'XOR puzzles'], ['bi-math', 'Small math tools'], ['bi-random', 'Random numbers in code']]],
+      ['Revise', [['bi-drills', 'Code drills'], ['bi-tricks', 'All tricks on one page']]]]},
     {'t':'Design a data structure','g':[
       ['Basics', [['de-basics', 'How to design a data structure'], ['de-map', 'Which pattern do I use?']]],
       ['Patterns', [['de-cache', 'Caches LRU and LFU'], ['de-time', 'Count in a time window'], ['de-more', 'Versions and feeds'], ['de-ai', 'Design for AI systems']]],

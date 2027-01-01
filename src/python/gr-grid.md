@@ -29,6 +29,13 @@ Write the four neighbours once as a tuple of pairs. Do not write four `if` block
 
 With the same walk you can also measure: the size of the largest island, the length of the coast, or the number of different shapes.
 
+### How large is it?
+The same walk can return a number.
+
+@ladder max_island
+
+@dry max_island
+
 ## Worked example 2: it spreads every minute
 Here the **time** matters. So use a queue, and start from all rotten oranges together.
 
@@ -70,4 +77,4 @@ Put all starts into the queue before the loop. It is as if one extra node were c
 - **Marking too late.** Then cells are added several times.
 
 ## Practise
-{{num_islands}} {{rotting_oranges}} {{pacific_atlantic}} {{nearest_zero}} {{surrounded}}
+{{num_islands}} {{rotting_oranges}} {{pacific_atlantic}} {{nearest_zero}} {{surrounded}} {{max_island}}

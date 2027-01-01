@@ -38,6 +38,20 @@ Look back at most as far as the longest word. For a text with 10,000 letters and
 
 @dry decode_ways
 
+## Worked example 4: a circle
+@ladder rob_circle
+
+@dry rob_circle
+
+@trick Break the circle
+One of the two neighbours at the joint is not taken. So solve two lines, one without the first and one without the last, and take the better one.
+@end
+
+## Worked example 5: which ticket was the last one?
+@ladder ticket_cost
+
+@dry ticket_cost
+
 ## Go deeper: the smallest number of parts
 Word Break asks "is it possible?". With `min` in place of `or` you get the smallest number of parts. This is how a tokenizer with the fewest pieces works. Give each piece a cost, and you get the split of a unigram tokenizer such as SentencePiece.
 
@@ -61,4 +75,4 @@ print(split("unhappy", {"un": 2.0, "happy": 3.0, "unh": 6.0, "appy": 6.0, "u": 4
 - **Greedy for splitting.** The longest word first can lead to a dead end.
 
 ## Practise
-{{house_robber}} {{word_break}} {{decode_ways}}
+{{house_robber}} {{rob_circle}} {{word_break}} {{decode_ways}} {{ticket_cost}}

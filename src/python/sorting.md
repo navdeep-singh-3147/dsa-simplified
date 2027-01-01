@@ -69,28 +69,11 @@ The merge step also solves Merge Sorted Array, the intersection of two sorted li
 @end
 
 ### Count pairs in the wrong order
-An **inversion** is a pair where a larger number stands before a smaller one. It measures how unsorted a list is. While you join, every time you take from the right list, all numbers left in the left list are larger:
+Merge sort can count while it sorts. This number tells how far a list is from being sorted, and it compares two rankings (Kendall's tau).
 
-```python run Inversions in O(n log n)
-def count(nums):
-    if len(nums) <= 1:
-        return nums, 0
-    mid = len(nums) // 2
-    a, x = count(nums[:mid])
-    b, y = count(nums[mid:])
-    out, i, j, pairs = [], 0, 0, x + y
-    while i < len(a) and j < len(b):
-        if a[i] <= b[j]:
-            out.append(a[i])
-            i += 1
-        else:
-            out.append(b[j])
-            j += 1
-            pairs += len(a) - i        # all of these are larger than b[j]
-    return out + a[i:] + b[j:], pairs
+@ladder count_inversions
 
-print(count([3, 1, 2])[1], count([4, 3, 2, 1])[1])
-```
+@dry count_inversions
 
 ## Quicksort: split by value
 Choose a **pivot**. Put smaller numbers on the left and the others on the right. The pivot is now in its final place. Repeat for both sides.
@@ -163,4 +146,4 @@ If the values come from a small range, count them. [Sort first](#sort-first) sho
 | "Does not fit into memory" | Sort parts, then join them |
 
 ## Practise
-{{sort_array}} {{kth_largest}} {{top_k_frequent}} {{sort_colors}} {{merge_sorted}}
+{{sort_array}} {{kth_largest}} {{top_k_frequent}} {{sort_colors}} {{merge_sorted}} {{count_inversions}}

@@ -15,6 +15,11 @@ lead: Read this on the morning of the interview. Each line links to the page tha
 | [Rising sequence](#dp-seq) | smallest end for each length, `bisect_left` | O(n log n) |
 | [States](#dp-seq) | one value for each state | O(n) |
 | [Viterbi](#dp-ai) | the best way into each state | O(n · k²) |
+| [Knapsack](#dp-knap) | Backwards: each item once. Forwards: as often as you like | O(n · limit) |
+| [Intervals](#dp-inter) | i backwards, j forwards, try every last choice | O(n²) to O(n³) |
+| [Stocks](#dp-stock) | `hold, free = max(hold, free - p), max(free, hold + p)` | O(n) |
+| [On a tree](#dp-more) | Return (with me, without me) | O(n) |
+| [Sets](#dp-more) | A bitmask of the used things, for n up to 20 | O(2ⁿ · n) |
 
 ## Every trick
 @@TRICKS Dynamic programming@@

@@ -65,6 +65,44 @@ print(distance("horse", "ros"), distance("kitten", "sitting"))
 Write the full table first. It is easier to explain and to check. Then say: "I only read the last row, so I can reduce the space to O(n)."
 @end
 
+## Worked example 3: in how many ways?
+@ladder distinct_subseq
+
+@dry distinct_subseq
+
+## Worked example 4: a pattern with a star
+@ladder regex_match
+
+@dry regex_match
+
+@trick Recursion first, then a memory
+For hard rules, write the recursion with two places (i, j). Each rule is one line. Then `@cache` gives O(m · n). The table is only the last step, and often nobody asks for it.
+@end
+
+## Worked example 5: mix two texts
+@ladder interleave
+
+@dry interleave
+
+## Common substring: no gaps
+"Substring" means neighbours. Then the count starts again at 0 when two letters differ, and the answer is the largest cell, not the last one.
+
+```python run Longest common substring
+def common(a, b):
+    row, best, end = [0] * (len(b) + 1), 0, 0
+    for i, x in enumerate(a, 1):
+        new = [0] * (len(b) + 1)
+        for j, y in enumerate(b, 1):
+            if x == y:
+                new[j] = row[j - 1] + 1          # one longer than the diagonal
+                if new[j] > best:
+                    best, end = new[j], i
+        row = new
+    return a[end - best:end]
+
+print(common("transformer", "information"))
+```
+
 ## More problems with the same table
 | Problem | If equal | If different |
 |---|---|---|
@@ -80,4 +118,4 @@ Write the full table first. It is easier to explain and to check. Then say: "I o
 - **Wrong borders** in the edit distance: row 0 is 0, 1, 2, 3 and not all 0.
 
 ## Practise
-{{lcs}} {{edit_distance}}
+{{lcs}} {{edit_distance}} {{distinct_subseq}} {{regex_match}} {{interleave}}

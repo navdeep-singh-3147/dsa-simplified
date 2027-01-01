@@ -62,19 +62,9 @@ Each step to the left sets a new upper limit, each step to the right a new lower
 ### Common ancestor in a search tree
 You need no search on both sides. Go left while both values are smaller, and right while both are larger. Where they separate is the answer: O(h).
 
-```python run Where two values separate
-class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
-        self.val, self.left, self.right = val, left, right
+@ladder lca_bst
 
-def lca(node, p, q):
-    while (p - node.val) * (q - node.val) > 0:       # both on the same side
-        node = node.left if p < node.val else node.right
-    return node.val
-
-root = TreeNode(8, TreeNode(3, TreeNode(1), TreeNode(6)), TreeNode(10))
-print(lca(root, 1, 6), lca(root, 1, 10))
-```
+@dry lca_bst
 
 Insert, delete, the iterator and building a balanced tree are on the page [Work with a search tree](#tr-ops).
 
@@ -84,4 +74,4 @@ Insert, delete, the iterator and building a balanced tree are on the page [Work 
 - **Saying O(log n) without "balanced".** For a chain it is O(n).
 
 ## Practise
-{{validate_bst}} {{kth_bst}}
+{{validate_bst}} {{kth_bst}} {{lca_bst}}

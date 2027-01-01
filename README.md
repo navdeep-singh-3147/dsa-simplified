@@ -14,15 +14,17 @@ Data structures, algorithms and machine learning code in Python, for **AI and ML
 | Arrays | Hash map, two pointers, sliding window, prefix sums, intervals, matrix, sorting | |
 | Binary search | Two templates, `bisect`, rotated lists, search the answer | |
 | Strings | Counting, palindromes, windows, parsing, matching | BPE, WordPiece, stop text in a stream |
-| Linked lists | Reverse, slow and fast pointers, merge | |
+| Linked lists | Reverse, slow and fast pointers, merge, rewire, copy | |
 | Stacks and queues | Matching pairs, decoding, monotonic stack | Repair a cut-off JSON answer |
-| Trees | Depth first, level by level, paths, search trees, saving | Decision tree from scratch |
-| Heaps | The k best, merging, median, scheduling | Beam search, top-k and top-p |
+| Trees | Pre-order, in-order and post-order (recursive, with a stack, without memory), level by level, views, paths, search trees, insert and delete, building, range queries | Decision tree from scratch |
+| Heaps | Heapsort, the k best, merging, median, scheduling | Beam search, top-k and top-p |
 | Tries | Beginnings of words, suggestions, unknown letters | Constrained decoding |
-| Graphs | Grids, fewest steps, order, costs, union-find | Backpropagation, PageRank |
+| Graphs | Depth first and breadth first, grids, order, Dijkstra, Bellman-Ford, Floyd-Warshall, spanning trees, union-find, bridges, strong parts | Backpropagation, PageRank |
 | Backtracking | Subsets, orders, valid texts, boards | Grid search with a limit |
-| Dynamic programming | One line, picking items, grids, two texts, states | Viterbi, word error rate, ROUGE-L |
-| Design a data structure | LRU, LFU, rate limiter, snapshots, feed | Semantic cache, request batching |
+| Greedy | When it is right, reach, matching, cutting into parts | |
+| Dynamic programming | One line, knapsack, grids, two texts, intervals, stocks, trees and sets | Viterbi, word error rate, ROUGE-L |
+| Bits, math and random | Bit tricks, XOR puzzles, primes, fast powers, big numbers | Fair samples, shuffle, stable data splits, binary embeddings |
+| Design a data structure | LRU, LFU, rate limiter, snapshots, feed, browser history, file system | Semantic cache, request batching |
 
 ### AI and ML coding
 
@@ -38,15 +40,15 @@ Written from scratch with NumPy. Most of it was compared with PyTorch and scikit
 
 Each topic ends with code drills and a page with all its tricks.
 
-- **229 problems:** 105 "Must do", 72 "Extra" and 52 for AI and ML. Each one has hints, tests, solutions in stages with time and space worked out, and the questions an interviewer asks in between.
+- **349 problems:** 147 "Must do", 150 "Extra" and 52 for AI and ML. Each one has hints, tests, solutions in stages with time and space worked out, and the questions an interviewer asks in between.
 - **Dry runs** of every best solution, recorded from the real code. They draw the lists, trees, heaps, tries and graphs as they change, and show the shape of every array.
 - **An editor in the page** that runs your Python against the tests.
-- **274 drills:** predict the output, fix the bug, fill the gap, name the cost.
+- **308 drills:** predict the output, fix the bug, fill the gap, name the cost.
 - **Mock interviews** for any problem.
 
 ## Where to start
 
-- **New to this:** open the Introduction and follow the 22-week plan. The sidebar is in learning order, and each topic uses only what came before it.
+- **New to this:** open the Introduction and follow the 23-week plan. The sidebar is in learning order, and each topic uses only what came before it.
 - **About four weeks left:** the Introduction has a shorter order with only the "Must do" problems.
 - **An ML or LLM coding round:** open *Classic ML from scratch*, "The ML coding round". It lists the twelve tasks to do first.
 - **Interview this week:** read the page "All tricks on one page" of each topic, then do a mock interview.
@@ -69,7 +71,7 @@ The editor downloads Python for the browser (Pyodide) from jsDelivr the first ti
 index.html                the site: sidebar, routing, editor, dry runs
 pages/python/             built pages and data served by the site
 src/python/*.md           lessons
-src/python/topics/*.txt   problems and drills from linked lists on, one file for each topic
+src/python/topics/*.txt   problems and drills from linked lists on, one file for each topic (`ex.txt` adds problems to several topics)
 src/python/*.txt          problems, solutions, dry runs and drills of arrays, binary search and strings
 tools/build.py            builds and tests everything
 tools/nav.py              sidebar: languages, topics and page order

@@ -59,10 +59,20 @@ e.redo(); print(e.text)
 
 For long texts, store the change (what was added, and where) in place of the whole text. It is the same idea as at the top of this page.
 
+## Worked example: browser history
+@ladder browser_history
+
+@dry browser_history
+
+## Worked example: a small file system
+@ladder file_system
+
+@dry file_system
+
 ## Common mistakes
 - **Copying everything** at each version.
 - **Sorting all posts** to get three of them.
 - **Not handling users without posts.**
 
 ## Practise
-{{snapshot_array}} {{feed}} {{time_map}}
+{{snapshot_array}} {{feed}} {{time_map}} {{browser_history}} {{file_system}}

@@ -1,0 +1,870 @@
+@topic Bits, math and random
+#### single_number | Single Number | 136 | Bits, XOR | must | 8 | bi-xor
+Every number appears exactly twice, except one. Find it with O(1) extra memory.
+== hints
+With a set it is easy, but it needs memory. Which operation makes two equal numbers disappear?
+`x ^ x` is 0, and `x ^ 0` is x. Does the order matter?
+== tests
+single_number([4, 1, 2, 1, 2]) -> 4
+single_number([7]) -> 7
+single_number([-1, 3, 3]) -> -1
+big: single_number(list(range(1, 50000)) * 2 + [0]) -> 0
+== why
+XOR compares the bits: equal gives 0, different gives 1. It does not care about the order, so all pairs cancel, wherever they stand. It works only if the others appear an **even** number of times.
+== ask
+Exactly twice? | Yes. For three times, see the next problem.
+== way First version: a set | O(n) | O(n)
+Put a number in when you see it, and take it out when you see it again.
+---code
+def single_number(nums):
+    open_ = set()
+    for x in nums:
+        open_ ^= {x}
+    return open_.pop()
+---count
+One step for each number.
+Space: up to half of the numbers.
+---next
+Now with O(1) memory.
+== best O(n) | O(1) | Best: XOR of everything
+Pairs cancel. What is left is the answer.
+---count
+One pass.
+Space: one number.
+== run
+ptr nums: i
+run: single_number([4, 1, 2, 1, 2]) | Two pairs cancel
+---
+def single_number(nums):
+    x = 0
+    for i, n in enumerate(nums):
+        x ^= n                           #: {x_} ^ {n} = {x}. In binary: {x_:03b} ^ {n:03b} = {x:03b}.
+    return x
+#### missing_number | Missing Number | 268 | Bits, XOR | must | 8 | bi-xor
+The list contains n different numbers from 0 to n. One is missing. Which one?
+== hints
+What would the sum be, if none were missing?
+Or pair each number with its place: 0 to n. Everything cancels, except one.
+== tests
+missing_number([3, 0, 1]) -> 2
+missing_number([0, 1]) -> 2
+missing_number([0]) -> 1
+missing_number([9, 6, 4, 2, 3, 5, 7, 0, 1]) -> 8
+big: missing_number(list(range(100000))) -> 100000
+== why
+Show both ways: the sum formula n · (n + 1) / 2, and XOR. In languages with fixed number sizes, the sum can overflow and XOR cannot. Say it, although Python has no such problem.
+== ask
+Are all numbers different? | Yes.
+== way First version: the sum formula | O(n) | O(1)
+The sum of 0 to n, minus the sum of the list.
+---code
+def missing_number(nums):
+    n = len(nums)
+    return n * (n + 1) // 2 - sum(nums)
+---count
+One pass for the sum.
+Space: one number.
+---next
+Good. In C++, this sum can overflow. Is there a way without large numbers?
+== best O(n) | O(1) | Best: XOR with the places
+XOR all places 0 to n and all values. Each number that is there appears twice.
+---count
+One pass.
+Space: one number.
+== run
+ptr nums: i
+run: missing_number([3, 0, 1]) | 2 is missing
+---
+def missing_number(nums):
+    x = len(nums)                        # the place n has no value
+    for i, v in enumerate(nums):
+        x ^= i ^ v                       #: Place {i} and value {v}: {x_} ^ {i} ^ {v} = {x}.
+    return x
+#### two_singles | Two Single Numbers | 260 | Bits, XOR | extra | 18 | bi-xor
+Every number appears twice, except **two** different ones. Return both, sorted. O(1) extra memory.
+== hints
+XOR of everything gives a ^ b. What does a 1 in this result tell you?
+At this place, a and b are different. So you can divide all numbers into two groups by this bit.
+Pairs always go into the same group. What is left in each group?
+== tests
+two_singles([1, 2, 1, 3, 2, 5]) -> [3, 5]
+two_singles([0, 1]) -> [0, 1]
+two_singles([-1, 0]) -> [-1, 0]
+two_singles([4, 4, 9, 6]) -> [6, 9]
+== why
+`x & -x` keeps only the lowest 1 of x. You meet it again in the [Fenwick tree](#tr-range). The plan "divide into two easy problems" is more important than the bit trick.
+== ask
+Are the two different? | Yes, so a ^ b is not 0.
+== way First version: count | O(n) | O(n)
+Count each number and take those with the count 1.
+---code
+from collections import Counter
+
+def two_singles(nums):
+    return sorted(x for x, c in Counter(nums).items() if c == 1)
+---count
+One pass.
+Space: one counter for each number.
+---next
+Can you use the trick from Single Number twice?
+== best O(n) | O(1) | Best: divide by one bit
+Find a bit where the two differ. XOR each half separately.
+---count
+Two passes.
+Space: three numbers.
+== run
+hide: nums, x
+run: two_singles([1, 2, 1, 3, 2, 5]) | 3 and 5
+---
+def two_singles(nums):
+    both = 0
+    for x in nums:
+        both ^= x
+    bit = both & -both                   #: XOR of everything is {both} = {both:03b}: the two singles differ there. The lowest 1 is {bit:03b}.
+    a = 0
+    for x in nums:
+        if x & bit:
+            a ^= x                       #: {x} = {x:03b} has this bit. XOR of this group: {a}.
+    return sorted([a, a ^ both])         #: One is {a}. The other one is {a} ^ {both} = {a ^ both}.
+#### single_thrice | Single Number Among Triples | 137 | Bits, XOR | extra | 18 | bi-xor
+Every number appears **three** times, except one that appears once. Find it with O(1) extra memory. The numbers have at most 32 bits and can be negative.
+== hints
+XOR does not help. Look at only one bit, for all numbers.
+How often is this bit 1 in total? Without the single number, it is a multiple of 3.
+The rest modulo 3 is the bit of the answer.
+== tests
+single_thrice([2, 2, 3, 2]) -> 3
+single_thrice([0, 1, 0, 1, 0, 1, 99]) -> 99
+single_thrice([-4, 5, 5, 5]) -> -4
+single_thrice([7]) -> 7
+== why
+Counting bits works for every k: take `% k`. For negative numbers, bit 31 has the value −2³¹. In Python you must handle this yourself, because its numbers have no fixed size. There is a famous solution with two variables and four operations. Nobody expects you to invent it.
+== ask
+Can numbers be negative? | Yes.
+== way First version: sums | O(n) | O(n)
+Three times the sum of the different numbers, minus the real sum, is twice the single one.
+---code
+def single_thrice(nums):
+    return (3 * sum(set(nums)) - sum(nums)) // 2
+---count
+One pass.
+Space: a set.
+---next
+Very short. And without the set?
+== best O(32 · n) | O(1) | Best: count each bit modulo 3
+For each of the 32 places, count the ones.
+---count
+32 passes over the list.
+Space: two numbers.
+== run
+hide: nums, i, ones, out
+show: answer so far=f"{out:04b}" ;; bit=i
+run: single_thrice([2, 2, 3, 2], 4) | Only 4 bits, to keep it short
+---
+def single_thrice(nums, bits=32):
+    out = 0
+    for i in range(bits):
+        ones = sum(n >> i & 1 for n in nums)
+        if ones % 3:                     #: Bit {i} is 1 in {ones} numbers. {ones} % 3 is not 0, so the single number has this bit. || Bit {i} is 1 in {ones} numbers. That is a multiple of 3.
+            out |= 1 << i
+    return out - (1 << bits) if out >> bits - 1 else out         # the first bit is the sign
+#### count_bits | Counting Bits | 338 | Bits, basics | must | 12 | bi-basics
+For every number from 0 to n, return how many ones its binary form has.
+
+```
+count_bits(5)  ->  [0, 1, 1, 2, 1, 2]
+```
+== hints
+How do you count the ones of a single number? Look at the last bit, then shift.
+6 is 110 and 3 is 11. What is the relation between 6 and 3?
+`x >> 1` is smaller than x. So its answer is already known.
+== tests
+count_bits(5) -> [0, 1, 1, 2, 1, 2]
+count_bits(0) -> [0]
+count_bits(8)[8] -> 1
+big: count_bits(200000)[131071] -> 17
+== why
+A tiny dynamic program: the answer for x comes from x without its last bit. For a single number, `x & (x - 1)` removes the lowest 1, so the loop runs only as often as there are ones. In real Python code, write `x.bit_count()`.
+== ask
+One number or all from 0 to n? | All.
+== way First version: each number alone | O(n log n) | O(1)
+Remove the lowest 1 until nothing is left.
+---code
+def count_bits(n):
+    def ones(x):
+        c = 0
+        while x:
+            x &= x - 1                   # removes the lowest 1
+            c += 1
+        return c
+    return [ones(x) for x in range(n + 1)]
+---count
+At most log n steps for each number.
+Space: only the result.
+---next
+You count the ones of 1100 and later of 11001 from the beginning. Can the second use the first?
+== best O(n) | O(1) | Best: use the half
+x has as many ones as x >> 1, plus its last bit.
+---count
+One step for each number.
+Space: only the result.
+== run
+ptr out: x
+run: count_bits(6) | 0 to 6
+---
+def count_bits(n):
+    out = [0] * (n + 1)
+    for x in range(1, n + 1):
+        out[x] = out[x >> 1] + (x & 1)   #: {x} = {x:b}. Without the last bit it is {x >> 1} with {out[x >> 1]} ones. Plus the last bit {x & 1}: {out[x]}.
+    return out
+#### add_bits | Sum of Two Integers without + | 371 | Bits, basics | extra | 18 | bi-basics
+Add two whole numbers without `+` and `-`. They fit into 32 bits and can be negative.
+== hints
+Add 5 and 3 on paper in binary. Which two things happen in each column?
+`a ^ b` is the sum without the carries. `a & b` shows where a carry is made.
+The carry belongs one place further to the left. Repeat until there is none.
+== tests
+add_bits(1, 2) -> 3
+add_bits(5, 3) -> 8
+add_bits(-2, 3) -> 1
+add_bits(-5, -7) -> -12
+add_bits(0, 0) -> 0
+== why
+This is how an adder in a processor works. In Python, the mask `0xFFFFFFFF` is needed, because negative numbers have endless ones on the left, and the loop would not end. Say this difference from Java and C++.
+== ask
+How many bits? | 32.
+== best O(32) | O(1) | Best: XOR and carry
+Split the sum into "without carry" and "only the carry".
+---count
+The carry moves at least one place to the left each time: at most 32 rounds.
+Space: two numbers.
+== run
+hide: mask
+show: a in binary=f"{a:04b}" ;; carry in binary=f"{b:04b}"
+run: add_bits(5, 3) | 101 + 011
+---
+def add_bits(a, b):
+    mask = 0xFFFFFFFF                    # keep 32 bits
+    a, b = a & mask, b & mask
+    while b:
+        a, b = a ^ b, (a & b) << 1 & mask        #: Sum without carry: {a_:04b} ^ {b_:04b} = {a:04b}. The carry, one place to the left: {b:04b}.
+    return a if a >> 31 == 0 else ~(a ^ mask)    # back to a negative number
+#### reverse_bits | Reverse Bits | 190 | Bits, basics | extra | 10 | bi-basics
+Reverse the 32 bits of a number: the first bit becomes the last one.
+== hints
+Take the last bit of x. Where does it go in the result?
+Shift the result to the left, and put the bit at its end. How often?
+== tests
+reverse_bits(0b00000010100101000001111010011100) -> 964176192
+reverse_bits(0) -> 0
+reverse_bits(1) -> 2147483648
+reverse_bits(2 ** 32 - 1) -> 4294967295
+== why
+"Take from the right, push in from the right" reverses everything: bits, decimal digits, lists. Always do 32 rounds, also when x becomes 0 earlier. Otherwise the zeros at the front are missing.
+== ask
+Always 32 bits? | Yes.
+== way First version: as a text | O(32) | O(32)
+Write 32 binary digits, turn the text around, and read it again.
+---code
+def reverse_bits(x):
+    return int(f"{x:032b}"[::-1], 2)
+---count
+32 digits.
+Space: a short text.
+---next
+Fine in Python. Now with bit operations, as in C.
+== best O(32) | O(1) | Best: shift out, shift in
+32 times: take the last bit of x and push it into the result.
+---count
+32 rounds.
+Space: one number.
+== run
+hide: x, out, bits
+show: left of x=f"{x:b}" ;; result=f"{out:04b}"
+run: reverse_bits(3, 4) | Only 4 bits, to keep it short: 0011
+---
+def reverse_bits(x, bits=32):
+    out = 0
+    for _ in range(bits):
+        out = out << 1 | x & 1           #: Push the last bit of {x:b}, {x & 1}, into the result: {out:04b}.
+        x >>= 1
+    return out
+#### fast_power | Power in log n Steps | 50 | Math | must | 14 | bi-math
+Compute `x` to the power of `n` without `**`. `n` can be negative and very large.
+== hints
+x¹⁶ needs only 4 multiplications. How?
+Square again and again: x, x², x⁴, x⁸, x¹⁶. And x¹³?
+13 = 8 + 4 + 1, in binary 1101. Take the squares where the bit is 1.
+== tests
+power(2.0, 10) -> 1024.0
+power(2.0, -2) -> 0.25
+power(5.0, 0) -> 1.0
+round(power(2.1, 3), 3) -> 9.261
+big: power(1.0, 10 ** 9) -> 1.0
+== why
+The same idea computes powers modulo a number (`pow(x, n, m)`, the heart of RSA), powers of **matrices** (Fibonacci in log n steps, n steps of a Markov chain), and every operation where brackets do not matter.
+== ask
+Can n be negative? | Yes: 1 / xⁿ.
+== way Brute force: multiply n times | O(n) | O(1)
+One multiplication for each step.
+---code
+def power(x, n):
+    out = 1.0
+    for _ in range(abs(n)):
+        out *= x
+    return 1 / out if n < 0 else out
+---count
+n multiplications.
+Space: one number.
+---next
+For n = 1,000,000,000 that takes a minute. How do you get x¹⁶ with 4 multiplications?
+== best O(log n) | O(1) | Best: squares and binary digits
+Square x in each step. If the last bit of n is 1, multiply the result.
+---count
+One step for each binary digit of n.
+Space: a few numbers.
+== run
+run: power(2.0, 13) | 13 = 1101 in binary
+---
+def power(x, n):
+    if n < 0:
+        x, n = 1 / x, -n
+    out = 1.0
+    while n:
+        if n & 1:                        #: n = {n} is odd: its last bit is 1. Multiply the result by {x}. || n = {n} is even: its last bit is 0. Only square.
+            out *= x
+        x, n = x * x, n >> 1
+    return out
+#### count_primes | Count Primes | 204 | Math | must | 14 | bi-math
+How many prime numbers are smaller than `n`?
+== hints
+To test one number, you divide by all numbers up to its square root. For all numbers, that is slow.
+Turn it around: start with a prime and cross out all its multiples.
+Where must you begin to cross out for the prime p? All smaller multiples already have a smaller factor.
+== tests
+count_primes(10) -> 4
+count_primes(0) -> 0
+count_primes(2) -> 0
+count_primes(3) -> 1
+count_primes(100) -> 25
+big: count_primes(1000000) -> 78498
+== why
+The sieve of Eratosthenes. Begin at p · p and stop at √n. The cost is n/2 + n/3 + n/5 + ..., which is n log log n: almost linear. In Python, a slice crosses out a whole row in C speed.
+== ask
+Smaller than n, or up to n? | Smaller.
+== way Brute force: test each number | O(n · √n) | O(1)
+Divide by every number up to the square root.
+---code
+def count_primes(n):
+    def prime(x):
+        d = 2
+        while d * d <= x:
+            if x % d == 0:
+                return False
+            d += 1
+        return True
+    return sum(prime(x) for x in range(2, n))
+---count
+Up to √x divisions for each x.
+Space: nothing.
+---next
+You divide 97, 98 and 99 by 2, 3, 5 again and again. Can the small primes do their work only once?
+== best O(n log log n) | O(n) | Best: a sieve
+Cross out the multiples of each prime, beginning with its square.
+---count
+n/2 + n/3 + n/5 + ... steps.
+Space: one mark for each number.
+== run
+hide: n, prime
+show: still standing=[i for i, p in enumerate(prime) if p]
+run: count_primes(30) | Three primes are enough
+---
+def count_primes(n):
+    if n < 3:
+        return 0
+    prime = bytearray([1]) * n
+    prime[0] = prime[1] = 0
+    for p in range(2, int(n ** 0.5) + 1):
+        if prime[p]:
+            prime[p * p::p] = bytes(len(range(p * p, n, p)))     #: {p} is a prime. Cross out its multiples from {p} · {p} on: {list(range(p * p, n, p))}.
+    return sum(prime)
+#### happy_number | Happy Number | 202 | Math | extra | 12 | bi-math
+Replace a number by the sum of the squares of its digits, again and again. If you reach 1, the number is happy. Otherwise it goes around in a circle for ever. Is `n` happy?
+== hints
+How do you get the digits without text? `% 10` and `// 10`.
+How do you notice a circle? With a set. And with O(1) memory?
+Slow and fast, as in a [linked list](#ll-fast).
+== tests
+is_happy(19) -> True
+is_happy(2) -> False
+is_happy(1) -> True
+is_happy(7) -> True
+is_happy(4) -> False
+== why
+Every rule "from one number to the next" is a hidden linked list. So the trick with two speeds works without any list. Why can it not grow for ever? The largest number with 3 digits gives only 243, so you are soon below that.
+== ask
+Is n positive? | Yes.
+== way First version: a set | O(log n) | O(log n)
+Remember every number. If one comes again, it is a circle.
+---code
+def is_happy(n):
+    seen = set()
+    while n != 1 and n not in seen:
+        seen.add(n)
+        n = sum(int(c) ** 2 for c in str(n))
+    return n == 1
+---count
+After a few steps the number is below 243, and then there are at most 243 different ones.
+Space: the numbers that you have seen.
+---next
+Can you do it without the set?
+== best O(log n) | O(1) | Best: slow and fast
+The fast one makes two steps. In a circle, they meet.
+---count
+A few dozen steps.
+Space: two numbers.
+== run
+trace: is_happy
+hide: n
+run: is_happy(19) | 82, 68, 100, 1
+run: is_happy(2) | A circle
+---
+def is_happy(n):
+    def step(x):
+        total = 0
+        while x:
+            x, d = divmod(x, 10)
+            total += d * d
+        return total
+    slow, fast = n, step(n)
+    while fast != 1 and slow != fast:    #: Slow is at {slow}, fast at {fast}. || They stop: slow is at {slow}, fast at {fast}.
+        slow, fast = step(slow), step(step(fast))
+    return fast == 1
+#### reverse_integer | Reverse Integer | 7 | Math | extra | 10 | bi-math
+Reverse the digits of a whole number. Keep the sign. If the result does not fit into 32 bits (−2³¹ to 2³¹ − 1), return 0.
+== hints
+Take the last digit, and push it into the result: `out * 10 + d`.
+What does `%` give for a negative number in Python? Handle the sign first.
+== tests
+reverse_integer(123) -> 321
+reverse_integer(-123) -> -321
+reverse_integer(120) -> 21
+reverse_integer(1534236469) -> 0
+reverse_integer(0) -> 0
+== why
+In Python, `-123 % 10` is 7 and `-123 // 10` is −13. In Java and C++, it is −3 and −12. So work with the absolute value. The same loop tests whether a number is a palindrome, without text.
+== ask
+What if it is too large? | Return 0.
+== way First version: as a text | O(digits) | O(digits)
+Turn the text around and put the sign in front.
+---code
+def reverse_integer(x):
+    out = int(str(abs(x))[::-1]) * (-1 if x < 0 else 1)
+    return out if -2 ** 31 <= out < 2 ** 31 else 0
+---count
+One step for each digit.
+Space: a short text.
+---next
+Now only with numbers.
+== best O(digits) | O(1) | Best: digit by digit
+`divmod` by 10 gives the last digit and the rest.
+---count
+One step for each digit.
+Space: two numbers.
+== run
+run: reverse_integer(-123) | Three digits
+---
+def reverse_integer(x):
+    sign, x, out = -1 if x < 0 else 1, abs(x), 0
+    while x:
+        x, d = divmod(x, 10)
+        out = out * 10 + d               #: The last digit is {d}. The result is {out_} · 10 + {d} = {out}. Left: {x}.
+    out *= sign
+    return out if -2 ** 31 <= out < 2 ** 31 else 0
+#### multiply_strings | Multiply Strings | 43 | Math | extra | 20 | bi-math
+Multiply two whole numbers that are given as texts. Do not convert the whole text to a number. Return a text.
+== hints
+How do you multiply on paper? Each digit with each digit.
+At which place does the product of digit i and digit j belong? At i + j + 1 from the left.
+First add everything up at its place. Do the carries at the end.
+== tests
+multiply("123", "456") -> "56088"
+multiply("0", "9999") -> "0"
+multiply("9", "9") -> "81"
+multiply("99", "99") -> "9801"
+big: multiply("9" * 300, "1") == "9" * 300 -> True
+== why
+Collect first, carry later: this makes the code short. It is the multiplication of two polynomials, a **convolution** of the digits. With the Fourier transform it takes O(n log n). You do not have to write that, but you can mention it.
+== ask
+Can there be a sign? | No.
+== best O(m · n) | O(m + n) | Best: as on paper
+The product of two digits goes to place i + j + 1. One pass from the back does the carries.
+---count
+Each digit with each digit.
+Space: m + n places for the result.
+== run
+ptr out: i
+hide: a, b, x, y
+run: multiply("23", "45") | Four products
+---
+def multiply(a, b):
+    out = [0] * (len(a) + len(b))
+    for i, x in enumerate(a):
+        for j, y in enumerate(b):
+            out[i + j + 1] += int(x) * int(y)        #: {x} · {y} = {int(x) * int(y)} belongs to place {i + j + 1}.
+    for i in range(len(out) - 1, 0, -1):
+        out[i - 1] += out[i] // 10
+        out[i] %= 10                                 #: Place {i} keeps the digit {out[i]}. The rest is carried to the left: {out}.
+    return "".join(map(str, out)).lstrip("0") or "0"
+#### reservoir | Random Sample from a Stream | 382 | Random | must | 20 | bi-random
+Choose `k` items from a stream, so that **every** item has the same chance. You do not know how long the stream is, and you may keep only k items. If there are fewer, return all.
+
+Use `random.randrange(n)` for a number from 0 to n − 1.
+== hints
+Start with k = 1. The first item is kept. With which probability must the second one replace it? And the third?
+Item number n should be in the sample with the probability k / n.
+If it comes in, which old one must go? A random one.
+== start
+import random
+from collections import Counter
+
+def shares(n, k, rounds=20000):
+    """Helper for the tests: how often is each of the n items chosen?"""
+    random.seed(0)
+    count = Counter()
+    for _ in range(rounds):
+        count.update(sample(iter(range(n)), k))
+    return [round(count[i] / rounds, 1) for i in range(n)]
+
+def sample(stream, k):
+    # write your code here
+    pass
+== tests
+shares(5, 1) -> [0.2, 0.2, 0.2, 0.2, 0.2]
+shares(10, 3) -> [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3]
+sorted(sample(iter("abc"), 5)) -> ["a", "b", "c"]
+sample(iter([]), 2) -> []
+== why
+Be ready for the proof with k = 1: item i is chosen with 1 / i, and then it survives with i/(i+1) · (i+1)/(i+2) · ... · (n−1)/n. Everything cancels to 1 / n. In ML, this takes a fair sample of a log or of training data that does not fit into memory.
+== ask
+Is the length known? | No. With a known length, `random.sample` would do.
+== way First version: store everything | O(n) | O(n)
+Read the whole stream and choose at the end.
+---code
+import random
+from collections import Counter
+
+def shares(n, k, rounds=20000):
+    random.seed(0)
+    count = Counter()
+    for _ in range(rounds):
+        count.update(sample(iter(range(n)), k))
+    return [round(count[i] / rounds, 1) for i in range(n)]
+
+def sample(stream, k):
+    items = list(stream)
+    return random.sample(items, min(k, len(items)))
+---count
+One pass.
+Space: the whole stream.
+---next
+The stream has 10 billion lines. Decide for each item while it passes.
+== best O(n) | O(k) | Best: reservoir sampling
+Fill the first k places. After that, item number n gets in with the probability k / n.
+---count
+One random number for each item.
+Space: k items.
+== run
+trace: sample
+hide: stream
+run: sample(iter("abcdefg"), 2) | Two places, seven items
+---
+import random
+from collections import Counter
+
+def shares(n, k, rounds=20000):
+    random.seed(0)
+    count = Counter()
+    for _ in range(rounds):
+        count.update(sample(iter(range(n)), k))
+    return [round(count[i] / rounds, 1) for i in range(n)]
+
+def sample(stream, k):
+    kept = []
+    for n, x in enumerate(stream, 1):
+        if n <= k:
+            kept.append(x)               #: Item {n}, "{x}": there is still a free place.
+            continue
+        j = random.randrange(n)          # 0 to n - 1, each with the chance 1 / n
+        if j < k:                        #: Item {n}, "{x}": the random number is {j}, smaller than {k}. It replaces place {j}. || Item {n}, "{x}": the random number is {j}, not smaller than {k}. It is not taken.
+            kept[j] = x
+    return kept
+#### shuffle | Shuffle an Array | 384 | Random | must | 12 | bi-random
+Shuffle a list so that **every** order has the same chance. Do not use `random.shuffle`. Return a new list. `random.randint(a, b)` gives a number from a to b, both included.
+== hints
+Put the items into a hat and draw one after the other.
+Do it in place: the front part is drawn, the back part is the hat.
+Which range is right for the random number? Only the items that are still in the hat.
+== start
+import random
+from collections import Counter
+
+def orders(n, rounds=60000):
+    """Helper for the tests: the chance of each order in percent, rounded to 5."""
+    random.seed(0)
+    count = Counter(tuple(shuffled(list(range(n)))) for _ in range(rounds))
+    return sorted(5 * round(20 * c / rounds) for c in count.values())
+
+def shuffled(a):
+    # write your code here
+    pass
+== tests
+orders(3) -> [15, 15, 15, 15, 15, 15]
+orders(2) -> [50, 50]
+sorted(shuffled([3, 1, 2])) -> [1, 2, 3]
+shuffled([]) -> []
+(lambda a: (shuffled(a), a)[1])([1, 2, 3, 4]) -> [1, 2, 3, 4]
+== why
+The famous wrong version takes the partner from the **whole** list. Then there are n^n equally likely ways, but only n! orders, and 27 cannot be divided by 6. So some orders are more likely. The right name is **Fisher-Yates**.
+== ask
+May I change the input? | No, return a new list.
+== way First version: sort by random numbers | O(n log n) | O(n)
+Give each item a random number and sort by it.
+---code
+import random
+from collections import Counter
+
+def orders(n, rounds=60000):
+    random.seed(0)
+    count = Counter(tuple(shuffled(list(range(n)))) for _ in range(rounds))
+    return sorted(5 * round(20 * c / rounds) for c in count.values())
+
+def shuffled(a):
+    return sorted(a, key=lambda _: random.random())
+---count
+One sort.
+Space: the keys and the new list.
+---next
+It is fair, and in SQL it is the usual way. Can you do it in O(n)?
+== best O(n) | O(n) | Best: Fisher-Yates
+For each place, swap in a random item from this place to the end.
+---count
+One swap for each place.
+Space: the new list.
+== run
+trace: shuffled
+ptr a: i, j
+run: shuffled([1, 2, 3, 4]) | Four items
+---
+import random
+from collections import Counter
+
+def orders(n, rounds=60000):
+    random.seed(0)
+    count = Counter(tuple(shuffled(list(range(n)))) for _ in range(rounds))
+    return sorted(5 * round(20 * c / rounds) for c in count.values())
+
+def shuffled(a):
+    a = list(a)
+    for i in range(len(a) - 1):
+        j = random.randint(i, len(a) - 1)        # from i on, not from 0 on!
+        a[i], a[j] = a[j], a[i]          #: Draw place {j} from the places {i} to {len(a) - 1} and put it at place {i}: {a}.
+    return a
+#### rand10 | Rand10 from Rand7 | 470 | Random | extra | 18 | bi-random
+You have `rand7()`, which gives 1 to 7 with equal chances. Build `rand10()`, which gives 1 to 10 with equal chances. Use no other source of chance.
+== hints
+rand7() + rand7() is not fair: 8 is much more likely than 2. Why?
+Two calls give 49 equally likely **pairs**. Number them from 0 to 48.
+40 of them can be divided fairly among 10 numbers. What do you do with the other 9?
+== start
+import random
+from collections import Counter
+
+def rand7():
+    return random.randint(1, 7)
+
+def shares(rounds=100000):
+    """Helper for the tests: the chance of each number, in percent."""
+    random.seed(0)
+    count = Counter(rand10() for _ in range(rounds))
+    return {k: round(100 * count[k] / rounds) for k in sorted(count)}
+
+def rand10():
+    # write your code here
+    pass
+== tests
+shares() -> {1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10, 7: 10, 8: 10, 9: 10, 10: 10}
+== why
+Throwing away and trying again is called **rejection sampling**. It is an important idea in statistics: you can draw from a difficult distribution if you can draw from a simple one and reject some. On average you need 49 / 40 · 2 = 2.45 calls of rand7.
+== ask
+May it take a different number of calls? | Yes. With a fixed number it is impossible.
+== best O(1) on average | O(1) | Best: 49 pairs, keep 40
+Two calls give a number from 0 to 48. If it is 40 or more, try again.
+---count
+A try succeeds with 40 / 49 = 82 %.
+Space: one number.
+== run
+trace: rand10
+hide: nothing
+run: [rand10() for _ in range(4)] | Four numbers
+---
+import random
+from collections import Counter
+
+def rand7():
+    return random.randint(1, 7)
+
+def shares(rounds=100000):
+    random.seed(0)
+    count = Counter(rand10() for _ in range(rounds))
+    return {k: round(100 * count[k] / rounds) for k in sorted(count)}
+
+def rand10():
+    while True:
+        x = (rand7() - 1) * 7 + rand7() - 1      # 0 to 48, each with the chance 1 / 49
+        if x < 40:                       #: The pair gives {x}. That is below 40, so use it: {x} % 10 + 1 = {x % 10 + 1}. || The pair gives {x}. Throw it away and try again.
+            return x % 10 + 1
+==== DRILLS
+## predict | Read the operators
+print(6 & 3, 6 | 3, 6 ^ 3, 1 << 4, 13 >> 1)
+---why
+6 is 110 and 3 is 011. And: 010 = 2. Or: 111 = 7. Xor: 101 = 5. A shift to the left doubles: 16. A shift to the right halves: 6.
+
+## predict | Two ways to touch the lowest 1
+x = 12
+print(x & (x - 1), x & -x)
+---why
+12 is 1100. `x & (x - 1)` removes the lowest 1: 1000 = 8. `x & -x` keeps only the lowest 1: 0100 = 4.
+
+## predict | Negative numbers in Python
+print(-7 // 2, -7 % 2, int(-7 / 2), ~5)
+---why
+Python rounds down, so −3.5 becomes −4, and the rest is 1. `int` cuts off: −3. `~x` is always −x − 1.
+
+## bug | Is it a power of two?
+def power_of_two(n):
+    return n & (n - 1) == 0
+---tests
+power_of_two(8) -> True
+power_of_two(6) -> False
+power_of_two(0) -> False
+---fix
+def power_of_two(n):
+    return n > 0 and n & (n - 1) == 0
+---why
+A power of two has exactly one 1. Without the first test, 0 passes as well, because it has no 1 at all.
+
+## bug | A shuffle that is not fair
+def ranges(n):
+    """Which range for the random partner at each place?"""
+    return [(0, n - 1) for i in range(n - 1)]
+---tests
+ranges(4) -> [(0, 3), (1, 3), (2, 3)]
+ranges(1) -> []
+---fix
+def ranges(n):
+    """Which range for the random partner at each place?"""
+    return [(i, n - 1) for i in range(n - 1)]
+---why
+Places before i are already drawn. If they can be swapped again, some orders become more likely than others.
+
+## bug | The sieve forgets a prime
+def primes(n):
+    ok = [True] * (n + 1)
+    for p in range(2, n + 1):
+        for m in range(p, n + 1, p):
+            ok[m] = False
+    return [i for i in range(2, n + 1) if ok[i]]
+---tests
+primes(10) -> [2, 3, 5, 7]
+primes(2) -> [2]
+---fix
+def primes(n):
+    ok = [True] * (n + 1)
+    for p in range(2, n + 1):
+        if ok[p]:
+            for m in range(p * p, n + 1, p):
+                ok[m] = False
+    return [i for i in range(2, n + 1) if ok[i]]
+---why
+The inner loop begins with p itself and crosses it out. Begin with p · p: all smaller multiples are already crossed out by smaller primes.
+
+## fill | Greatest common divisor
+def gcd(a, b):
+    while b:
+        a, b = ____
+    return a
+---tests
+gcd(12, 18) -> 6
+gcd(7, 5) -> 1
+gcd(5, 0) -> 5
+---answer
+b, a % b
+---why
+Every number that divides a and b also divides the rest a % b. So the pair becomes smaller, and the answer stays the same.
+
+## fill | All subsets with bits
+def subsets(a):
+    n = len(a)
+    return [[a[i] for i in range(n) if ____] for mask in range(2 ** n)]
+---tests
+subsets([1, 2]) -> [[], [1], [2], [1, 2]]
+subsets([]) -> [[]]
+---answer
+mask >> i & 1
+---why
+Each number from 0 to 2ⁿ − 1 is one subset. Bit i says whether item i is in it.
+
+## fill | Estimate pi
+import random
+
+def pi(n):
+    random.seed(0)
+    hits = sum(____ for _ in range(n))
+    return round(4 * hits / n, 1)
+---tests
+pi(100000) -> 3.1
+---answer
+random.random() ** 2 + random.random() ** 2 <= 1
+---why
+A random point in the square lies inside the quarter circle with the chance π / 4. This is the Monte Carlo method: throw dice in place of computing.
+
+## cost | Power with squares
+def power(x, n):
+    out = 1
+    while n:
+        if n & 1:
+            out *= x
+        x, n = x * x, n >> 1
+    return out
+---options
+O(1) ; O(log n) ; O(√n) ; O(n)
+---answer
+O(log n)
+---why
+n is halved in each step. For a billion, that is 30 steps.
+
+## cost | Test one number for prime
+def prime(n):
+    d = 2
+    while d * d <= n:
+        if n % d == 0:
+            return False
+        d += 1
+    return n > 1
+---options
+O(log n) ; O(√n) ; O(n) ; O(n log n)
+---answer
+O(√n)
+---why
+If n has a divisor above √n, it also has one below. So you can stop at the square root.
+
+## cost | A sample from a stream
+# Reservoir sampling: k items from a stream with n items.
+# Extra memory?
+---options
+O(1) ; O(k) ; O(n) ; O(n · k)
+---answer
+O(k)
+---why
+Only the k chosen items are kept. The rest passes by. That is why it works for streams of any length.

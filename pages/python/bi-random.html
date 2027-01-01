@@ -1,0 +1,86 @@
+<header class="ph"><div class="eb">Bits, math and random · Patterns</div><h1>Random numbers in code</h1><p class="lead">Draw a fair sample, shuffle fairly, simulate. For ML roles, this page is worth more than most hard problems.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Why interviewers like it</h2>
+<p>It mixes coding and probability, and it is real work: sampling training data, shuffling batches, splitting data, A/B tests. Often the code is five lines, and the real question is: <strong>"Why is it fair?"</strong></p>
+<h2>Worked example 1: a sample from a stream</h2>
+<div class="lad" data-id="reservoir"><script type="application/json">{"id": "reservoir", "t": "Random Sample from a Stream", "app": [{"n": "First version: store everything", "t": "O(n)", "s": "O(n)", "i": "<p>Read the whole stream and choose at the end.<\/p>", "c": "import random\nfrom collections import Counter\n\ndef shares(n, k, rounds=20000):\n    random.seed(0)\n    count = Counter()\n    for _ in range(rounds):\n        count.update(sample(iter(range(n)), k))\n    return [round(count[i] / rounds, 1) for i in range(n)]\n\ndef sample(stream, k):\n    items = list(stream)\n    return random.sample(items, min(k, len(items)))\n", "k": ["One pass.", "Space: the whole stream."], "q": "The stream has 10 billion lines. Decide for each item while it passes."}, {"n": "Best: reservoir sampling", "t": "O(n)", "s": "O(k)", "i": "<p>Fill the first k places. After that, item number n gets in with the probability k / n.<\/p>", "c": "import random\nfrom collections import Counter\n\ndef shares(n, k, rounds=20000):\n    random.seed(0)\n    count = Counter()\n    for _ in range(rounds):\n        count.update(sample(iter(range(n)), k))\n    return [round(count[i] / rounds, 1) for i in range(n)]\n\ndef sample(stream, k):\n    kept = []\n    for n, x in enumerate(stream, 1):\n        if n <= k:\n            kept.append(x)\n            continue\n        j = random.randrange(n)          # 0 to n - 1, each with the chance 1 / n\n        if j < k:\n            kept[j] = x\n    return kept\n", "k": ["One random number for each item.", "Space: k items."], "q": ""}], "why": "<p>Be ready for the proof with k = 1: item i is chosen with 1 / i, and then it survives with i/(i+1) · (i+1)/(i+2) · ... · (n−1)/n. Everything cancels to 1 / n. In ML, this takes a fair sample of a log or of training data that does not fit into memory.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Random Sample from a Stream<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Random Sample from a Stream","file":"reservoir.py","code":"import random\nfrom collections import Counter\n\ndef shares(n, k, rounds=20000):\n    random.seed(0)\n    count = Counter()\n    for _ in range(rounds):\n        count.update(sample(iter(range(n)), k))\n    return [round(count[i] / rounds, 1) for i in range(n)]\n\ndef sample(stream, k):\n    kept = []\n    for n, x in enumerate(stream, 1):\n        if n <= k:\n            kept.append(x)\n            continue\n        j = random.randrange(n)          # 0 to n - 1, each with the chance 1 / n\n        if j < k:\n            kept[j] = x\n    return kept","runs":[{"steps":[{"l":15,"n":"Item 1, \"a\": there is still a free place.","v":[["k",{"x":"2"}],["kept",{"a":["'a'"]}],["n",{"x":"1"}],["x",{"x":"'a'"}]]},{"l":15,"n":"Item 2, \"b\": there is still a free place.","v":[["k",{"x":"2"}],["kept",{"a":["'a'","'b'"]}],["n",{"x":"2"}],["x",{"x":"'b'"}]]},{"l":18,"n":"Item 3, \"c\": the random number is 0, smaller than 2. It replaces place 0.","v":[["k",{"x":"2"}],["kept",{"a":["'a'","'b'"]}],["n",{"x":"3"}],["x",{"x":"'c'"}],["j",{"x":"0"}]]},{"l":18,"n":"Item 4, \"d\": the random number is 1, smaller than 2. It replaces place 1.","v":[["k",{"x":"2"}],["kept",{"a":["'c'","'b'"]}],["n",{"x":"4"}],["x",{"x":"'d'"}],["j",{"x":"1"}]]},{"l":18,"n":"Item 5, \"e\": the random number is 2, not smaller than 2. It is not taken.","v":[["k",{"x":"2"}],["kept",{"a":["'c'","'d'"]}],["n",{"x":"5"}],["x",{"x":"'e'"}],["j",{"x":"2"}]]},{"l":18,"n":"Item 6, \"f\": the random number is 4, not smaller than 2. It is not taken.","v":[["k",{"x":"2"}],["kept",{"a":["'c'","'d'"]}],["n",{"x":"6"}],["x",{"x":"'f'"}],["j",{"x":"4"}]]},{"l":18,"n":"Item 7, \"g\": the random number is 3, not smaller than 2. It is not taken.","v":[["k",{"x":"2"}],["kept",{"a":["'c'","'d'"]}],["n",{"x":"7"}],["x",{"x":"'g'"}],["j",{"x":"3"}]]}],"res":"['c', 'd']","tab":null,"call":"sample(iter(\"abcdefg\"), 2)","label":"Two places, seven items"}]}</script></div>
+<div class="trick" ><h4>Trick: The last item tells you the chance</h4><p>Ask: "If the stream ended <strong>now</strong>, would it be fair?" Item number n must then be in the sample with the chance k / n. So this is its chance to come in, and nothing else has to be known.</p></div>
+<h3>Why does it stay fair?</h3>
+<p>For k = 1 and n = 4 items, the second item is chosen with 1/2. Then it must survive item 3 (chance 2/3) and item 4 (chance 3/4):</p>
+<p>1/2 · 2/3 · 3/4 = 1/4. Each factor cancels with the next one.</p>
+<h2>Worked example 2: a fair shuffle</h2>
+<div class="lad" data-id="shuffle"><script type="application/json">{"id": "shuffle", "t": "Shuffle an Array", "app": [{"n": "First version: sort by random numbers", "t": "O(n log n)", "s": "O(n)", "i": "<p>Give each item a random number and sort by it.<\/p>", "c": "import random\nfrom collections import Counter\n\ndef orders(n, rounds=60000):\n    random.seed(0)\n    count = Counter(tuple(shuffled(list(range(n)))) for _ in range(rounds))\n    return sorted(5 * round(20 * c / rounds) for c in count.values())\n\ndef shuffled(a):\n    return sorted(a, key=lambda _: random.random())\n", "k": ["One sort.", "Space: the keys and the new list."], "q": "It is fair, and in SQL it is the usual way. Can you do it in O(n)?"}, {"n": "Best: Fisher-Yates", "t": "O(n)", "s": "O(n)", "i": "<p>For each place, swap in a random item from this place to the end.<\/p>", "c": "import random\nfrom collections import Counter\n\ndef orders(n, rounds=60000):\n    random.seed(0)\n    count = Counter(tuple(shuffled(list(range(n)))) for _ in range(rounds))\n    return sorted(5 * round(20 * c / rounds) for c in count.values())\n\ndef shuffled(a):\n    a = list(a)\n    for i in range(len(a) - 1):\n        j = random.randint(i, len(a) - 1)        # from i on, not from 0 on!\n        a[i], a[j] = a[j], a[i]\n    return a\n", "k": ["One swap for each place.", "Space: the new list."], "q": ""}], "why": "<p>The famous wrong version takes the partner from the <strong>whole<\/strong> list. Then there are n^n equally likely ways, but only n! orders, and 27 cannot be divided by 6. So some orders are more likely. The right name is <strong>Fisher-Yates<\/strong>.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Shuffle an Array<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Shuffle an Array","file":"shuffle.py","code":"import random\nfrom collections import Counter\n\ndef orders(n, rounds=60000):\n    random.seed(0)\n    count = Counter(tuple(shuffled(list(range(n)))) for _ in range(rounds))\n    return sorted(5 * round(20 * c / rounds) for c in count.values())\n\ndef shuffled(a):\n    a = list(a)\n    for i in range(len(a) - 1):\n        j = random.randint(i, len(a) - 1)        # from i on, not from 0 on!\n        a[i], a[j] = a[j], a[i]\n    return a","runs":[{"steps":[{"l":13,"n":"Draw place 1 from the places 0 to 3 and put it at place 0: [2, 1, 3, 4].","v":[["a",{"a":["2","1","3","4"]}],["i",{"x":"0"}],["j",{"x":"1"}]],"p":{"a":[["i",0],["j",1]]}},{"l":13,"n":"Draw place 3 from the places 1 to 3 and put it at place 1: [2, 4, 3, 1].","v":[["a",{"a":["2","4","3","1"]}],["i",{"x":"1"}],["j",{"x":"3"}]],"p":{"a":[["i",1],["j",3]]}},{"l":13,"n":"Draw place 2 from the places 2 to 3 and put it at place 2: [2, 4, 3, 1].","v":[["a",{"a":["2","4","3","1"]}],["i",{"x":"2"}],["j",{"x":"2"}]],"p":{"a":[["i",2],["j",2]]}}],"res":"[2, 4, 3, 1]","tab":null,"call":"shuffled([1, 2, 3, 4])","label":"Four items"}]}</script></div>
+<div class="io"><pre data-lang="python" data-file="The wrong shuffle, measured"><code>import random
+from collections import Counter
+
+def wrong(a):
+    for i in range(len(a)):
+        j = random.randint(0, len(a) - 1)        # the whole list
+        a[i], a[j] = a[j], a[i]
+    return tuple(a)
+
+random.seed(0)
+count = Counter(wrong([1, 2, 3]) for _ in range(60000))
+print({k: f"{100 * v / 60000:.0f}%" for k, v in sorted(count.items())})     # fair would be 17% each</code></pre><pre data-lang="out" data-file="Output"><code>{(1, 2, 3): '15%', (1, 3, 2): '19%', (2, 1, 3): '19%', (2, 3, 1): '19%', (3, 1, 2): '15%', (3, 2, 1): '15%'}</code></pre></div>
+<div class="trick" ><h4>Trick: Test chance with counting</h4><p>Run it 60,000 times with a small input and count. An unfair version is visible at once. Say this in the interview: it is how you test random code.</p></div>
+<h2>Worked example 3: throw away and try again</h2>
+<div class="lad" data-id="rand10"><script type="application/json">{"id": "rand10", "t": "Rand10 from Rand7", "app": [{"n": "Best: 49 pairs, keep 40", "t": "O(1) on average", "s": "O(1)", "i": "<p>Two calls give a number from 0 to 48. If it is 40 or more, try again.<\/p>", "c": "import random\nfrom collections import Counter\n\ndef rand7():\n    return random.randint(1, 7)\n\ndef shares(rounds=100000):\n    random.seed(0)\n    count = Counter(rand10() for _ in range(rounds))\n    return {k: round(100 * count[k] / rounds) for k in sorted(count)}\n\ndef rand10():\n    while True:\n        x = (rand7() - 1) * 7 + rand7() - 1      # 0 to 48, each with the chance 1 / 49\n        if x < 40:\n            return x % 10 + 1\n", "k": ["A try succeeds with 40 / 49 = 82 %.", "Space: one number."], "q": ""}], "why": "<p>Throwing away and trying again is called <strong>rejection sampling<\/strong>. It is an important idea in statistics: you can draw from a difficult distribution if you can draw from a simple one and reject some. On average you need 49 / 40 · 2 = 2.45 calls of rand7.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Rand10 from Rand7<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Rand10 from Rand7","file":"rand10.py","code":"import random\nfrom collections import Counter\n\ndef rand7():\n    return random.randint(1, 7)\n\ndef shares(rounds=100000):\n    random.seed(0)\n    count = Counter(rand10() for _ in range(rounds))\n    return {k: round(100 * count[k] / rounds) for k in sorted(count)}\n\ndef rand10():\n    while True:\n        x = (rand7() - 1) * 7 + rand7() - 1      # 0 to 48, each with the chance 1 / 49\n        if x < 40:\n            return x % 10 + 1","runs":[{"steps":[{"l":15,"n":"The pair gives 11. That is below 40, so use it: 11 % 10 + 1 = 2.","v":[["x",{"x":"11"}]]},{"l":15,"n":"The pair gives 29. That is below 40, so use it: 29 % 10 + 1 = 10.","v":[["x",{"x":"29"}]]},{"l":15,"n":"The pair gives 18. That is below 40, so use it: 18 % 10 + 1 = 9.","v":[["x",{"x":"18"}]]},{"l":15,"n":"The pair gives 26. That is below 40, so use it: 26 % 10 + 1 = 7.","v":[["x",{"x":"26"}]]}],"res":"[2, 10, 9, 7]","tab":null,"call":"[rand10() for _ in range(4)]","label":"Four numbers"}]}</script></div>
+<h3>Uniform points in a circle</h3>
+<p>The same trick: draw a point in the square, and reject it if it is outside. If you draw angle and radius directly, the radius must be <code>sqrt(random())</code>. Otherwise too many points are near the centre.</p>
+<div class="io"><pre data-lang="python" data-file="How many points are in the inner half?"><code>import math, random
+random.seed(0)
+
+def share(radius):
+    return round(sum(radius() &lt; 0.5 for _ in range(50000)) / 50000, 2)
+
+print("wrong:", share(random.random), "  right:", share(lambda: math.sqrt(random.random())))
+# the inner circle with radius 0.5 has a quarter of the area</code></pre><pre data-lang="out" data-file="Output"><code>wrong: 0.5   right: 0.25</code></pre></div>
+<h2>Draw with weights</h2>
+<p>Add up the weights, throw a number, and find its place with binary search: <a href="#bisect">random pick with weight</a>. Language models choose the next token like this, see <a href="#lm-generate">generation</a>.</p>
+<h2>From one distribution to another</h2>
+<p>If you can draw a uniform number u between 0 and 1, you can draw from others. Put u into the <strong>inverse</strong> of the cumulative distribution.</p>
+<div class="io"><pre data-lang="python" data-file="Waiting times and a normal distribution"><code>import math, random
+random.seed(0)
+
+def exponential(rate):
+    return -math.log(1 - random.random()) / rate
+
+def normal():                            # Box-Muller: two uniform numbers give a normal one
+    u, v = 1 - random.random(), random.random()
+    return math.sqrt(-2 * math.log(u)) * math.cos(2 * math.pi * v)
+
+xs = [exponential(0.5) for _ in range(100000)]
+ys = [normal() for _ in range(100000)]
+print("mean waiting time", round(sum(xs) / len(xs), 1))
+print("normal: mean", abs(round(sum(ys) / len(ys), 1)), "variance", round(sum(y * y for y in ys) / len(ys), 1))</code></pre><pre data-lang="out" data-file="Output"><code>mean waiting time 2.0
+normal: mean 0.0 variance 1.0</code></pre></div>
+<h2>Simulate in place of computing</h2>
+<p>If a probability is hard to compute, play the game many times. This is the <strong>Monte Carlo</strong> method. The error falls with 1 / √n: for one more digit, you need 100 times more rounds.</p>
+<div class="io"><pre data-lang="python" data-file="How often do two of 23 people share a birthday?"><code>import random
+random.seed(0)
+rounds = 20000
+hits = sum(len({random.randrange(365) for _ in range(23)}) &lt; 23 for _ in range(rounds))
+print(round(hits / rounds, 2))</code></pre><pre data-lang="out" data-file="Output"><code>0.51</code></pre></div>
+<h2>Split data so that it stays the same tomorrow</h2>
+<p><code>random.random() &lt; 0.8</code> gives another split in each run, and new data moves old rows. Take a <strong>hash</strong> of the id in place of a random number. Then the same user is always on the same side.</p>
+<div class="io"><pre data-lang="python" data-file="A split that never changes"><code>import hashlib
+
+def side(user_id, test_share=0.2, name="exp-1"):
+    h = int(hashlib.md5(f"{name}:{user_id}".encode()).hexdigest(), 16)
+    return "test" if h % 1000 &lt; 1000 * test_share else "train"
+
+users = range(10000)
+print(side(42), side(42), round(sum(side(u) == "test" for u in users) / 10000, 2))</code></pre><pre data-lang="out" data-file="Output"><code>train train 0.19</code></pre></div>
+<p>A/B tests give users to the variants in exactly this way. The name of the experiment is part of the key, so that two experiments do not get the same groups. Do not use Python's own <code>hash()</code> for texts: it changes with every start of the program.</p>
+<div class="say"><h4>"How do you test a random function?"</h4><p>"I fix the seed, so that the test always gives the same result. I check what must always hold: the length, no item lost. And I run it many times with a small input and compare the shares with the expected ones."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>A new seed inside a loop.</strong> Then every round gives the same numbers.</li>
+<li><strong>No seed at all</strong> in an experiment. You cannot repeat it.</li>
+<li><strong><code>random.randint(0, n)</code></strong> includes n. <code>randrange(n)</code> does not.</li>
+<li><strong>The same seed for every worker.</strong> All of them then load the same "random" data.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="reservoir">Random Sample from a Stream</a> <a class="solve" href="#problems" data-lab="shuffle">Shuffle an Array</a> <a class="solve" href="#problems" data-lab="rand10">Rand10 from Rand7</a> <a class="solve" href="#problems" data-lab="weighted_pick">Random Pick with Weight</a> <a class="solve" href="#problems" data-lab="random_set">Insert, Delete, GetRandom in O(1)</a></p>

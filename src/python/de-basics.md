@@ -41,6 +41,11 @@ The rule that always holds is called an **invariant**. If you say it before you 
 To remove from a list in O(1), put the last item into the gap and shorten the list. It works whenever the order is not important.
 @end
 
+## Worked example 2: find the squares
+@ladder detect_squares
+
+@dry detect_squares
+
 ## A clean class in Python
 ```python run What a good answer looks like
 class Inventory:
@@ -80,4 +85,4 @@ One sentence about the rule, clear names, and a helper with `_` for everything t
 - **Starting to write before the methods are clear.** Ask what `get` returns for a missing key.
 
 ## Practise
-{{random_set}} {{min_stack}} {{time_map}}
+{{random_set}} {{min_stack}} {{time_map}} {{detect_squares}}

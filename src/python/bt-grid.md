@@ -28,37 +28,16 @@ All cells of one diagonal have the same `row - column`, or the same `row + colum
 
 ## Go deeper
 ### Many words in one grid
-**Task.** Find all words of a list in the grid. Searching each word alone repeats the same beginnings. Put the words into a [trie](#ti-basics), and walk through the grid and the trie at the same time.
-
-```python run Word Search II
-def find_words(grid, words):
-    root = {}
-    for w in words:
-        node = root
-        for c in w:
-            node = node.setdefault(c, {})
-        node["$"] = w
-    R, C, out = len(grid), len(grid[0]), []
-    def go(r, c, node):
-        if not (0 <= r < R and 0 <= c < C) or grid[r][c] not in node:
-            return
-        letter, node = grid[r][c], node[grid[r][c]]
-        if "$" in node:
-            out.append(node.pop("$"))           # found: do not find it again
-        grid[r][c] = "#"
-        for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
-            go(a, b, node)
-        grid[r][c] = letter
-    for r in range(R):
-        for c in range(C):
-            go(r, c, root)
-    return sorted(out)
-
-print(find_words([list("oaan"), list("etae"), list("ihkr")], ["oath", "eat", "rain", "oat"]))
-```
+Searching each word alone repeats the same beginnings. Put the words into a trie, and walk through the grid and the trie at the same time: [Find many words in a grid](#ti-search).
 
 ### Sudoku
-Use a set for each row, each column and each 3 × 3 box. The box of a cell is `(r // 3, c // 3)`. Always fill the empty cell with the **fewest** possible numbers first. That alone makes it hundreds of times faster.
+@ladder solve_sudoku
+
+@dry solve_sudoku
+
+@trick The hardest place first
+Always continue where the **fewest** options are left. Dead ends then come early, when little work is lost. This rule alone often makes a search a thousand times faster.
+@end
 
 ## Common mistakes
 - **Not restoring the cell** on every way out. Store the result of the calls first, restore, then return.
@@ -66,4 +45,4 @@ Use a set for each row, each column and each 3 × 3 box. The box of a cell is `(
 - **Testing queens in a loop.** Three sets do it in O(1).
 
 ## Practise
-{{word_search}} {{n_queens}}
+{{word_search}} {{n_queens}} {{solve_sudoku}}

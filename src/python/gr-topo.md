@@ -97,10 +97,15 @@ print(finish(takes, needs, ["load", "config", "clean", "train", "report"]))
 
 Airflow, make and dbt work like this.
 
+### The longest way in a grid
+@ladder increasing_path
+
+@dry increasing_path
+
 ## Common mistakes
 - **The wrong direction** of the arrows.
 - **Nodes without any edge** are forgotten. Start with all nodes, not only with those in the edges.
 - **Duplicate edges.** Count them twice and lower them twice, or remove them first. Both are fine, mixing is not.
 
 ## Practise
-{{course_order}} {{can_finish}} {{alien_order}}
+{{course_order}} {{can_finish}} {{alien_order}} {{increasing_path}}

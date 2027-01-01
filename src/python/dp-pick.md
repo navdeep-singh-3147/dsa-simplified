@@ -60,22 +60,7 @@ print("orders         ", orders([1, 2, 3], 4))
 "Split into two equal groups" is "find a subset with half of the total". "Give each number a plus or a minus to reach T" is "find a subset with the sum (total + T) / 2". Look for the subset behind the story.
 @end
 
-## Go deeper: the classic knapsack
-Each item has a weight and a value, and the bag has a limit.
-
-```python run Best value for a bag
-def best_value(items, limit):
-    best = [0] * (limit + 1)
-    for weight, value in items:
-        for w in range(limit, weight - 1, -1):           # each item once
-            best[w] = max(best[w], best[w - weight] + value)
-    return best[limit]
-
-# texts for a prompt: (tokens, usefulness), with a budget of 8 tokens
-print(best_value([(5, 9), (4, 6), (4, 7), (1, 1)], 8))
-```
-
-Choosing the most useful texts for a limited prompt is exactly this problem.
+The classic bag with weights and values, and the whole family around it, is on the next page: [The knapsack family](#dp-knap).
 
 ## Common mistakes
 - **The wrong direction** of the inner loop. Then an item is used twice.

@@ -180,6 +180,11 @@ print(diagonals([[1, 2, 3], [4, 5, 6], [7, 8, 9]]))
 
 With `r - c` you get the diagonals in the other direction. The N-Queens and Sudoku problems use the same keys to check rows, columns and diagonals in O(1).
 
+## Go deeper: one key for each row, column and box
+@ladder valid_sudoku
+
+@dry valid_sudoku
+
 ## An AI example: overlap of two boxes
 Object detection compares a predicted box with the true box. **IoU** is the shared area divided by the area of both together. It is a well-known ML coding question, and it is only interval overlap in two directions.
 
@@ -200,4 +205,4 @@ Two boxes that are apart in both directions have a negative `w` and a negative `
 @end
 
 ## Practise
-{{rotate_image}} {{spiral}} {{set_zeroes}} {{search_matrix}} {{game_of_life}}
+{{rotate_image}} {{spiral}} {{set_zeroes}} {{search_matrix}} {{game_of_life}} {{valid_sudoku}}

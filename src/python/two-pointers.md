@@ -219,36 +219,9 @@ With target 11, `1 + 8 = 9` is too small. All other sums in the row of 1 are eve
 ### From 3Sum to kSum
 For four numbers, fix two and use two pointers for the rest: O(n³). In general, kSum costs O(n^(k−1)). One recursive function covers all of them:
 
-```python run Any number of summands
-def k_sum(nums, target, k):
-    nums = sorted(nums)
+@ladder four_sum
 
-    def go(start, target, k):
-        if k == 2:
-            out, l, r = [], start, len(nums) - 1
-            while l < r:
-                s = nums[l] + nums[r]
-                if s < target or (l > start and nums[l] == nums[l - 1]):
-                    l += 1
-                elif s > target:
-                    r -= 1
-                else:
-                    out.append([nums[l], nums[r]])
-                    l += 1
-                    r -= 1
-            return out
-        out = []
-        for i in range(start, len(nums) - k + 1):
-            if i > start and nums[i] == nums[i - 1]:
-                continue
-            for rest in go(i + 1, target - nums[i], k - 1):
-                out.append([nums[i]] + rest)
-        return out
-
-    return go(0, target, k)
-
-print(k_sum([1, 0, -1, 0, -2, 2], 0, 4))
-```
+@dry four_sum
 
 ### Closest instead of exact
 **Task.** Find the sum of three numbers that is closest to the target. There is no exact hit to wait for, so you keep the best sum so far.
@@ -256,6 +229,11 @@ print(k_sum([1, 0, -1, 0, -2, 2], 0, 4))
 @ladder three_closest
 
 @dry three_closest
+
+### Fill from the back
+@ladder sorted_squares
+
+@dry sorted_squares
 
 ### Count pairs with one step
 With sorted numbers, one comparison can count many pairs at once:
@@ -279,4 +257,4 @@ print(pairs_below([3, 1, 4, 2], 6))
 Two pointers can also run at different speeds. The fast one moves two steps, the slow one moves one. If there is a circle, they must meet, because the distance shrinks by one each round. [In-place tricks](#in-place) uses this to find a duplicate, and linked lists use it to find the middle.
 
 ## Practise
-{{two_sum_sorted}} {{max_area}} {{three_sum}} {{move_zeroes}} {{merge_sorted}} {{remove_duplicates}} {{sort_colors}} {{trap}} {{three_closest}}
+{{two_sum_sorted}} {{max_area}} {{three_sum}} {{move_zeroes}} {{merge_sorted}} {{remove_duplicates}} {{sort_colors}} {{trap}} {{three_closest}} {{four_sum}} {{sorted_squares}}

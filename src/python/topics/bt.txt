@@ -615,6 +615,357 @@ def queens(n):
             path.pop()                       #: Go back to row {r}: take the queen off column {c}.
     go(0)
     return out
+#### combination_sum2 | Combination Sum II | 40 | Backtracking, choose | extra | 18 | bt-choose
+Find all combinations with the sum `target`. Each number may be used only **once**, and the list can contain equal numbers. No combination may appear twice. Return them in sorted order.
+== hints
+Sort first. What does it help you to see?
+If you **skip** a number, you must also skip all equal ones behind it at this level.
+And when the sum is too large, you can stop the whole loop. Why?
+== tests
+combination_sum2([10, 1, 2, 7, 6, 1, 5], 8) -> [[1, 1, 6], [1, 2, 5], [1, 7], [2, 6]]
+combination_sum2([2, 5, 2, 1, 2], 5) -> [[1, 2, 2], [5]]
+combination_sum2([3], 1) -> []
+combination_sum2([1, 1], 1) -> [[1]]
+big: combination_sum2([1] * 40, 20) -> [[1] * 20]
+== why
+`if i > start and a[i] == a[i - 1]: continue` is the line to understand: "the first of equal numbers may be used at this level, the others only **below** it". With `i > 0`, `[1, 1, 6]` would be lost. This one line solves Subsets II and Permutations II as well.
+== ask
+Can the input contain equal numbers? | Yes, and that is the difficulty.
+== way Brute force: all subsets, and a set | O(2ⁿ · n) | O(2ⁿ · n)
+Build every subset of the sorted list, and let a set remove the doubles.
+---code
+def combination_sum2(a, target):
+    sums = {(): 0}
+    for x in sorted(a):
+        for c, s in list(sums.items()):
+            if s + x <= target:
+                sums[c + (x,)] = s + x
+    return sorted(list(c) for c, s in sums.items() if s == target and c)
+---count
+Up to 2ⁿ subsets. The set of tuples removes the doubles.
+Space: all subsets that are not too large.
+---next
+Can you avoid the doubles, in place of removing them?
+== best O(2ⁿ) | O(n) | Best: sort, and skip equal ones
+At each level, try each **different** number once.
+---count
+In the worst case all subsets, but large sums and doubles are cut off at once.
+Space: one path.
+== run
+trace: go
+hide: a, target, i
+run: combination_sum2([1, 1, 2, 3], 4) | Two equal numbers
+---
+def combination_sum2(a, target):
+    a, out, path = sorted(a), [], []
+    def go(start, left):
+        if left == 0:
+            out.append(path[:])              #: The sum fits: {path}.
+            return
+        for i in range(start, len(a)):
+            if a[i] > left:                  #: {a[i]} is larger than the rest {left}. All later ones too. Stop this loop. || {a[i]} fits into the rest {left}.
+                break
+            if i > start and a[i] == a[i - 1]:
+                continue                     # an equal number was already tried at this level
+            path.append(a[i])
+            go(i + 1, left - a[i])
+            path.pop()
+    go(0, target)
+    return out
+#### permutations_unique | Permutations II | 47 | Backtracking, order | extra | 15 | bt-order
+Return all **different** orders of a list that can contain equal numbers, in sorted order.
+== hints
+[1, 1, 2] has 3 orders, not 6. Which decision produces the doubles?
+At one place, the value 1 is tried twice. How can you try each **value** only once?
+Count the values. At each place, go over the counter and not over the list.
+== tests
+permutations_unique([1, 1, 2]) -> [[1, 1, 2], [1, 2, 1], [2, 1, 1]]
+permutations_unique([1, 2]) -> [[1, 2], [2, 1]]
+permutations_unique([3, 3]) -> [[3, 3]]
+permutations_unique([]) -> [[]]
+big: permutations_unique([7] * 12) -> [[7] * 12]
+== why
+With a counter, doubles **cannot** appear, and there is nothing to skip. The other way sorts and skips `a[i] == a[i - 1]` if the one before is not in use. It is right, but hard to explain. The number of results is n! divided by the factorial of each count.
+== ask
+In which order do I return them? | Sorted here. Normally any order.
+== way Brute force: all orders, and a set | O(n! · n) | O(n! · n)
+Make every order, and let a set remove the doubles.
+---code
+from itertools import permutations
+
+def permutations_unique(a):
+    return sorted(map(list, set(permutations(a))))
+---count
+Always n! orders, also if all numbers are equal.
+Space: the set.
+---next
+For twelve equal numbers, you make 479 million orders to return one.
+== best O(number of results · n) | O(n) | Best: a counter
+At each place, try every value of which something is left.
+---count
+Every path leads to a result. No work is thrown away.
+Space: the counter and one path.
+== run
+trace: go
+hide: a, x
+show: left over=dict(left)
+run: permutations_unique([1, 1, 2]) | Three orders
+---
+from collections import Counter
+
+def permutations_unique(a):
+    left, out, path = Counter(a), [], []
+    def go():
+        if len(path) == len(a):
+            out.append(path[:])              #: Complete: {path}.
+            return
+        for x in sorted(left):
+            if left[x]:
+                left[x] -= 1
+                path.append(x)               #: Put {x} at place {len(path)}. Left over: {dict(left)}.
+                go()
+                path.pop()
+                left[x] += 1
+    go()
+    return out
+#### restore_ips | Restore IP Addresses | 93 | Backtracking, build | extra | 15 | bt-build
+Put three dots into a text of digits so that it becomes a valid IP address. Each of the four parts is a number from 0 to 255 without a zero in front (0 itself is fine). Return all results, sorted.
+== hints
+How many digits can one part have?
+Three choices for each of four parts: at most 81 ways. So no clever idea is needed, only clean code.
+When can you stop early? If too many or too few digits are left.
+== tests
+restore_ips("25525511135") -> ["255.255.11.135", "255.255.111.35"]
+restore_ips("0000") -> ["0.0.0.0"]
+restore_ips("101023") -> ["1.0.10.23", "1.0.102.3", "10.1.0.23", "10.10.2.3", "101.0.2.3"]
+restore_ips("1") -> []
+restore_ips("256256") -> ["2.5.62.56", "2.56.2.56", "2.56.25.6", "25.6.2.56", "25.6.25.6", "25.62.5.6"]
+== why
+Write the rule for one part as its own small function. Then the search is easy to read. The cost is O(1), because there are never more than 81 ways. Say this, it surprises many interviewers.
+== ask
+Is "01" allowed? | No zero in front.
+== way First version: four loops | O(1) | O(1)
+Choose the length of the first three parts. The rest is the fourth.
+---code
+def restore_ips(s):
+    ok = lambda p: p and len(p) <= 3 and str(int(p)) == p and int(p) <= 255
+    out = []
+    for a in range(1, 4):
+        for b in range(a + 1, a + 4):
+            for c in range(b + 1, b + 4):
+                parts = [s[:a], s[a:b], s[b:c], s[c:]]
+                if all(map(ok, parts)):
+                    out.append(".".join(parts))
+    return sorted(set(out))
+---count
+At most 27 ways.
+Space: the results.
+---next
+Short and right. What if an address had 8 parts, or k parts?
+== best O(3^k) | O(k) | Best: build it part by part
+Take 1, 2 or 3 digits, check this part, and go on with the rest.
+---count
+At most three choices for each of the k parts.
+Space: one path.
+== run
+trace: go
+hide: s, n, part
+run: restore_ips("10102") | Five digits
+---
+def restore_ips(s):
+    def ok(p):
+        return len(p) == 1 or (p[0] != "0" and int(p) <= 255)
+    out, parts = [], []
+    def go(i):
+        if len(parts) == 4:
+            if i == len(s):
+                out.append(".".join(parts))      #: Four parts, and all digits are used: {".".join(parts)}.
+            return
+        for n in range(1, 4):
+            part = s[i:i + n]
+            if len(part) == n and ok(part):
+                parts.append(part)               #: Part {len(parts)} is "{part}". Left: "{s[i + n:]}".
+                go(i + n)
+                parts.pop()
+    go(0)
+    return sorted(out)
+#### word_break_all | Word Break II | 140 | Backtracking, build | extra | 20 | bt-build
+Split a text into words of a list in **all** possible ways. Return the sentences, sorted. Words may be used several times.
+== hints
+It is the same search as before: which word comes first? Then the rest.
+Different beginnings lead to the same rest. What should you remember?
+Remember for each place the list of all sentences from there on.
+== tests
+word_break_all("catsanddog", ["cat", "cats", "and", "sand", "dog"]) -> ["cat sand dog", "cats and dog"]
+word_break_all("pineapplepenapple", ["apple", "pen", "applepen", "pine", "pineapple"]) -> ["pine apple pen apple", "pine applepen apple", "pineapple pen apple"]
+word_break_all("catsandog", ["cats", "dog", "sand", "and", "cat"]) -> []
+big: word_break_all("a" * 60 + "b", ["a", "aa", "aaa"]) -> []
+== why
+Backtracking plus memory. The last test is the trap: without memory, it tries all ways to split 60 letters, and finds nothing. With memory, each place is solved once. If there are really many results, nobody can be fast, because the answer itself is exponential.
+== ask
+Is the number of results small? | Ask. It can be exponential.
+== way Brute force: backtracking | O(2ⁿ) | O(n)
+Try every word that fits at this place, and go on.
+---code
+def word_break_all(s, words):
+    out, path = [], []
+    def go(i):
+        if i == len(s):
+            out.append(" ".join(path))
+        for w in words:
+            if s.startswith(w, i):
+                path.append(w)
+                go(i + len(w))
+                path.pop()
+    go(0)
+    return sorted(out)
+---count
+Each place can have several words that fit.
+Space: one path.
+---next
+It is right for small inputs. What happens with sixty times "a" and one "b" at the end?
+== best O(n · words + size of the answer) | O(size of the answer) | Best: remember each place
+`go(i)` returns all sentences for the rest from place i.
+---count
+Each place is computed once. Joining the results costs as much as the answer is long.
+Space: the sentences of each place.
+== run
+trace: go
+hide: s, words, w, rest
+run: word_break_all("catsanddog", ("cat", "cats", "and", "sand", "dog")) | Two sentences
+---
+from functools import cache
+
+def word_break_all(s, words):
+    @cache
+    def go(i):
+        if i == len(s):
+            return [""]
+        out = []
+        for w in words:
+            if s.startswith(w, i):
+                for rest in go(i + len(w)):
+                    out.append((w + " " + rest).strip())     #: At place {i}: "{w}" and the rest give "{(w + " " + rest).strip()}".
+        return out
+    return sorted(go(0))
+#### solve_sudoku | Sudoku Solver | 37 | Backtracking, board | extra | 30 | bt-grid
+Fill the empty cells (0) of a 9 × 9 Sudoku. Each row, each column and each 3 × 3 box contains the numbers 1 to 9 exactly once. Change the board and return it.
+== hints
+For one empty cell: which numbers are still possible?
+Try one, go on, and take it back if it leads to a dead end.
+Which empty cell should be next? The one with the **fewest** possible numbers.
+== tests
+"".join(map(str, sum(solve([[int(c) for c in r] for r in "530070000 600195000 098000060 800060003 400803001 700020006 060000280 000419005 000080079".split()]), []))) -> "534678912672195348198342567859761423426853791713924856961537284287419635345286179"
+big: "".join(map(str, solve([[int(c) for c in r] for r in "800000000 003600000 070090200 050007000 000045700 000100030 001000068 008500010 090000400".split()])[0])) -> "812753649"
+== why
+Sets make each test O(1). The rule "fewest possible numbers first" is the real trick: a cell with one option costs nothing, and a cell with none stops this branch at once. The same rule speeds up every search of this kind, such as timetables.
+== ask
+Is there exactly one solution? | Yes.
+== best O(9^empty), in practice much less | O(81) | Best: sets, and the hardest cell first
+Keep the used numbers of each row, column and box. Always fill the cell with the fewest options.
+---count
+In theory 9 options for each empty cell. With this rule, most cells have one or two.
+Space: 27 sets and the open calls.
+== run
+trace: go
+ptr board: c, r
+hide: rows, cols, boxes, cells, can, n, used
+run: solve([[0, 3, 4, 6, 7, 8, 9, 1, 2], [6, 7, 2, 1, 9, 5, 3, 4, 8], [1, 9, 8, 3, 4, 2, 5, 6, 7], [8, 5, 9, 7, 6, 1, 4, 2, 3], [4, 2, 6, 8, 5, 3, 7, 9, 1], [7, 1, 3, 9, 2, 4, 8, 5, 6], [9, 6, 1, 5, 3, 7, 2, 8, 4], [2, 8, 7, 4, 1, 9, 6, 0, 5], [3, 4, 5, 2, 8, 6, 1, 7, 0]]) | Only three cells are empty
+---
+def solve(board):
+    rows, cols, boxes, cells = [set() for _ in range(9)], [set() for _ in range(9)], [set() for _ in range(9)], []
+    for r in range(9):
+        for c in range(9):
+            if board[r][c]:
+                for used in (rows[r], cols[c], boxes[r // 3 * 3 + c // 3]):
+                    used.add(board[r][c])
+            else:
+                cells.append((r, c))
+    def can(cell):
+        r, c = cell
+        return set(range(1, 10)) - rows[r] - cols[c] - boxes[r // 3 * 3 + c // 3]
+    def go():
+        if not cells:
+            return True                          # everything is filled
+        r, c = cell = min(cells, key=lambda x: len(can(x)))
+        cells.remove(cell)
+        for n in can(cell):
+            board[r][c] = n                      #: Row {r}, column {c} has the fewest options of all empty cells. Try {n}.
+            for used in (rows[r], cols[c], boxes[r // 3 * 3 + c // 3]):
+                used.add(n)
+            if go():
+                return True
+            for used in (rows[r], cols[c], boxes[r // 3 * 3 + c // 3]):
+                used.remove(n)
+        board[r][c] = 0                          # dead end: make it empty again
+        cells.append(cell)
+        return False
+    go()
+    return board
+#### equal_groups | Partition to K Equal Groups | 698 | Backtracking, choose | extra | 28 | bt-choose
+Can the numbers be divided into `k` groups with the same sum? Each number belongs to exactly one group.
+== hints
+First check: what must be true for the total?
+Put the numbers one by one into a group. Large numbers first. Why does that help?
+Two groups with the same sum so far are the same for you. So try only one of them.
+== tests
+equal_groups([4, 3, 2, 3, 5, 2, 1], 4) -> True
+equal_groups([1, 2, 3, 4], 3) -> False
+equal_groups([2, 2, 2, 2, 3, 4, 5], 4) -> False
+equal_groups([5], 1) -> True
+big: equal_groups([10, 10, 10, 7, 7, 7, 7, 7, 7, 6, 6, 6], 3) -> True
+== why
+The three cuts are the whole solution: large ones first, skip groups with an **equal sum**, and stop at the total. Without them, it is kⁿ. With a bitmask over the used numbers, it becomes 2ⁿ · n, which you can promise for n ≤ 16. For k = 2, it is the [knapsack](#dp-pick).
+== ask
+How many numbers? | At most 16. So an exponential search is fine.
+== way First version: a set of used numbers | O(2ⁿ · n) | O(2ⁿ)
+Fill one group after the other. The state is only **which** numbers are used.
+---code
+def equal_groups(a, k):
+    goal, rest = divmod(sum(a), k)
+    if rest or max(a) > goal:
+        return False
+    filled = {0: 0}                          # used numbers (as bits) -> sum in the open group
+    for mask in range(2 ** len(a)):
+        if mask in filled:
+            for i, x in enumerate(a):
+                if not mask >> i & 1 and filled[mask] + x <= goal:
+                    filled[mask | 1 << i] = (filled[mask] + x) % goal
+    return 2 ** len(a) - 1 in filled
+---count
+2ⁿ sets of used numbers, and n next numbers for each.
+Space: one entry for each set.
+---next
+This is a promise that you can keep. Can you also write the direct search with good cuts?
+== best O(kⁿ), in practice much less | O(n) | Best: backtracking with three cuts
+Each number goes into one of the groups. Never try two groups with the same sum.
+---count
+The worst case is kⁿ, but the cuts remove almost everything.
+Space: k sums and the open calls.
+== run
+trace: go
+hide: a, k, goal, rest, tried, s
+run: equal_groups([4, 3, 2, 3], 2) | Two groups with the sum 6
+---
+def equal_groups(a, k):
+    goal, rest = divmod(sum(a), k)
+    a = sorted(a, reverse=True)              # the large ones first: dead ends come early
+    if rest or a[0] > goal:
+        return False
+    sums = [0] * k
+    def go(i):
+        if i == len(a):
+            return True
+        tried = set()
+        for g in range(k):
+            if sums[g] + a[i] <= goal and sums[g] not in tried:
+                tried.add(sums[g])           # a group with the same sum would be the same again
+                sums[g] += a[i]              #: Put {a[i]} into group {g}. The sums are {sums}.
+                if go(i + 1):
+                    return True
+                sums[g] -= a[i]              #: This does not work. Take {a[i]} out of group {g} again.
+        return False
+    return go(0)
 ==== DRILLS
 ## predict | The same list again
 out, path = [], []

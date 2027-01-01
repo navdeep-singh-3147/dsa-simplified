@@ -10,7 +10,7 @@ You do not need to become a competitive programmer. The goal is smaller and clea
 - **Write clean Python** without looking anything up.
 - **Explain it aloud**: the idea, the time, the space, and what could break.
 
-Difficult contest problems, bit puzzles and rare algorithms are left out on purpose.
+Contest problems and algorithms that almost nobody asks for are left out on purpose.
 
 ## What AI and ML interviews ask
 There are two kinds of coding round, and often some questions about Python itself. The same ideas appear in all of them.
@@ -34,7 +34,7 @@ The third step matters most. Reading a solution feels like knowing it, but the i
 
 **A dry run** means that you play the computer: you follow the code with a small input and write down every variable after each step. The dry runs on this site come from the real code, recorded while it ran.
 
-## The plan: 22 weeks, 4 to 6 hours a week
+## The plan: 23 weeks, 4 to 6 hours a week
 Follow the sidebar from top to bottom. Each topic uses only what came before it. With more hours a day, you can do two weeks in one.
 
 | Week | Learn | Solve |
@@ -47,27 +47,28 @@ Follow the sidebar from top to bottom. Each topic uses only what came before it.
 | **6** | [Sort first](#sort-first), [intervals](#intervals), [in-place tricks](#in-place), [matrix](#matrix) | Merge Intervals, Insert Interval, Meeting Rooms, Rotate Array, Rotate Image, Spiral |
 | **7** | [Binary search](#binary-search) | Binary Search, First and Last, Rotated Search, Koko, Ship Packages, Weighted Pick, Time Map, Median of Two Sorted Arrays |
 | **8** | [Strings](#string-basics) | Group Anagrams, Longest Palindrome, Longest Without Repeat, Minimum Window, atoi, Encode and Decode |
-| **9** | [Linked lists](#ll-basics) | Reverse, Middle, Cycle, Remove Nth, Merge Two Lists, Add Two Numbers |
+| **9** | [Linked lists](#ll-basics) | Reverse, Middle, Cycle, Remove Nth, Merge Two Lists, Add Two Numbers, Copy with Random Pointer |
 | **10** | [Stacks and queues](#st-basics) | Valid Parentheses, Min Stack, Decode String, RPN, Daily Temperatures, Queue with Stacks |
-| **11** | [Trees](#tr-basics) | Maximum Depth, Invert, Diameter, Level Order, Common Ancestor, Validate BST, Kth Smallest, Serialize |
-| **12** | [Heaps](#hp-basics) and [tries](#ti-basics) | Kth Largest in a Stream, Closest Points, Merge K Lists, Median of a Stream, Trie, Suggestions |
-| **13** | [Graphs](#gr-basics): grids, fewest steps, order | Islands, Rotting Oranges, Course Schedule |
-| **14** | [Graphs](#gr-weight): costs, union-find | Network Delay, Components, Accounts Merge |
-| **15** | [Backtracking](#bt-basics) | Subsets, Permutations, Combination Sum, Generate Parentheses, Word Search |
-| **16** | [Dynamic programming](#dp-basics): one line, picking items | Climbing Stairs, House Robber, Word Break, Coin Change, Partition |
-| **17** | [Dynamic programming](#dp-grid): grids, two texts, sequences | Unique Paths, Minimum Path Sum, LCS, Edit Distance, LIS |
-| **18** | [Design](#de-basics) | LRU Cache, Random Set, Rate Limiter |
-| **19** | [NumPy](#numpy), [classic ML](#ml-basics) | Top K Documents, Softmax, K-means, Logistic Regression, AUC, PCA |
-| **20** | [Neural networks](#nn-basics), [PyTorch](#nn-torch) | Cross-Entropy, Backpropagation, Adam, Convolution, Fix a Training |
-| **21** | [Transformers and LLMs](#lm-basics) | Attention, Multi-Head, KV Cache, Sampling, Fix a Transformer |
-| **22** | [AI tools](#practical), [mock interview](#mock) | Chunks, BM25, Retry, Agent Loop, Tool Calls, Cohen's Kappa |
+| **11** | [Trees](#tr-basics): the [three orders](#tr-walk), depth first, level by level | Pre-order, In-order, Post-order, Maximum Depth, Invert, Diameter, Level Order, Zigzag, Right Side View |
+| **12** | [Trees](#tr-bst): search trees, build, change | Validate BST, Kth Smallest, Delete a Node, BST Iterator, Common Ancestor, Serialize |
+| **13** | [Heaps](#hp-basics) and [tries](#ti-basics) | Kth Largest in a Stream, Closest Points, Merge K Lists, Median of a Stream, Trie, Suggestions |
+| **14** | [Graphs](#gr-basics): [walks](#gr-walk), grids, fewest steps, order | Islands, Clone Graph, Rotting Oranges, Course Schedule |
+| **15** | [Graphs](#gr-weight): costs, networks, union-find | Network Delay, Connect All Points, Components, Accounts Merge |
+| **16** | [Backtracking](#bt-basics), [greedy](#gd-basics) | Subsets, Permutations, Combination Sum, Word Search, Jump Game II, Gas Station, Partition Labels |
+| **17** | [Dynamic programming](#dp-basics): one line, picking items | Climbing Stairs, House Robber, Word Break, Coin Change, Knapsack, Partition |
+| **18** | [Dynamic programming](#dp-grid): grids, two texts, sequences | Unique Paths, Minimum Path Sum, LCS, Edit Distance, LIS |
+| **19** | [Bits, math and random](#bi-basics), [design](#de-basics) | Single Number, Fast Power, Count Primes, Sample from a Stream, Shuffle, LRU Cache, Random Set, Rate Limiter |
+| **20** | [NumPy](#numpy), [classic ML](#ml-basics) | Top K Documents, Softmax, K-means, Logistic Regression, AUC, PCA |
+| **21** | [Neural networks](#nn-basics), [PyTorch](#nn-torch) | Cross-Entropy, Backpropagation, Adam, Convolution, Fix a Training |
+| **22** | [Transformers and LLMs](#lm-basics) | Attention, Multi-Head, KV Cache, Sampling, Fix a Transformer |
+| **23** | [AI tools](#practical), [mock interview](#mock) | Chunks, BM25, Retry, Agent Loop, Tool Calls, Cohen's Kappa |
 
 @note You use Python every day?
 Do not read weeks 1 and 2 from the beginning. Do the [drills for core](#py-drills) and [advanced Python](#pa-drills) first, and read only the pages behind the ones you get wrong.
 @end
 
 @note Is your interview for an LLM or ML role?
-Do weeks 19 to 22 earlier, for example after week 11, and come back to the other topics later. They need almost nothing from trees, graphs or dynamic programming.
+Do weeks 20 to 23 earlier, for example after week 12, and come back to the other topics later. They need almost nothing from trees, graphs or dynamic programming.
 @end
 
 ### Only four weeks left?
@@ -76,7 +77,7 @@ Do only the "Must do" problems, and skip the parts called "Go deeper". Take the 
 1. Hash map, two pointers, sliding window, and [NumPy](#numpy).
 2. [Decorators](#pa-deco), [generators](#pa-gen) and the [five Python traps](#py-names).
 3. The twelve tasks under ["Do these first"](#ml-basics) of the AI and ML section. They cover most reported ML coding rounds.
-4. Strings, binary search, stacks.
+4. Strings, binary search, stacks, and [random numbers in code](#bi-random).
 5. Trees, heaps, graphs.
 6. Dynamic programming (the first two lessons), LRU Cache, and [AI tools](#practical).
 

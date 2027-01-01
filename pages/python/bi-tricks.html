@@ -1,0 +1,94 @@
+<header class="ph"><div class="eb">Bits, math and random · Revise</div><h1>All bit, math and random tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Code in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Job</th>
+<th>The line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#bi-basics">Is bit i on?</a></td>
+<td><code>x &gt;&gt; i &amp; 1</code></td>
+</tr>
+<tr>
+<td><a href="#bi-basics">Remove the lowest 1</a></td>
+<td><code>x &amp; (x - 1)</code></td>
+</tr>
+<tr>
+<td><a href="#bi-basics">Only the lowest 1</a></td>
+<td><code>x &amp; -x</code></td>
+</tr>
+<tr>
+<td><a href="#bi-basics">Power of two</a></td>
+<td><code>x &gt; 0 and x &amp; (x - 1) == 0</code></td>
+</tr>
+<tr>
+<td><a href="#bi-xor">Who is alone?</a></td>
+<td>XOR of everything</td>
+</tr>
+<tr>
+<td><a href="#bi-xor">Who is missing?</a></td>
+<td>XOR of all places and all values</td>
+</tr>
+<tr>
+<td><a href="#bi-math">gcd</a></td>
+<td><code>while b: a, b = b, a % b</code></td>
+</tr>
+<tr>
+<td><a href="#bi-math">Fast power</a></td>
+<td>Square x, halve n, multiply at each 1</td>
+</tr>
+<tr>
+<td><a href="#bi-math">Sieve</a></td>
+<td>Cross out from p · p on, for p up to √n</td>
+</tr>
+<tr>
+<td><a href="#bi-math">Last digit, rest</a></td>
+<td><code>x, d = divmod(x, 10)</code></td>
+</tr>
+<tr>
+<td><a href="#bi-random">Sample from a stream</a></td>
+<td><code>j = randrange(n)</code>, take it if <code>j &lt; k</code></td>
+</tr>
+<tr>
+<td><a href="#bi-random">Shuffle</a></td>
+<td>Swap i with a random place from i to the end</td>
+</tr>
+<tr>
+<td><a href="#bi-random">Not fair? Try again</a></td>
+<td>Rejection sampling</td>
+</tr>
+<tr>
+<td><a href="#bi-random">A stable split</a></td>
+<td>Hash of the id modulo 1000</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How bits work</h3>
+<ul>
+<li><strong>Write the numbers below each other.</strong> For every bit question, write two small examples in binary, one below the other. The pattern is often visible at once. <a href="#bi-basics">Open</a></li>
+</ul>
+<h3>XOR puzzles</h3>
+<ul>
+<li><strong>Make pairs yourself.</strong> If there are no pairs, add the numbers that <strong>should</strong> be there. Everything that is there then appears twice, and only the missing one is left. The same works for a repeated number. <a href="#bi-xor">Open</a></li>
+<li><strong>One difference divides the problem.</strong> Find one property in which the two answers differ. Then split the input by it, and each half has only one answer. This works far beyond bits. <a href="#bi-xor">Open</a></li>
+</ul>
+<h3>Small math tools</h3>
+<ul>
+<li><strong>A rule from number to number is a linked list.</strong> So <a href="#ll-fast">slow and fast</a> finds a circle without any memory. <a href="#bi-math">Open</a></li>
+<li><strong>Turn the question around.</strong> Not "who divides this number?", but "whom does this prime cross out?". The same turn makes counting divisors of all numbers fast. <a href="#bi-math">Open</a></li>
+</ul>
+<h3>Random numbers in code</h3>
+<ul>
+<li><strong>The last item tells you the chance.</strong> Ask: "If the stream ended <strong>now</strong>, would it be fair?" Item number n must then be in the sample with the chance k / n. So this is its chance to come in, and nothing else has to be known. <a href="#bi-random">Open</a></li>
+<li><strong>Test chance with counting.</strong> Run it 60,000 times with a small input and count. An unfair version is visible at once. Say this in the interview: it is how you test random code. <a href="#bi-random">Open</a></li>
+</ul>
+<h2>Before you say "done"</h2>
+<ol>
+<li>0, 1 and negative numbers?</li>
+<li>Does the task say 32 bits? Then use a mask in Python.</li>
+<li>Random: can you say in one sentence why it is fair?</li>
+</ol>

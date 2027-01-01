@@ -1,0 +1,992 @@
+@topic Arrays
+#### sorted_squares | Squares of a Sorted Array | 977 | Two pointers | extra | 8 | two-pointers
+The list is sorted and can have negative numbers. Return the squares, sorted, in O(n).
+== hints
+Where can the largest square be? Only at one of the two ends.
+Two pointers, and fill the result from the back.
+== tests
+sorted_squares([-4, -1, 0, 3, 10]) -> [0, 1, 9, 16, 100]
+sorted_squares([-3, -2, -1]) -> [1, 4, 9]
+sorted_squares([2]) -> [4]
+sorted_squares([]) -> []
+== why
+If the largest value is at the ends, fill from the back. [Merge Sorted Array](#two-pointers) uses the same trick.
+== ask
+Is the input always sorted? | Yes.
+== way Brute force: square, then sort | O(n log n) | O(n)
+One line.
+---code
+def sorted_squares(a):
+    return sorted(x * x for x in a)
+---count
+The sort.
+Space: the result.
+---next
+You do not use that the list is already sorted.
+== best O(n) | O(n) | Best: from both ends
+Take the larger square of the two ends, and write it to the last free place.
+---count
+One step for each item.
+Space: the result.
+== run
+ptr a: lo, hi
+run: sorted_squares([-4, -1, 0, 3, 10]) | Five numbers
+---
+def sorted_squares(a):
+    out = [0] * len(a)
+    lo, hi = 0, len(a) - 1
+    for k in range(len(a) - 1, -1, -1):
+        if abs(a[lo]) > abs(a[hi]):      #: Compare the ends {a[lo]} and {a[hi]}. The left one has the larger square: {a[lo] ** 2}. || Compare the ends {a[lo]} and {a[hi]}. Take the right one: {a[hi] ** 2}.
+            out[k] = a[lo] ** 2
+            lo += 1
+        else:
+            out[k] = a[hi] ** 2
+            hi -= 1
+    return out
+#### divisible_sums | Subarray Sums Divisible by K | 974 | Prefix sum | extra | 15 | prefix-sums
+How many parts of the list (without gaps) have a sum that can be divided by `k`?
+== hints
+The sum of a part is a difference of two prefix sums. When can this difference be divided by k?
+When both have the **same rest** modulo k.
+Count the rests.
+== tests
+divisible_sums([4, 5, 0, -2, -3, 1], 5) -> 7
+divisible_sums([5], 9) -> 0
+divisible_sums([5], 5) -> 1
+divisible_sums([0, 0], 3) -> 3
+divisible_sums([-1, 2, 9], 2) -> 2
+big: divisible_sums([0] * 20000, 7) -> 200010000
+== why
+The only change from "sum equals k" is the key: the rest in place of the sum. Start with one rest 0 for the empty beginning. In Python, `-3 % 5` is 2, which is right here. In Java and C++ it is −3, and you must add k.
+== ask
+Can there be negative numbers? | Yes.
+== way Brute force: every part | O(n²) | O(1)
+For each start, extend to the right.
+---code
+def divisible_sums(a, k):
+    count = 0
+    for i in range(len(a)):
+        s = 0
+        for j in range(i, len(a)):
+            s += a[j]
+            count += s % k == 0
+    return count
+---count
+All pairs of start and end.
+Space: one number.
+---next
+What do two prefix sums have in common if their difference can be divided by k?
+== best O(n) | O(k) | Best: count the rests
+Each earlier beginning with the same rest gives one part.
+---count
+One pass.
+Space: at most k different rests.
+== run
+ptr a: i
+hide: k
+run: divisible_sums([4, 5, 0, -2, -3, 1], 5) | Seven parts
+---
+from collections import Counter
+
+def divisible_sums(a, k):
+    seen, rest, count = Counter({0: 1}), 0, 0
+    for i, x in enumerate(a):
+        rest = (rest + x) % k            #: After {x}, the sum from the start has the rest {rest}.
+        count += seen[rest]              #: Earlier beginnings with the same rest: {seen[rest]}. Parts so far: {count}.
+        seen[rest] += 1
+    return count
+#### k_distinct | Subarrays with Exactly K Different Numbers | 992 | Sliding window | extra | 25 | sliding-window
+How many parts of the list (without gaps) have **exactly** `k` different numbers?
+== hints
+A window cannot stop at "exactly k". If you move the left end, the number of different values may stay the same.
+"At most k" works with a window. How do you get "exactly k" from it?
+at most k − at most (k − 1).
+== tests
+k_distinct([1, 2, 1, 2, 3], 2) -> 7
+k_distinct([1, 2, 1, 3, 4], 3) -> 3
+k_distinct([1, 1], 1) -> 3
+k_distinct([1], 2) -> 0
+big: k_distinct([1, 2] * 5000, 2) -> 49995000
+== why
+For each right end, all starts from `left` to `right` are valid. That is `right - left + 1` parts. The minus trick also works for "exactly k odd numbers" and "sum exactly k" with zeros and ones.
+== ask
+Do I count parts or different sets? | Parts, by their place.
+== way Brute force: every part | O(n²) | O(n)
+For each start, extend until there are more than k different numbers.
+---code
+def k_distinct(a, k):
+    count = 0
+    for i in range(len(a)):
+        seen = set()
+        for j in range(i, len(a)):
+            seen.add(a[j])
+            if len(seen) > k:
+                break
+            count += len(seen) == k
+    return count
+---count
+All pairs in the worst case.
+Space: a set.
+---next
+For which question would a window work?
+== best O(n) | O(k) | Best: at most k, minus at most k − 1
+Two passes with the same window function.
+---count
+Each pass moves both ends at most n times.
+Space: a counter with at most k + 1 keys.
+== run
+trace: k_distinct, at_most
+hide: count
+win a: left .. right
+run: k_distinct([1, 2, 1, 3], 2) | Two passes
+---
+from collections import Counter
+
+def k_distinct(a, k):
+    def at_most(m):
+        count, left, total = Counter(), 0, 0
+        for right, x in enumerate(a):
+            count[x] += 1
+            while len(count) > m:
+                count[a[left]] -= 1
+                if not count[a[left]]:
+                    del count[a[left]]
+                left += 1
+            total += right - left + 1    #: At most {m} different: the window is {a[left:right + 1]}. New parts that end here: {right - left + 1}. Total: {total}.
+        return total
+    return at_most(k) - at_most(k - 1)
+#### valid_sudoku | Valid Sudoku | 36 | Matrix | must | 14 | matrix
+Is a half-filled 9 × 9 Sudoku valid? No digit may appear twice in a row, a column or a 3 × 3 box. Empty cells are `"."`. It does not have to be solvable.
+== hints
+One pass is enough, if you remember what you have seen in each row, column and box.
+How do you number the boxes? `r // 3` and `c // 3`.
+== start
+def board(*rows):
+    """Helper for the tests: short rows are filled with dots."""
+    return [list(r.ljust(9, ".")) for r in rows] + [["."] * 9 for _ in range(9 - len(rows))]
+
+def valid_sudoku(b):
+    # write your code here
+    pass
+== tests
+valid_sudoku(board("53..7", "6..195", ".98....6")) -> True
+valid_sudoku(board("5.5")) -> False
+valid_sudoku(board("5", "", "", "5")) -> False
+valid_sudoku(board("5", ".5")) -> False
+valid_sudoku(board()) -> True
+== why
+Instead of three lists of sets, one set with three kinds of keys is enough. The same keys make the [Sudoku solver](#bt-grid) fast.
+== ask
+Must it be solvable? | No, only without conflicts.
+== way First version: three checks | O(81) | O(9)
+Check all rows, then all columns, then all boxes.
+---code
+def board(*rows):
+    return [list(r.ljust(9, ".")) for r in rows] + [["."] * 9 for _ in range(9 - len(rows))]
+
+def valid_sudoku(b):
+    def ok(cells):
+        digits = [x for x in cells if x != "."]
+        return len(digits) == len(set(digits))
+    boxes = [[b[r + i][c + j] for i in range(3) for j in range(3)] for r in (0, 3, 6) for c in (0, 3, 6)]
+    return all(map(ok, b)) and all(map(ok, zip(*b))) and all(map(ok, boxes))
+---count
+Each cell is read three times.
+Space: 9 digits.
+---next
+Very readable. Can you do it in one pass?
+== best O(81) | O(81) | Best: one set
+Each digit gives three keys: for its row, its column and its box.
+---count
+Each cell once.
+Space: three keys for each digit.
+== run
+trace: valid_sudoku
+hide: b, seen, keys, r, c, x, k
+run: valid_sudoku(board("53", "6", ".9", "", "", "..3.3")) | A conflict in one row
+---
+def board(*rows):
+    return [list(r.ljust(9, ".")) for r in rows] + [["."] * 9 for _ in range(9 - len(rows))]
+
+def valid_sudoku(b):
+    seen = set()
+    for r in range(9):
+        for c in range(9):
+            x = b[r][c]
+            if x == ".":
+                continue
+            keys = {("row", r, x), ("column", c, x), ("box", r // 3, c // 3, x)}
+            if keys & seen:              #: The {x} in row {r}, column {c} is already there: {sorted(k[0] for k in keys & seen)}. Not valid. || The {x} in row {r}, column {c}, box {r // 3}, {c // 3} is new.
+                return False
+            seen |= keys
+    return True
+#### find_anagrams | Find All Anagrams | 438 | Text window | extra | 15 | string-window
+Return all start places where a permutation of `p` begins in the text `s`.
+== hints
+The window has always the length of p. What do you compare?
+Two counters. Comparing them costs at most 26 steps.
+Better: count how many letters have the right number. Only two letters change in each step.
+== tests
+find_anagrams("cbaebabacd", "abc") -> [0, 6]
+find_anagrams("abab", "ab") -> [0, 1, 2]
+find_anagrams("a", "ab") -> []
+find_anagrams("aaa", "a") -> [0, 1, 2]
+== why
+It is [Permutation in String](#string-window) with a list in place of True. Say so: interviewers like it when you see the relation.
+== ask
+Only small letters? | Yes.
+== way Brute force: sort every piece | O(n · m log m) | O(m)
+Sort each piece of the right length.
+---code
+def find_anagrams(s, p):
+    want, m = sorted(p), len(p)
+    return [i for i in range(len(s) - m + 1) if sorted(s[i:i + m]) == want]
+---count
+n pieces, and a sort for each.
+Space: one piece.
+---next
+Two neighbouring pieces differ in only two letters. Use that.
+== best O(n) | O(26) | Best: a window with a counter
+`need` says how many of each letter are missing. A 0 for all letters means a hit.
+---count
+Two updates in each step, and a look at no more than 26 letters.
+Space: one counter.
+== run
+win s: lo .. i
+hide: p
+show: missing (+) or too many (−)=dict(need)
+run: find_anagrams("cbaebac", "abc") | Three hits
+---
+from collections import Counter
+
+def find_anagrams(s, p):
+    need, out = Counter(p), []
+    for i, c in enumerate(s):
+        lo = max(0, i - len(p) + 1)
+        need[c] -= 1
+        if i >= len(p):
+            need[s[i - len(p)]] += 1     # this letter leaves the window
+        if not any(need.values()):       #: The window "{s[lo:i + 1]}" has exactly the right letters. A hit at place {lo}. || The window "{s[lo:i + 1]}" does not fit.
+            out.append(lo)
+    return out
+#### int_to_roman | Integer to Roman | 12 | Read text | extra | 10 | parsing
+Write a number from 1 to 3999 in Roman numerals.
+== hints
+Work from the largest sign to the smallest one.
+4, 9, 40, 90, 400, 900 are special. What if you treat them as signs of their own?
+== tests
+int_to_roman(3749) -> "MMMDCCXLIX"
+int_to_roman(58) -> "LVIII"
+int_to_roman(1994) -> "MCMXCIV"
+int_to_roman(4) -> "IV"
+== why
+A table with 13 entries replaces all special cases. "Put the exceptions into the data and not into the code" is a good sentence in an interview. Greedy is right here, because each sign fits the larger ones.
+== ask
+Which range? | 1 to 3999.
+== best O(1) | O(1) | Best: a table with 13 signs
+Take the largest sign that fits, as often as possible.
+---count
+13 signs, and at most 15 letters in the result.
+Space: the table.
+== run
+hide: table
+run: int_to_roman(1994) | MCMXCIV
+---
+def int_to_roman(n):
+    table = [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"),
+             (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")]
+    out = ""
+    for value, sign in table:
+        while n >= value:
+            n -= value
+            out += sign                  #: {value} fits: write {sign}. Now "{out}", and {n} is left.
+    return out
+#### justify | Text Justification | 68 | Read text | extra | 30 | parsing
+Write words into lines with exactly `width` letters. Put as many words as possible into each line, and spread the spaces evenly. If that is not possible, the gaps on the left get more. The last line is only left-aligned.
+== hints
+Two separate jobs: which words belong to a line, and how is a line written?
+With g gaps and s spaces, each gap gets `s // g`, and the first `s % g` gaps get one more.
+Two special cases: the last line, and a line with only one word.
+== tests
+justify(["This", "is", "an", "example", "of", "text"], 16) -> ["This    is    an", "example of text "]
+justify(["a", "b", "c"], 1) -> ["a", "b", "c"]
+justify(["ask", "not", "what", "you"], 9) -> ["ask   not", "what you "]
+justify(["hello", "a", "b", "c", "end"], 8) -> ["hello  a", "b c end "]
+== why
+There is no trick here. It tests whether you divide a job into small functions and think of the special cases. `divmod(spaces, gaps)` gives both numbers at once. Large companies love this question.
+== ask
+Can a word be longer than the line? | No.
+What about a line with one word? | Spaces on the right.
+== best O(n) | O(n) | Best: collect, then write
+Fill a line as long as the next word fits. Then spread the spaces.
+---count
+Each letter is written once.
+Space: the result.
+== run
+trace: justify, write
+hide: words, out, letters
+run: justify(["This", "is", "an", "example", "of", "text"], 16) | Two lines
+---
+def justify(words, width):
+    def write(line, last):
+        if last or len(line) == 1:
+            return " ".join(line).ljust(width)
+        every, more = divmod(width - sum(map(len, line)), len(line) - 1)     #: Spaces for this line: {width - sum(map(len, line))}. Gaps: {len(line) - 1}. Each gap gets {every}. Gaps with one more: {more}.
+        return "".join(w + " " * (every + (i < more)) for i, w in enumerate(line[:-1])) + line[-1]
+    out, line, letters = [], [], 0
+    for w in words:
+        if letters + len(line) + len(w) > width:         #: "{w}" does not fit after {line}. The line is full. || "{w}" fits into this line.
+            out.append(write(line, False))
+            line, letters = [], 0
+        line.append(w)
+        letters += len(w)
+    return out + [write(line, True)]
+#### paren_star | Valid Parenthesis String | 678 | Stack, brackets | extra | 20 | st-match
+A text has `(`, `)` and `*`. A star can be `(`, `)` or nothing. Can the text be valid?
+== hints
+Without stars, one counter is enough. What does a star do to the counter?
+It can be +1, −1 or 0. So you do not know the number, but you know a **range**.
+Keep the smallest and the largest possible number of open brackets.
+== tests
+paren_star("()") -> True
+paren_star("(*)") -> True
+paren_star("(*))") -> True
+paren_star("(") -> False
+paren_star(")*(") -> False
+paren_star("") -> True
+big: paren_star("*" * 3000) -> True
+== why
+A range in place of all possibilities: that is the step from O(n²) to O(1) memory. It works because every number between the two ends is possible as well. `low` never goes below 0, because you would not choose a closing star there.
+== ask
+Is the empty text valid? | Yes.
+== way First version: all possible counts | O(n²) | O(n)
+Keep a set of all possible numbers of open brackets.
+---code
+def paren_star(s):
+    opens = {0}
+    for c in s:
+        steps = {"(": (1,), ")": (-1,), "*": (-1, 0, 1)}[c]
+        opens = {o + d for o in opens for d in steps if o + d >= 0}
+    return 0 in opens
+---count
+Up to n different numbers for each letter.
+Space: the set.
+---next
+Print the sets for "(**". What do they look like?
+== best O(n) | O(1) | Best: the smallest and the largest count
+The set never has gaps. So its two ends are enough.
+---count
+One pass.
+Space: two numbers.
+== run
+ptr s: i
+run: paren_star("(*))") | The star must be "("
+---
+def paren_star(s):
+    low = high = 0
+    for i, c in enumerate(s):
+        low = max(0, low + (1 if c == "(" else -1))
+        high += -1 if c == ")" else 1
+        if high < 0:                     #: After "{s[:i + 1]}", too many closing brackets, whatever the stars are. || After "{s[:i + 1]}", between {low} and {high} brackets can be open.
+            return False
+    return low == 0
+#### good_nodes | Count Good Nodes | 1448 | Paths | must | 12 | tr-path
+A node is good if no node on the way from the root to it has a larger value. How many good nodes are there?
+== hints
+What must a node know about the nodes above it? Only one number.
+Give the largest value so far to the children.
+== tests
+good_nodes(tree([3, 1, 4, 3, None, 1, 5])) -> 4
+good_nodes(tree([3, 3, None, 4, 2])) -> 3
+good_nodes(tree([1])) -> 1
+good_nodes(None) -> 0
+== why
+Information goes **down** as an argument and **up** as a return value. Here the maximum goes down, and the count comes up. Name both in the interview.
+== ask
+Does an equal value count as good? | Yes.
+== best O(n) | O(h) | Best: give the maximum to the children
+One walk. Each node compares itself with the largest value above it.
+---count
+Each node once.
+Space: the open calls, as many as the tree is high.
+== run
+stack: node
+show: largest above=most
+run: good_nodes(tree([3, 1, 4, 3, None, 1, 5])) | Four good nodes
+---
+def good_nodes(node, most=float("-inf")):
+    if not node:
+        return 0
+    good = node.val >= most              #: {node.val} against the largest value above it, {most}: {"good" if node.val >= most else "not good"}.
+    most = max(most, node.val)
+    return good + good_nodes(node.left, most) + good_nodes(node.right, most)
+#### lca_bst | Common Ancestor in a Search Tree | 235 | Search tree | must | 10 | tr-bst
+Return the value of the lowest node that has both `p` and `q` below it (or is one of them), in a binary **search** tree.
+== hints
+In a normal tree you ask both children. What do you know more here?
+If both values are smaller than the node, go left. If both are larger, go right. And otherwise?
+== tests
+lca_bst(tree([6, 2, 8, 0, 4, 7, 9]), 2, 8) -> 6
+lca_bst(tree([6, 2, 8, 0, 4, 7, 9]), 2, 4) -> 2
+lca_bst(tree([6, 2, 8, 0, 4, 7, 9]), 7, 9) -> 8
+lca_bst(tree([2, 1]), 2, 1) -> 2
+== why
+The place where the two ways separate is the answer. No recursion and no extra memory. If you give the general solution here, the interviewer asks: "Where do you use that it is a search tree?"
+== ask
+Are both values in the tree? | Yes.
+== way First version: as in any tree | O(n) | O(h)
+Ask both children. If both find something, this node is the answer.
+---code
+def lca_bst(root, p, q):
+    def go(n):
+        if not n or n.val in (p, q):
+            return n
+        left, right = go(n.left), go(n.right)
+        return n if left and right else left or right
+    return go(root).val
+---count
+It can visit all nodes.
+Space: the open calls.
+---next
+It is a search tree. At each node, you can know on which side both are.
+== best O(h) | O(1) | Best: walk to the fork
+Go down until the two values are on different sides.
+---count
+One way from the root.
+Space: one pointer.
+== run
+run: lca_bst(tree([6, 2, 8, 0, 4, 7, 9, None, None, 3, 5]), 3, 5) | They separate at 4
+---
+def lca_bst(root, p, q):
+    node = root
+    while (p - node.val) * (q - node.val) > 0:       #: {p} and {q} are on the same side of {node.val}. Go down. || Here {p} and {q} separate (or one of them is {node.val}). The answer is {node.val}.
+        node = node.left if p < node.val else node.right
+    return node.val
+#### max_island | Max Area of Island | 695 | Graph, grid | must | 14 | gr-grid
+The grid has 1 for land and 0 for water. How many cells has the largest island?
+== hints
+Count the islands as before. What must the flood fill return now?
+The number of cells it has painted.
+== tests
+max_island([[0, 1, 1], [0, 1, 0], [1, 0, 0]]) -> 3
+max_island([[0, 0]]) -> 0
+max_island([[1]]) -> 1
+max_island([[1, 1], [1, 1]]) -> 4
+== why
+A walk that **returns a number** in place of only painting. In Python, a recursive version fails at islands with more than about 1,000 cells. So use your own stack, and say why.
+== ask
+May I change the grid? | Ask. Here a set of visited cells keeps it as it is.
+== best O(r · c) | O(r · c) | Best: a flood fill that counts
+Start at each new land cell, and count all cells that you can reach.
+---count
+Each cell is visited once.
+Space: the visited cells.
+== run
+hide: seen, r, c, x, y, stack, size
+show: size=size ;; best=best
+run: max_island([[0, 1, 1], [0, 1, 0], [1, 0, 0]]) | Two islands
+---
+def max_island(grid):
+    seen, best = set(), 0
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            if not grid[r][c] or (r, c) in seen:
+                continue
+            stack, size = [(r, c)], 0
+            seen.add((r, c))             #: New land at row {r}, column {c}. Start to count.
+            while stack:
+                x, y = stack.pop()
+                size += 1                #: Cell ({x}, {y}) belongs to this island. Size: {size}.
+                for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= a < len(grid) and 0 <= b < len(grid[0]) and grid[a][b] and (a, b) not in seen:
+                        seen.add((a, b))
+                        stack.append((a, b))
+            best = max(best, size)       #: The island is complete. The largest so far: {best}.
+    return best
+#### increasing_path | Longest Increasing Path in a Grid | 329 | Graph, order | extra | 22 | gr-topo
+In each step you go to a neighbour (up, down, left, right) with a **larger** number. How long is the longest way?
+== hints
+From a cell, the longest way is 1 + the longest way from a larger neighbour. Which method is that?
+Can the recursion go around in a circle? No: the numbers only grow. So you need no set of visited cells.
+Store the answer for each cell.
+== tests
+increasing_path([[9, 9, 4], [6, 6, 8], [2, 1, 1]]) -> 4
+increasing_path([[3, 4, 5], [3, 2, 6], [2, 2, 1]]) -> 4
+increasing_path([[1]]) -> 1
+increasing_path([[7, 7], [7, 7]]) -> 1
+== why
+"Always larger" makes the grid a directed graph without circles. In such a graph, longest ways are easy, and in a general graph they are very hard. Say it: that is the insight of the task.
+== ask
+Diagonal steps? | No.
+== way Brute force: walk from every cell | O(r · c · 2^(r+c)) | O(r · c)
+Recursion without memory.
+---code
+def increasing_path(g):
+    def far(r, c):
+        return 1 + max((far(a, b) for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1))
+                        if 0 <= a < len(g) and 0 <= b < len(g[0]) and g[a][b] > g[r][c]), default=0)
+    return max(far(r, c) for r in range(len(g)) for c in range(len(g[0])))
+---count
+The same cells are computed again and again.
+Space: the open calls.
+---next
+The answer for a cell never depends on where you came from. So?
+== best O(r · c) | O(r · c) | Best: the same with a memory
+One line more: `@cache`.
+---count
+Each cell is computed once, with four neighbours.
+Space: one number for each cell.
+== run
+trace: far
+hide: g, r, c
+run: increasing_path([[3, 4], [1, 9]]) | Four cells
+---
+from functools import cache
+
+def increasing_path(g):
+    @cache
+    def far(r, c):
+        best = 1
+        for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= a < len(g) and 0 <= b < len(g[0]) and g[a][b] > g[r][c]:
+                best = max(best, 1 + far(a, b))      #: From {g[r][c]} to the larger neighbour {g[a][b]}. The longest way from {g[r][c]} is now {best}.
+        return best                      #: Done: the longest way from {g[r][c]} has {best} cells. Store it.
+    return max(far(r, c) for r in range(len(g)) for c in range(len(g[0])))
+#### itinerary | Reconstruct Itinerary | 332 | Graph, order | extra | 25 | gr-deep
+You have flight tickets `(from, to)`. Use **every** ticket exactly once and start in "DEL". If there are several ways, return the first one in alphabetical order. At least one way exists.
+== hints
+Use each edge once: this is an Euler path. Always take the alphabetically first flight. What can go wrong?
+You can get stuck too early. But where you get stuck must be the **end** of the trip.
+So write a city down only when it has no tickets left, and turn the list around at the end.
+== tests
+itinerary([("DEL", "BOM"), ("BOM", "DEL"), ("DEL", "MAA")]) -> ["DEL", "BOM", "DEL", "MAA"]
+itinerary([("DEL", "BLR"), ("DEL", "MAA"), ("MAA", "DEL")]) -> ["DEL", "MAA", "DEL", "BLR"]
+itinerary([("DEL", "BOM")]) -> ["DEL", "BOM"]
+itinerary([]) -> ["DEL"]
+== why
+This is the algorithm of Hierholzer, and it is a **post-order** walk over edges. The second test is the trap: BLR comes first in the alphabet, but there is no way out of it.
+== ask
+Can the same ticket appear twice? | Yes, then use both.
+== way Brute force: backtracking | O(2^e) | O(e)
+Try the flights in alphabetical order, and go back if tickets are left at the end.
+---code
+def itinerary(tickets):
+    tickets = sorted(tickets)
+    used, way = [False] * len(tickets), ["DEL"]
+    def go():
+        if len(way) == len(tickets) + 1:
+            return True
+        for i, (a, b) in enumerate(tickets):
+            if not used[i] and a == way[-1]:
+                used[i] = True
+                way.append(b)
+                if go():
+                    return True
+                way.pop()
+                used[i] = False
+        return False
+    go()
+    return way
+---count
+In the worst case, all orders of the tickets.
+Space: the way.
+---next
+Where can you get stuck? Only at one special city.
+== best O(e log e) | O(e) | Best: write the city down when you leave it for the last time
+A stack. If the top city has a ticket, fly. If not, it is the next one from the end.
+---count
+Sorting the tickets, and each one is used once.
+Space: the tickets.
+== run
+hide: tickets, a, b
+show: tickets left={k: v[::-1] for k, v in out.items() if v}
+run: itinerary([("DEL", "BLR"), ("DEL", "MAA"), ("MAA", "DEL")]) | BLR is a dead end
+---
+from collections import defaultdict
+
+def itinerary(tickets):
+    out = defaultdict(list)
+    for a, b in sorted(tickets, reverse=True):
+        out[a].append(b)                 # the alphabetically first one is at the end
+    stack, way = ["DEL"], []
+    while stack:
+        if out[stack[-1]]:               #: {stack[-1]} still has tickets. Take the first one: to {out[stack[-1]][-1]}. || {stack[-1]} has no ticket left. Write it down.
+            stack.append(out[stack[-1]].pop())
+        else:
+            way.append(stack.pop())
+    return way[::-1]                     #: Turn the list around: {way[::-1]}.
+#### interleave | Interleaving String | 97 | DP, two texts | extra | 22 | dp-two
+Can `c` be made by mixing `a` and `b`, if the letters of each text keep their order?
+== hints
+The next letter of c comes from a or from b. What if both fit?
+Then you must try both. What describes a situation? How many letters of a and of b are used.
+The place in c is the sum of both. So two numbers are enough.
+== tests
+interleave("aab", "axy", "aaxaby") -> True
+interleave("ab", "cd", "abdc") -> False
+interleave("", "", "") -> True
+interleave("a", "", "a") -> True
+interleave("a", "b", "a") -> False
+interleave("aabcc", "dbbca", "aadbbcbcac") -> True
+== why
+Two pointers without a table are wrong, because you cannot know which text to take if both letters fit. Test the lengths first. The third index is not free: it is i + j. Seeing this makes the table two-dimensional.
+== ask
+Must all letters be used? | Yes.
+== way Brute force: try both | O(2^(m+n)) | O(m + n)
+Recursion: take the next letter from a or from b.
+---code
+def interleave(a, b, c):
+    if len(a) + len(b) != len(c):
+        return False
+    def go(i, j):
+        if i + j == len(c):
+            return True
+        return (i < len(a) and a[i] == c[i + j] and go(i + 1, j)
+                or j < len(b) and b[j] == c[i + j] and go(i, j + 1))
+    return go(0, 0)
+---count
+Two choices for each letter.
+Space: the open calls.
+---next
+How many different pairs (i, j) are there?
+== best O(m · n) | O(n) | Best: a table with one row
+`row[j]`: can the first i letters of a and the first j of b make the beginning of c?
+---count
+One step for each pair.
+Space: one row.
+== run
+hide: a, b, c, i, j
+run: interleave("ab", "ac", "aacb") | Both texts start with "a"
+---
+def interleave(a, b, c):
+    if len(a) + len(b) != len(c):
+        return False
+    row = [True] + [False] * len(b)
+    for j in range(1, len(b) + 1):
+        row[j] = row[j - 1] and b[j - 1] == c[j - 1]
+    for i in range(1, len(a) + 1):
+        row[0] = row[0] and a[i - 1] == c[i - 1]
+        for j in range(1, len(b) + 1):
+            row[j] = row[j] and a[i - 1] == c[i + j - 1] or row[j - 1] and b[j - 1] == c[i + j - 1]      #: Can "{a[:i]}" and "{b[:j]}" make "{c[:i + j]}"? {"Yes" if row[j] else "No"}.
+    return row[-1]
+#### ticket_cost | Minimum Cost for Tickets | 983 | DP, line | extra | 18 | dp-line
+You travel on certain `days`. A ticket for 1 day costs `p1`, for 7 days `p7`, for 30 days `p30`. What is the smallest total price?
+== hints
+What does the last ticket look like? It lasts 1, 7 or 30 days.
+The best price until today = the price of this ticket + the best price before it began.
+On a day without travel, nothing changes.
+== tests
+ticket_cost([1, 4, 6, 7, 8, 20], 2, 7, 15) -> 11
+ticket_cost([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 30, 31], 2, 7, 15) -> 17
+ticket_cost([5], 2, 7, 15) -> 2
+ticket_cost([], 2, 7, 15) -> 0
+== why
+"Which choice was the **last** one?" is the question for nearly every one-dimensional table. If a ticket reaches back before day 0, the price before it is 0: `max(0, d - length)`.
+== ask
+Are the days sorted? | Yes, from 1 to 365.
+== way Brute force: try all tickets | O(3ⁿ) | O(n)
+On each travel day, try all three tickets.
+---code
+def ticket_cost(days, p1, p7, p30):
+    def go(i):
+        if i == len(days):
+            return 0
+        best = float("inf")
+        for length, price in ((1, p1), (7, p7), (30, p30)):
+            j = i
+            while j < len(days) and days[j] < days[i] + length:
+                j += 1
+            best = min(best, price + go(j))
+        return best
+    return go(0)
+---count
+Three choices for each day.
+Space: the open calls.
+---next
+go(5) is computed again and again. What is the table?
+== best O(last day) | O(last day) | Best: one price for each day
+`best[d]`: the cheapest price for all trips until day d.
+---count
+Three choices for each day of the calendar.
+Space: one number for each day.
+== run
+hide: days, travel, last
+show: best=best[:d + 1]
+run: ticket_cost([1, 3, 4, 5, 7], 2, 7, 15) | Five days in one week
+---
+def ticket_cost(days, p1, p7, p30):
+    travel, last = set(days), max(days, default=0)
+    best = [0] * (last + 1)
+    for d in range(1, last + 1):
+        if d not in travel:              #: Day {d}: no travel. The price stays {best[d - 1]}. || Day {d}: you travel. Compare three tickets.
+            best[d] = best[d - 1]
+        else:
+            best[d] = min(best[d - 1] + p1, best[max(0, d - 7)] + p7, best[max(0, d - 30)] + p30)    #: 1 day: {best[d - 1] + p1}. 7 days: {best[max(0, d - 7)] + p7}. 30 days: {best[max(0, d - 30)] + p30}. The smallest is {best[d]}.
+    return best[last]
+#### min_interval | Smallest Interval for Each Query | 1851 | Heap, greedy | extra | 25 | hp-greedy
+For each number in `queries`, find the **size** of the smallest interval `[a, b]` that contains it (size = b − a + 1), or −1.
+== hints
+The order of the queries is yours to choose. What if you answer them from small to large?
+Then intervals only come in, as soon as they have begun. Which one do you want on top?
+The smallest. If the top one is already over, throw it away.
+== tests
+min_interval([[1, 4], [2, 4], [3, 6], [4, 4]], [2, 3, 4, 5]) -> [3, 3, 1, 4]
+min_interval([[2, 3], [2, 5], [1, 8], [20, 25]], [2, 19, 5, 22]) -> [2, -1, 4, 6]
+min_interval([], [1]) -> [-1]
+min_interval([[1, 1]], []) -> []
+== why
+Two ideas: answer the queries **in your own order** ("offline"), and delete from the heap **late**, only when a finished interval is on top. Both appear in many hard problems. An event system, such as "which model version was active then?", works like this.
+== ask
+Must the answers keep the order of the queries? | Yes.
+== way Brute force: every interval for every query | O(n · q) | O(1)
+Look at all intervals for each number.
+---code
+def min_interval(intervals, queries):
+    return [min((b - a + 1 for a, b in intervals if a <= q <= b), default=-1) for q in queries]
+---count
+n intervals for each of q queries.
+Space: nothing.
+---next
+Two neighbouring queries have almost the same intervals. In which order should you answer?
+== best O(n log n + q log q) | O(n + q) | Best: sorted queries and a heap
+Put in all intervals that have begun. Remove the top as long as it is over.
+---count
+Each interval goes in once and out once.
+Space: the heap and the answers.
+== run
+heap: heap
+hide: intervals, queries, a, b, i
+run: min_interval([[1, 4], [2, 4], [3, 6]], [5, 2]) | Answer 2 first, then 5
+---
+import heapq
+
+def min_interval(intervals, queries):
+    intervals, i, heap, answer = sorted(intervals), 0, [], {}
+    for q in sorted(queries):
+        while i < len(intervals) and intervals[i][0] <= q:
+            a, b = intervals[i]
+            heapq.heappush(heap, (b - a + 1, b))         #: For the query {q}: the interval {intervals[i]} has begun. Put in (size {b - a + 1}, end {b}).
+            i += 1
+        while heap and heap[0][1] < q:
+            heapq.heappop(heap)          #: The top one ended before {q}. Throw it away.
+        answer[q] = heap[0][0] if heap else -1           #: The answer for {q} is {answer[q]}.
+    return [answer[q] for q in queries]
+#### browser_history | Design Browser History | 1472 | Design, versions | extra | 14 | de-more
+Build a browser tab: `visit(url)` opens a page and deletes everything that was "forward". `back(n)` and `forward(n)` go up to n pages and return the page where you are.
+== hints
+Two stacks work, as for undo and redo. What does `back(50)` cost then?
+Keep one list and your place in it. What must `visit` cut off?
+== tests
+replay(lambda: BrowserHistory("a"), ("visit", "b"), ("visit", "c"), ("back", 1), ("back", 1), ("forward", 1), ("visit", "d"), ("forward", 2), ("back", 2), ("back", 7)) -> [None, None, "b", "a", "b", None, "d", "a", "a"]
+replay(lambda: BrowserHistory("x"), ("back", 3), ("forward", 3)) -> ["x", "x"]
+== why
+Do not cut the list: remember where it ends. Old entries behind `last` are simply overwritten. So every operation is O(1). "Mark it as invalid and do not delete it" is a common trick in databases, too.
+== ask
+What if there are fewer than n pages? | Go as far as possible.
+== way First version: two stacks | O(n) for back | O(pages)
+One stack for the past, one for the future.
+---code
+class BrowserHistory:
+    def __init__(self, home):
+        self.past, self.future = [home], []
+
+    def visit(self, url):
+        self.past.append(url)
+        self.future = []
+
+    def back(self, n):
+        while n and len(self.past) > 1:
+            self.future.append(self.past.pop())
+            n -= 1
+        return self.past[-1]
+
+    def forward(self, n):
+        while n and self.future:
+            self.past.append(self.future.pop())
+            n -= 1
+        return self.past[-1]
+---count
+`back(n)` moves n pages.
+Space: all pages.
+---next
+Could you move in one step?
+== best O(1) | O(pages) | Best: a list, a place and an end
+`back` and `forward` only change a number.
+---count
+Each operation is a few steps.
+Space: all pages.
+== run
+trace: visit, back, forward
+hide: self, url, n
+show: pages=self.pages ;; at=self.at ;; last=self.last
+run: replay(lambda: BrowserHistory("a"), ("visit", "b"), ("visit", "c"), ("back", 2), ("visit", "d"), ("forward", 1)) | Visit, back, visit
+---
+class BrowserHistory:
+    def __init__(self, home):
+        self.pages, self.at, self.last = [home], 0, 0
+
+    def visit(self, url):
+        self.at += 1
+        if self.at < len(self.pages):
+            self.pages[self.at] = url    #: Write "{url}" over the old page at place {self.at}. Everything behind it is no longer valid.
+        else:
+            self.pages.append(url)       #: Add "{url}" at the end, at place {self.at}.
+        self.last = self.at
+
+    def back(self, n):
+        self.at = max(0, self.at - n)
+        return self.pages[self.at]       #: Go back. Now at place {self.at}: "{self.pages[self.at]}".
+
+    def forward(self, n):
+        self.at = min(self.last, self.at + n)
+        return self.pages[self.at]       #: Go forward, at most to place {self.last}. Now at place {self.at}: "{self.pages[self.at]}".
+#### file_system | In-Memory File System | 588 | Design, versions | extra | 25 | de-more
+Build a small file system: `mkdir(path)` makes all missing folders. `write(path, text)` adds text to a file and creates it if needed. `read(path)` returns the text. `ls(path)` returns the sorted names in a folder, or only the name for a file.
+== hints
+A folder holds names, and behind each name is a folder or a file. Which structure is that?
+A tree of dicts, like a [trie](#ti-basics) with names in place of letters.
+Write one helper that walks along a path. Every method uses it.
+== tests
+replay(FileSystem, ("ls", "/"), ("mkdir", "/a/b"), ("write", "/a/b/f", "hi"), ("ls", "/"), ("read", "/a/b/f"), ("write", "/a/b/f", "!"), ("read", "/a/b/f"), ("ls", "/a/b/f")) -> [[], None, None, ["a"], "hi", None, "hi!", ["f"]]
+replay(FileSystem, ("write", "/z", "1"), ("mkdir", "/m"), ("ls", "/")) -> [None, None, ["m", "z"]]
+== why
+The common helper is the point: four methods, one walk. Good follow-ups to prepare: delete, move, sizes of folders, permissions, and several users at the same time. This is a typical practical round: clean code matters more than a trick.
+== ask
+Does write replace the text or add to it? | It adds.
+Can a file and a folder have the same name? | No.
+== way First version: a dict of full paths | O(all paths) for ls | O(all paths)
+Each full path is a key.
+---code
+class FileSystem:
+    def __init__(self):
+        self.files, self.folders = {}, {"/"}
+
+    def _parents(self, path):
+        parts = path.strip("/").split("/")
+        for i in range(1, len(parts)):
+            self.folders.add("/" + "/".join(parts[:i]))
+
+    def mkdir(self, path):
+        self._parents(path)
+        self.folders.add(path)
+
+    def write(self, path, text):
+        self._parents(path)
+        self.files[path] = self.files.get(path, "") + text
+
+    def read(self, path):
+        return self.files[path]
+
+    def ls(self, path):
+        if path in self.files:
+            return [path.rsplit("/", 1)[1]]
+        start = path.rstrip("/") + "/"
+        return sorted({p[len(start):].split("/")[0] for p in [*self.files, *self.folders] if p.startswith(start) and p != start})
+---count
+`ls` looks at every path. Reading and writing are fast.
+Space: each path is stored in full.
+---next
+`ls` is slow, and moving a folder would change all its keys. Which structure looks like folders?
+== best O(length of the path) | O(all names) | Best: a tree of dicts
+A folder is a dict, a file is a text.
+---count
+Each method walks along one path. `ls` also sorts the names of one folder.
+Space: each name once.
+== run
+trace: mkdir, write, ls
+hide: self, path, text, folder, name, node
+show: tree=self.root
+run: replay(FileSystem, ("mkdir", "/a/b"), ("write", "/a/f", "hi"), ("ls", "/a")) | A folder and a file
+---
+class FileSystem:
+    def __init__(self):
+        self.root = {}
+
+    def _walk(self, parts):
+        node = self.root
+        for p in parts:
+            node = node.setdefault(p, {})        # make the folder if it is missing
+        return node
+
+    def _parts(self, path):
+        return [p for p in path.split("/") if p]
+
+    def mkdir(self, path):
+        self._walk(self._parts(path))            #: Walk along {path}. Missing folders are made on the way.
+
+    def write(self, path, text):
+        *folders, name = self._parts(path)
+        folder = self._walk(folders)
+        folder[name] = folder.get(name, "") + text       #: Walk to the folder, then add "{text}" to the file {name}.
+
+    def read(self, path):
+        return self._walk(self._parts(path))
+
+    def ls(self, path):
+        node = self._walk(self._parts(path))
+        return sorted(node) if isinstance(node, dict) else [self._parts(path)[-1]]       #: Walk to {path}. {"It is a folder: return its names." if isinstance(node, dict) else "It is a file: return only its name."}
+#### detect_squares | Detect Squares | 2013 | Design, basics | extra | 20 | de-basics
+`add(x, y)` stores a point, and the same point can come several times. `count(x, y)` returns in how many ways you can choose three stored points that form a square with (x, y). The sides are parallel to the axes.
+== hints
+Four corners. How many of them do you have to **choose**, until the others are fixed?
+One: the corner on the diagonal. It must have the same distance in x and in y.
+The two others are then known. Multiply the counts of all three.
+== tests
+replay(DetectSquares, ("add", 3, 10), ("add", 11, 2), ("add", 3, 2), ("count", 11, 10), ("count", 14, 8), ("add", 11, 2), ("count", 11, 10)) -> [None, None, None, 1, 0, None, 2]
+replay(DetectSquares, ("count", 0, 0), ("add", 0, 0), ("count", 0, 0)) -> [0, None, 0]
+== why
+"Choose the item that fixes the rest" turns three loops into one. Do not forget that a square needs a side longer than 0. Multiply the counts, because every copy of a point is its own way.
+== ask
+Can a point come twice? | Yes, and each copy counts.
+== way First version: choose two corners | O(n²) per count | O(n)
+For each pair of stored points, test whether a square is possible.
+---code
+from collections import Counter
+
+class DetectSquares:
+    def __init__(self):
+        self.points = Counter()
+
+    def add(self, x, y):
+        self.points[x, y] += 1
+
+    def count(self, x, y):
+        total = 0
+        same_x = [p for p in self.points if p[0] == x and p[1] != y]
+        same_y = [p for p in self.points if p[1] == y and p[0] != x]
+        for a in same_x:
+            for b in same_y:
+                if abs(a[1] - y) == abs(b[0] - x):
+                    total += self.points[a] * self.points[b] * self.points[b[0], a[1]]
+        return total
+---count
+Pairs of points in the same column and the same row.
+Space: the points.
+---next
+Which single corner decides the two others?
+== best O(n) per count | O(n) | Best: choose the corner on the diagonal
+For each point on a diagonal, look up the two other corners.
+---count
+One pass over the different points, with two lookups each.
+Space: the points.
+== run
+trace: count
+hide: self, x, y, a, b, n
+show: total=total
+run: replay(DetectSquares, ("add", 3, 10), ("add", 11, 2), ("add", 3, 2), ("count", 11, 10)) | One square
+---
+from collections import Counter
+
+class DetectSquares:
+    def __init__(self):
+        self.points = Counter()
+
+    def add(self, x, y):
+        self.points[x, y] += 1
+
+    def count(self, x, y):
+        total = 0
+        for (a, b), n in list(self.points.items()):
+            if a != x and abs(a - x) == abs(b - y):      #: ({a}, {b}) is on a diagonal of ({x}, {y}). Look up ({a}, {y}) and ({x}, {b}). || ({a}, {b}) is not on a diagonal of ({x}, {y}).
+                total += n * self.points[a, y] * self.points[x, b]       #: Ways so far: {total}.
+        return total

@@ -7,7 +7,7 @@
 <li><strong>Write clean Python</strong> without looking anything up.</li>
 <li><strong>Explain it aloud</strong>: the idea, the time, the space, and what could break.</li>
 </ul>
-<p>Difficult contest problems, bit puzzles and rare algorithms are left out on purpose.</p>
+<p>Contest problems and algorithms that almost nobody asks for are left out on purpose.</p>
 <h2>What AI and ML interviews ask</h2>
 <p>There are two kinds of coding round, and often some questions about Python itself. The same ideas appear in all of them.</p>
 <table class="stack">
@@ -42,7 +42,7 @@
 <figure class="lp"><ol><li><b>Read a pattern</b><span class="tm0">20 to 30 min</span><p>The idea first, then the slow way, then the fast way.</p></li><li><b>Watch the dry run</b><span class="tm0">step by step</span><p>Say what will happen before you press Next. Then change the input.</p></li><li><b>Write it yourself</b><span class="tm0">empty editor</span><p>No looking. Use the hints one at a time.</p></li><li><b>Repeat it later</b><span class="tm0">next day, next week</span><p>If you cannot write it again, you have read it and not learned it.</p></li></ol></figure>
 <p>The third step matters most. Reading a solution feels like knowing it, but the interview tests writing.</p>
 <p><strong>A dry run</strong> means that you play the computer: you follow the code with a small input and write down every variable after each step. The dry runs on this site come from the real code, recorded while it ran.</p>
-<h2>The plan: 22 weeks, 4 to 6 hours a week</h2>
+<h2>The plan: 23 weeks, 4 to 6 hours a week</h2>
 <p>Follow the sidebar from top to bottom. Each topic uses only what came before it. With more hours a day, you can do two weeks in one.</p>
 <table class="stack">
 <thead>
@@ -96,7 +96,7 @@
 <tr>
 <td><strong>9</strong></td>
 <td><a href="#ll-basics">Linked lists</a></td>
-<td>Reverse, Middle, Cycle, Remove Nth, Merge Two Lists, Add Two Numbers</td>
+<td>Reverse, Middle, Cycle, Remove Nth, Merge Two Lists, Add Two Numbers, Copy with Random Pointer</td>
 </tr>
 <tr>
 <td><strong>10</strong></td>
@@ -105,75 +105,80 @@
 </tr>
 <tr>
 <td><strong>11</strong></td>
-<td><a href="#tr-basics">Trees</a></td>
-<td>Maximum Depth, Invert, Diameter, Level Order, Common Ancestor, Validate BST, Kth Smallest, Serialize</td>
+<td><a href="#tr-basics">Trees</a>: the <a href="#tr-walk">three orders</a>, depth first, level by level</td>
+<td>Pre-order, In-order, Post-order, Maximum Depth, Invert, Diameter, Level Order, Zigzag, Right Side View</td>
 </tr>
 <tr>
 <td><strong>12</strong></td>
+<td><a href="#tr-bst">Trees</a>: search trees, build, change</td>
+<td>Validate BST, Kth Smallest, Delete a Node, BST Iterator, Common Ancestor, Serialize</td>
+</tr>
+<tr>
+<td><strong>13</strong></td>
 <td><a href="#hp-basics">Heaps</a> and <a href="#ti-basics">tries</a></td>
 <td>Kth Largest in a Stream, Closest Points, Merge K Lists, Median of a Stream, Trie, Suggestions</td>
 </tr>
 <tr>
-<td><strong>13</strong></td>
-<td><a href="#gr-basics">Graphs</a>: grids, fewest steps, order</td>
-<td>Islands, Rotting Oranges, Course Schedule</td>
-</tr>
-<tr>
 <td><strong>14</strong></td>
-<td><a href="#gr-weight">Graphs</a>: costs, union-find</td>
-<td>Network Delay, Components, Accounts Merge</td>
+<td><a href="#gr-basics">Graphs</a>: <a href="#gr-walk">walks</a>, grids, fewest steps, order</td>
+<td>Islands, Clone Graph, Rotting Oranges, Course Schedule</td>
 </tr>
 <tr>
 <td><strong>15</strong></td>
-<td><a href="#bt-basics">Backtracking</a></td>
-<td>Subsets, Permutations, Combination Sum, Generate Parentheses, Word Search</td>
+<td><a href="#gr-weight">Graphs</a>: costs, networks, union-find</td>
+<td>Network Delay, Connect All Points, Components, Accounts Merge</td>
 </tr>
 <tr>
 <td><strong>16</strong></td>
-<td><a href="#dp-basics">Dynamic programming</a>: one line, picking items</td>
-<td>Climbing Stairs, House Robber, Word Break, Coin Change, Partition</td>
+<td><a href="#bt-basics">Backtracking</a>, <a href="#gd-basics">greedy</a></td>
+<td>Subsets, Permutations, Combination Sum, Word Search, Jump Game II, Gas Station, Partition Labels</td>
 </tr>
 <tr>
 <td><strong>17</strong></td>
+<td><a href="#dp-basics">Dynamic programming</a>: one line, picking items</td>
+<td>Climbing Stairs, House Robber, Word Break, Coin Change, Knapsack, Partition</td>
+</tr>
+<tr>
+<td><strong>18</strong></td>
 <td><a href="#dp-grid">Dynamic programming</a>: grids, two texts, sequences</td>
 <td>Unique Paths, Minimum Path Sum, LCS, Edit Distance, LIS</td>
 </tr>
 <tr>
-<td><strong>18</strong></td>
-<td><a href="#de-basics">Design</a></td>
-<td>LRU Cache, Random Set, Rate Limiter</td>
+<td><strong>19</strong></td>
+<td><a href="#bi-basics">Bits, math and random</a>, <a href="#de-basics">design</a></td>
+<td>Single Number, Fast Power, Count Primes, Sample from a Stream, Shuffle, LRU Cache, Random Set, Rate Limiter</td>
 </tr>
 <tr>
-<td><strong>19</strong></td>
+<td><strong>20</strong></td>
 <td><a href="#numpy">NumPy</a>, <a href="#ml-basics">classic ML</a></td>
 <td>Top K Documents, <button type="button" class="tm" data-n="Softmax" data-x="Turns any list of scores into probabilities that add up to 1. The largest score gets the largest share.">Softmax</button>, K-means, Logistic Regression, AUC, PCA</td>
 </tr>
 <tr>
-<td><strong>20</strong></td>
+<td><strong>21</strong></td>
 <td><a href="#nn-basics">Neural networks</a>, <a href="#nn-torch">PyTorch</a></td>
 <td>Cross-Entropy, Backpropagation, Adam, Convolution, Fix a Training</td>
 </tr>
 <tr>
-<td><strong>21</strong></td>
+<td><strong>22</strong></td>
 <td><a href="#lm-basics">Transformers and LLMs</a></td>
 <td>Attention, Multi-Head, KV Cache, Sampling, Fix a Transformer</td>
 </tr>
 <tr>
-<td><strong>22</strong></td>
+<td><strong>23</strong></td>
 <td><a href="#practical">AI tools</a>, <a href="#mock">mock interview</a></td>
 <td>Chunks, BM25, Retry, Agent Loop, Tool Calls, Cohen's Kappa</td>
 </tr>
 </tbody>
 </table>
 <div class="note"><h4>You use Python every day?</h4><p>Do not read weeks 1 and 2 from the beginning. Do the <a href="#py-drills">drills for core</a> and <a href="#pa-drills">advanced Python</a> first, and read only the pages behind the ones you get wrong.</p></div>
-<div class="note"><h4>Is your interview for an LLM or ML role?</h4><p>Do weeks 19 to 22 earlier, for example after week 11, and come back to the other topics later. They need almost nothing from trees, graphs or dynamic programming.</p></div>
+<div class="note"><h4>Is your interview for an LLM or ML role?</h4><p>Do weeks 20 to 23 earlier, for example after week 12, and come back to the other topics later. They need almost nothing from trees, graphs or dynamic programming.</p></div>
 <h3>Only four weeks left?</h3>
 <p>Do only the "Must do" problems, and skip the parts called "Go deeper". Take the topics in this order of value for AI and ML roles:</p>
 <ol>
 <li><button type="button" class="tm" data-n="Hash map" data-x="A dict in Python. It finds a key in about the same short time, however many keys it holds.">Hash map</button>, two pointers, sliding window, and <a href="#numpy">NumPy</a>.</li>
 <li><a href="#pa-deco">Decorators</a>, <a href="#pa-gen">generators</a> and the <a href="#py-names">five Python traps</a>.</li>
 <li>The twelve tasks under <a href="#ml-basics">"Do these first"</a> of the AI and ML section. They cover most reported ML coding rounds.</li>
-<li>Strings, binary search, stacks.</li>
+<li>Strings, binary search, stacks, and <a href="#bi-random">random numbers in code</a>.</li>
 <li>Trees, heaps, graphs.</li>
 <li>Dynamic programming (the first two lessons), LRU Cache, and <a href="#practical">AI tools</a>.</li>
 </ol>

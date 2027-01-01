@@ -35,6 +35,11 @@ In many greedy problems, one item sets the limit. Build the frame with it, and f
 Take an item out, use it, and push it back **after** the next one is taken. So it cannot be chosen twice in a row, and you need no extra check.
 @end
 
+## Worked example 3: answer the questions in your own order
+@ladder min_interval
+
+@dry min_interval
+
 ## Go deeper: work on several machines
 **Task.** Each job goes to the machine that is free first. When does each job start? The heap holds the times when the machines are free. This is also how you simulate GPU workers that serve requests.
 
@@ -60,4 +65,4 @@ print(starts([(0, 5), (1, 3), (2, 2), (3, 1)], 2))
 - **Pushing back too early.** Then the same item is chosen again.
 
 ## Practise
-{{task_scheduler}} {{reorganize}} {{last_stone}} {{meeting_rooms}}
+{{task_scheduler}} {{reorganize}} {{last_stone}} {{meeting_rooms}} {{min_interval}}

@@ -24,10 +24,13 @@ dp-ai | Viterbi | The best way into each state
 | "not next to each other" | [Take it or leave it](#dp-line) |
 | "split into words" | [One line](#dp-line) |
 | "coins", "capacity", "two equal halves" | [Pick items](#dp-pick) |
+| "choose items", "two groups", "plus or minus" | [Knapsack family](#dp-knap) |
+| "from i to j", "burst", "merge neighbours", "palindrome" with gaps | [Intervals](#dp-inter) |
 | "only right or down" | [Grid](#dp-grid) |
 | "change one text into another", "common" | [Two texts](#dp-two) |
 | "rising", "increasing" | [Ends here](#dp-seq) |
-| "buy and sell with a rule" | [States](#dp-seq) |
+| "buy and sell with a rule" | [Stock problems](#dp-stock) |
+| "in a tree", or n is at most 20 | [Trees and sets](#dp-more) |
 | "most likely sequence" | [Viterbi](#dp-ai) |
 
 @trick Read the limits

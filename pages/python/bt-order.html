@@ -6,31 +6,13 @@
 <div class="trick" ><h4>Trick: Two changes from subsets</h4><p>The loop starts at 0 and not at <code>start</code>, and a <code>used</code> set prevents taking an item twice. The rest of the template is the same.</p></div>
 <h2>Go deeper</h2>
 <h3>Equal items</h3>
-<p><strong>Task.</strong> <code>[1, 1, 2]</code> has only 3 different orders. Count the items. At each place, try each <strong>value</strong> once, if some of it is left.</p>
-<div class="io"><pre data-lang="python" data-file="Orders with equal items"><code>from collections import Counter
-
-def orders(nums):
-    left, out, path = Counter(nums), [], []
-    def go():
-        if len(path) == len(nums):
-            out.append(path[:])
-            return
-        for x in left:
-            if left[x]:
-                left[x] -= 1
-                path.append(x)
-                go()
-                path.pop()
-                left[x] += 1
-    go()
-    return out
-
-print(orders([1, 1, 2]))</code></pre><pre data-lang="out" data-file="Output"><code>[[1, 1, 2], [1, 2, 1], [2, 1, 1]]</code></pre></div>
+<div class="lad" data-id="permutations_unique"><script type="application/json">{"id": "permutations_unique", "t": "Permutations II", "app": [{"n": "Brute force: all orders, and a set", "t": "O(n! · n)", "s": "O(n! · n)", "i": "<p>Make every order, and let a set remove the doubles.<\/p>", "c": "from itertools import permutations\n\ndef permutations_unique(a):\n    return sorted(map(list, set(permutations(a))))\n", "k": ["Always n! orders, also if all numbers are equal.", "Space: the set."], "q": "For twelve equal numbers, you make 479 million orders to return one."}, {"n": "Best: a counter", "t": "O(number of results · n)", "s": "O(n)", "i": "<p>At each place, try every value of which something is left.<\/p>", "c": "from collections import Counter\n\ndef permutations_unique(a):\n    left, out, path = Counter(a), [], []\n    def go():\n        if len(path) == len(a):\n            out.append(path[:])\n            return\n        for x in sorted(left):\n            if left[x]:\n                left[x] -= 1\n                path.append(x)\n                go()\n                path.pop()\n                left[x] += 1\n    go()\n    return out\n", "k": ["Every path leads to a result. No work is thrown away.", "Space: the counter and one path."], "q": ""}], "why": "<p>With a counter, doubles <strong>cannot<\/strong> appear, and there is nothing to skip. The other way sorts and skips <code>a[i] == a[i - 1]<\/code> if the one before is not in use. It is right, but hard to explain. The number of results is n! divided by the factorial of each count.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Permutations II<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Permutations II","file":"permutations_unique.py","code":"from collections import Counter\n\ndef permutations_unique(a):\n    left, out, path = Counter(a), [], []\n    def go():\n        if len(path) == len(a):\n            out.append(path[:])\n            return\n        for x in sorted(left):\n            if left[x]:\n                left[x] -= 1\n                path.append(x)\n                go()\n                path.pop()\n                left[x] += 1\n    go()\n    return out","runs":[{"steps":[{"l":12,"n":"Put 1 at place 1. Left over: {1: 1, 2: 1}.","v":[["left",{"d":[["1","1"],["2","1"]]}],["out",{"a":[]}],["path",{"a":["1"]}],["left over",{"d":[["1","1"],["2","1"]]}]]},{"l":12,"n":"Put 1 at place 2. Left over: {1: 0, 2: 1}.","v":[["left",{"d":[["1","0"],["2","1"]]}],["out",{"a":[]}],["path",{"a":["1","1"]}],["left over",{"d":[["1","0"],["2","1"]]}]]},{"l":12,"n":"Put 2 at place 3. Left over: {1: 0, 2: 0}.","v":[["left",{"d":[["1","0"],["2","0"]]}],["out",{"a":[]}],["path",{"a":["1","1","2"]}],["left over",{"d":[["1","0"],["2","0"]]}]]},{"l":7,"n":"Complete: [1, 1, 2].","v":[["left",{"d":[["1","0"],["2","0"]]}],["out",{"g":[["1","1","2"]]}],["path",{"a":["1","1","2"]}],["left over",{"d":[["1","0"],["2","0"]]}]]},{"l":12,"n":"Put 2 at place 2. Left over: {1: 1, 2: 0}.","v":[["left",{"d":[["1","1"],["2","0"]]}],["out",{"g":[["1","1","2"]]}],["path",{"a":["1","2"]}],["left over",{"d":[["1","1"],["2","0"]]}]]},{"l":12,"n":"Put 1 at place 3. Left over: {1: 0, 2: 0}.","v":[["left",{"d":[["1","0"],["2","0"]]}],["out",{"g":[["1","1","2"]]}],["path",{"a":["1","2","1"]}],["left over",{"d":[["1","0"],["2","0"]]}]]},{"l":7,"n":"Complete: [1, 2, 1].","v":[["left",{"d":[["1","0"],["2","0"]]}],["out",{"g":[["1","1","2"],["1","2","1"]]}],["path",{"a":["1","2","1"]}],["left over",{"d":[["1","0"],["2","0"]]}]]},{"l":12,"n":"Put 2 at place 1. Left over: {1: 2, 2: 0}.","v":[["left",{"d":[["1","2"],["2","0"]]}],["out",{"g":[["1","1","2"],["1","2","1"]]}],["path",{"a":["2"]}],["left over",{"d":[["1","2"],["2","0"]]}]]},{"l":12,"n":"Put 1 at place 2. Left over: {1: 1, 2: 0}.","v":[["left",{"d":[["1","1"],["2","0"]]}],["out",{"g":[["1","1","2"],["1","2","1"]]}],["path",{"a":["2","1"]}],["left over",{"d":[["1","1"],["2","0"]]}]]},{"l":12,"n":"Put 1 at place 3. Left over: {1: 0, 2: 0}.","v":[["left",{"d":[["1","0"],["2","0"]]}],["out",{"g":[["1","1","2"],["1","2","1"]]}],["path",{"a":["2","1","1"]}],["left over",{"d":[["1","0"],["2","0"]]}]]},{"l":7,"n":"Complete: [2, 1, 1].","v":[["left",{"d":[["1","0"],["2","0"]]}],["out",{"g":[["1","1","2"],["1","2","1"],["2","1","1"]]}],["path",{"a":["2","1","1"]}],["left over",{"d":[["1","0"],["2","0"]]}]]}],"res":"[[1, 1, 2], [1, 2, 1], [2, 1, 1]]","tab":null,"call":"permutations_unique([1, 1, 2])","label":"Three orders"}]}</script></div>
 <div class="trick" ><h4>Trick: A Counter in place of sort and skip</h4><p>With a count for each value, doubles cannot appear. It is easier to explain than the rule with <code>used[i - 1]</code>.</p></div>
 <h3>Only the next order</h3>
 <p>If you need only the order that comes after the current one, do not build all of them. <a href="#in-place">Next Permutation</a> does it in O(n).</p>
 <h3>The best order</h3>
-<p>"In which order should I visit n cities?" has n! answers. For n up to about 20, dynamic programming over sets does it in O(n² · 2ⁿ). For large n, one uses good guesses in place of the exact best.</p>
+<p>"In which order should I visit n cities?" has n! answers. For n up to about 20, <a href="#dp-more">dynamic programming over sets</a> does it in O(n² · 2ⁿ). For large n, one uses good guesses in place of the exact best.</p>
 <h2>Common mistakes</h2>
 <ul>
 <li><strong><code>if x in path</code>.</strong> It works, but it is O(n) for each check. Use a set.</li>
@@ -38,4 +20,4 @@ print(orders([1, 1, 2]))</code></pre><pre data-lang="out" data-file="Output"><co
 <li><strong>A set of values</strong> when values can repeat. Then use positions or a Counter.</li>
 </ul>
 <h2>Practise</h2>
-<p><a class="solve" href="#problems" data-lab="permutations">Permutations</a> <a class="solve" href="#problems" data-lab="next_permutation">Next Permutation</a></p>
+<p><a class="solve" href="#problems" data-lab="permutations">Permutations</a> <a class="solve" href="#problems" data-lab="permutations_unique">Permutations II</a> <a class="solve" href="#problems" data-lab="next_permutation">Next Permutation</a></p>

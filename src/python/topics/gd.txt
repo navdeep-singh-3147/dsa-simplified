@@ -1,0 +1,804 @@
+@topic Greedy
+#### jump_ii | Jump Game II | 45 | Greedy, reach | must | 18 | gd-reach
+From place `i` you can jump at most `nums[i]` places forward. What is the smallest number of jumps to the last place? You can always reach it.
+== hints
+Which places can you reach with one jump? With two?
+These are rings, as in a breadth-first search. Here each ring is a part of the list without gaps.
+Walk through the list. Remember the end of the current ring, and the farthest place that you could reach from it.
+== tests
+min_jumps([2, 3, 1, 1, 4]) -> 2
+min_jumps([2, 3, 0, 1, 4]) -> 2
+min_jumps([0]) -> 0
+min_jumps([1, 1, 1]) -> 2
+big: min_jumps([1] * 100000) -> 99999
+== why
+You never decide **where** to jump. You only count when a jump is needed: at the end of the ring. That is why it is greedy and still right. The loop stops before the last place, because you do not have to jump from there. Forgetting this gives one jump too many.
+== ask
+Can the last place always be reached? | Yes.
+== way Brute force: dynamic programming | O(n²) | O(n)
+For each place, the fewest jumps from any earlier place that reaches it.
+---code
+def min_jumps(nums):
+    best = [0] + [len(nums)] * (len(nums) - 1)
+    for i, far in enumerate(nums):
+        for j in range(i + 1, min(i + far + 1, len(nums))):
+            best[j] = min(best[j], best[i] + 1)
+    return best[-1]
+---count
+Each place updates up to n later ones.
+Space: one number for each place.
+---next
+best = [0, 1, 1, 2, 2]: it never goes down. What does this tell you?
+== best O(n) | O(1) | Best: ring by ring
+All places with the same number of jumps stand next to each other. So two borders are enough.
+---count
+One pass.
+Space: three numbers.
+== run
+ptr nums: i
+run: min_jumps([2, 3, 1, 1, 4]) | Two jumps
+---
+def min_jumps(nums):
+    jumps = end = far = 0
+    for i in range(len(nums) - 1):
+        far = max(far, i + nums[i])      #: From place {i} you reach place {i + nums[i]}. The farthest so far is {far}.
+        if i == end:                     #: Place {i} is the end of this ring. One more jump is needed. || The ring goes on to place {end}. No decision yet.
+            jumps, end = jumps + 1, far
+    return jumps
+#### gas_station | Gas Station | 134 | Greedy, reach | must | 18 | gd-reach
+Stations stand in a circle. At station `i` you get `gas[i]`, and the way to the next one costs `cost[i]`. You start with an empty tank. At which station must you start to drive once around? Return −1 if it is impossible.
+== hints
+When is it impossible at all? Compare the two sums.
+You start at a and run dry just before b. Can any station between a and b be a good start?
+No: you came to each of them with at least 0 in the tank. So continue the search **behind** the place where you ran dry.
+== tests
+start_station([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]) -> 3
+start_station([2, 3, 4], [3, 4, 3]) -> -1
+start_station([5], [4]) -> 0
+start_station([3, 1, 1], [1, 2, 2]) -> 0
+big: start_station([0] * 99999 + [100000], [1] * 100000) -> 99999
+== why
+The argument is the whole task, so say it: if you fail from a at place b, every start between them fails too, because it would begin with an empty tank in place of something left over. So all of them are skipped at once. The second fact: if the total is not negative, a start always exists.
+== ask
+Is there only one answer? | If there is one, yes, in this task.
+== way Brute force: try every start | O(n²) | O(1)
+Drive from each station until you are around or run dry.
+---code
+def start_station(gas, cost):
+    n = len(gas)
+    for s in range(n):
+        tank = 0
+        for k in range(n):
+            tank += gas[(s + k) % n] - cost[(s + k) % n]
+            if tank < 0:
+                break
+        else:
+            return s
+    return -1
+---count
+n starts with up to n steps.
+Space: one number.
+---next
+You failed from station 0 at station 7. Do you really have to try stations 1 to 6?
+== best O(n) | O(1) | Best: skip all failed starts
+One pass. When the tank is below 0, begin again with the next station.
+---count
+One pass.
+Space: three numbers.
+== run
+ptr gas: i
+show: cost=cost
+run: start_station([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]) | Start at station 3
+---
+def start_station(gas, cost):
+    total = tank = start = 0
+    for i in range(len(gas)):
+        gain = gas[i] - cost[i]
+        total += gain
+        tank += gain
+        if tank < 0:                     #: After station {i} the tank is {tank}. No station from {start} to {i} can be the start. Try station {i + 1}. || After station {i} the tank is {tank}. Go on.
+            start, tank = i + 1, 0
+    return start if total >= 0 else -1   #: The sum of all gains is {total}. {"So it is possible." if total >= 0 else "So it is impossible."}
+#### boats | Boats to Save People | 881 | Greedy, pairs | extra | 12 | gd-pairs
+Each boat carries at most **two** people and at most `limit` kilos. How many boats are needed? Nobody is heavier than the limit.
+== hints
+Who is the most difficult person? The heaviest. Who should go with them?
+If the lightest person does not fit with the heaviest, nobody does.
+Sort, and use two pointers.
+== tests
+boats([3, 2, 2, 1], 3) -> 3
+boats([1, 2], 3) -> 1
+boats([3, 5, 3, 4], 5) -> 4
+boats([5], 5) -> 1
+big: boats([1] * 100001, 2) -> 50001
+== why
+Why the lightest, and not the heaviest one that still fits? It does not matter: whoever fits with the heaviest also leaves room for the others later, because everybody is at most as heavy as the heaviest. The simpler choice wins. Prepare this sentence, the question will come.
+== ask
+At most two people? | Yes. Without this limit, it is bin packing, and that is hard.
+== way First version: the best partner | O(n²) | O(n)
+Take the heaviest person and search the heaviest partner that fits.
+---code
+def boats(people, limit):
+    left, count = sorted(people), 0
+    while left:
+        heavy = left.pop()
+        for i in range(len(left) - 1, -1, -1):
+            if left[i] + heavy <= limit:
+                left.pop(i)
+                break
+        count += 1
+    return count
+---count
+For each person, a search through the others.
+Space: the sorted list.
+---next
+Is the heaviest partner really needed? What if you take the lightest?
+== best O(n log n) | O(n) | Best: heaviest with lightest
+Two pointers on the sorted list.
+---count
+One sort and one pass.
+Space: the sorted list.
+== run
+ptr a: lo, hi
+hide: people
+run: boats([3, 2, 2, 1], 3) | Three boats
+---
+def boats(people, limit):
+    a = sorted(people)
+    lo, hi, count = 0, len(a) - 1, 0
+    while lo <= hi:
+        if a[lo] + a[hi] <= limit:       #: The lightest ({a[lo]}) fits with the heaviest ({a[hi]}). Both go. || {a[hi]} and {a[lo]} are too heavy together. {a[hi]} goes alone.
+            lo += 1
+        hi -= 1
+        count += 1
+    return count
+#### two_city | Two City Scheduling | 1029 | Greedy, pairs | extra | 12 | gd-pairs
+`costs[i] = (a, b)`: the price to send person i to city A or to city B. Half of the people must go to each city. Return the smallest total price.
+== hints
+Send everybody to A. Now half of them must change to B. What does a change cost for each person?
+`b − a`. Who should change?
+Sort by this difference.
+== tests
+two_city([(10, 20), (30, 200), (400, 50), (30, 20)]) -> 110
+two_city([(1, 1), (2, 2)]) -> 3
+two_city([(5, 1), (5, 2)]) -> 6
+two_city([]) -> 0
+== why
+"Start with one fixed plan, and count what a **change** costs" is a strong trick for greedy problems. Sorting by `a` or by `b` alone is wrong. The third test shows it: both want city B, but only one may go.
+== ask
+Is the number of people even? | Yes.
+== way First version: dynamic programming | O(n²) | O(n)
+`best[k]`: the cheapest price if k people went to A so far.
+---code
+def two_city(costs):
+    best = {0: 0}
+    for i, (a, b) in enumerate(costs):
+        new = {}
+        for k, c in best.items():
+            new[k + 1] = min(new.get(k + 1, float("inf")), c + a)
+            new[k] = min(new.get(k, float("inf")), c + b)
+        best = new
+    return best[len(costs) // 2]
+---count
+n people, and up to n different counts.
+Space: one number for each count.
+---next
+This is right and safe. Is there an order in which the decision becomes easy?
+== best O(n log n) | O(n) | Best: sort by the difference
+Who saves most with city A goes to A.
+---count
+One sort.
+Space: the sorted list.
+== run
+hide: costs, n
+run: two_city([(10, 20), (30, 200), (400, 50), (30, 20)]) | Four people
+---
+def two_city(costs):
+    n = len(costs) // 2
+    order = sorted(costs, key=lambda c: c[0] - c[1])         #: Sort by a − b: {order}. The first ones save the most with city A.
+    return sum(a for a, _ in order[:n]) + sum(b for _, b in order[n:])       #: The first {n} go to A, the others to B.
+#### queue_heights | Queue by Height | 406 | Greedy, pairs | extra | 18 | gd-pairs
+Each person is `(h, k)`: the height, and how many people **in front** are at least as tall. Build the queue.
+== hints
+Who cannot be disturbed by others? The tallest ones do not notice small people in front of them.
+Place the tallest first. When a smaller one comes later, whose numbers change? Nobody's.
+So each person can be inserted exactly at place k.
+== tests
+build_queue([(7, 0), (4, 4), (7, 1), (5, 0), (6, 1), (5, 2)]) -> [(5, 0), (7, 0), (5, 2), (6, 1), (4, 4), (7, 1)]
+build_queue([(6, 0), (5, 0), (4, 0)]) -> [(4, 0), (5, 0), (6, 0)]
+build_queue([]) -> []
+build_queue([(5, 1), (5, 0)]) -> [(5, 0), (5, 1)]
+== why
+Find the order in which later steps do not destroy earlier ones. That is the question behind many greedy solutions. Equal heights: smaller k first, so the sort key is `(-h, k)`.
+== ask
+Is there always a solution? | Yes.
+== way First version: fill free places | O(n²) | O(n)
+The smallest first: put this person on the free place with exactly k free places (for taller or equal ones) in front.
+---code
+def build_queue(people):
+    out = [None] * len(people)
+    for h, k in sorted(people, key=lambda p: (p[0], -p[1])):
+        free = [i for i, p in enumerate(out) if p is None]
+        out[free[k]] = (h, k)
+    return out
+---count
+For each person, a walk over all places.
+Space: the queue.
+---next
+Good, this also works. Is there a shorter way if you start with the tallest?
+== best O(n²) | O(n) | Best: the tallest first, insert at k
+Sort by height downwards. Insert each person at place k.
+---count
+n inserts, and each moves up to n others. The sort is n log n.
+Space: the queue.
+== run
+hide: people
+run: build_queue([(7, 0), (4, 4), (7, 1), (5, 0), (6, 1), (5, 2)]) | Six people
+---
+def build_queue(people):
+    out = []
+    for h, k in sorted(people, key=lambda p: (-p[0], p[1])):
+        out.insert(k, (h, k))            #: All in the queue are at least {h} tall. So place {k} is exactly right: {out}.
+    return out
+#### partition_labels | Partition Labels | 763 | Greedy, cut | must | 14 | gd-split
+Cut a text into as many parts as possible, so that each letter appears in only **one** part. Return the lengths of the parts.
+
+```
+partition_labels("ababcbacadefegde")  ->  [9, 7]
+```
+== hints
+If a part contains "a", where must it end at the earliest? At the **last** "a".
+Each letter of the part can move the end further to the right.
+When you arrive at the end, nothing in the part appears later. Cut.
+== tests
+partition_labels("ababcbacadefegde") -> [9, 7]
+partition_labels("eccbbbbdec") -> [10]
+partition_labels("abc") -> [1, 1, 1]
+partition_labels("") -> []
+big: partition_labels("ab" * 50000) -> [100000]
+== why
+Two passes: first "where is each letter for the last time?", then one walk with a moving end. It is the same as [merging intervals](#intervals): each letter is an interval from its first to its last place.
+== ask
+As many parts as possible? | Yes. So cut as early as you can.
+== way First version: merge intervals | O(n) | O(1)
+Each letter is an interval. Overlapping ones belong to the same part.
+---code
+def partition_labels(s):
+    spans = sorted((s.index(c), s.rindex(c)) for c in set(s))
+    parts = []
+    for a, b in spans:
+        if parts and a < parts[-1][1]:
+            parts[-1][1] = max(parts[-1][1], b)
+        else:
+            parts.append([a, b])
+    return [b - a + 1 for a, b in parts]
+---count
+At most 26 letters, each searched twice in the text.
+Space: at most 26 intervals.
+---next
+Nice view. Can you do it in one walk over the text?
+== best O(n) | O(1) | Best: a moving end
+The end of the part is the largest last place of all letters so far.
+---count
+One pass for the last places, one for the cuts.
+Space: 26 numbers.
+== run
+cells: s
+ptr s: i
+hide: last
+run: partition_labels("abacdc") | Two parts
+---
+def partition_labels(s):
+    last = {c: i for i, c in enumerate(s)}       # the last place of each letter
+    out, start, end = [], 0, 0
+    for i, c in enumerate(s):
+        end = max(end, last[c])          #: "{c}" appears for the last time at place {last[c]}. This part must go at least to place {end}.
+        if i == end:                     #: Place {i} is the end: no letter of this part comes later. Cut. || Not yet at the end.
+            out.append(i - start + 1)
+            start = i + 1
+    return out
+#### candy | Candy | 135 | Greedy, cut | extra | 20 | gd-split
+Children stand in a row, each with a rating. Everybody gets at least one candy. A child with a higher rating than a **neighbour** gets more than this neighbour. What is the smallest number of candies?
+== hints
+Two neighbours at once are confusing. Look only at the left one first.
+From left to right: if the rating rises, give one more than the left neighbour.
+Then the same from right to left. What do you do if both passes want different numbers?
+== tests
+candy([1, 0, 2]) -> 5
+candy([1, 2, 2]) -> 4
+candy([1, 3, 2, 2, 1]) -> 7
+candy([5]) -> 1
+candy([1, 2, 3, 2, 1]) -> 9
+== why
+Two rules, two passes, and the **maximum** of both. Splitting a rule with two sides into two rules with one side is the trick. [Product except self](#prefix-sums) and [Trapping rain water](#two-pointers) do the same. Equal ratings have no rule, so the second test is 4 and not 5.
+== ask
+What about equal ratings? | No rule. They can get different numbers.
+== way Brute force: repair until nothing changes | O(n²) | O(n)
+Everybody gets one. While some rule is broken, give one more.
+---code
+def candy(r):
+    c, changed = [1] * len(r), True
+    while changed:
+        changed = False
+        for i in range(len(r)):
+            for j in (i - 1, i + 1):
+                if 0 <= j < len(r) and r[i] > r[j] and c[i] <= c[j]:
+                    c[i], changed = c[j] + 1, True
+    return sum(c)
+---count
+For a falling row, each round repairs only one more child.
+Space: one number for each child.
+---next
+Why are so many rounds needed? Is there an order in which each rule is checked once?
+== best O(n) | O(n) | Best: two passes
+First the rule for the left neighbour, then the rule for the right one.
+---count
+Two passes and one sum.
+Space: one number for each child.
+== run
+ptr r: i
+run: candy([1, 3, 2, 2, 1]) | Five children
+---
+def candy(r):
+    c = [1] * len(r)
+    for i in range(1, len(r)):
+        if r[i] > r[i - 1]:
+            c[i] = c[i - 1] + 1                  #: Child {i} is better than the left one. Give {c[i - 1]} + 1 = {c[i - 1] + 1}.
+    for i in range(len(r) - 2, -1, -1):
+        if r[i] > r[i + 1]:
+            c[i] = max(c[i], c[i + 1] + 1)       #: Child {i} is better than the right one. It needs at least {c[i + 1] + 1}. Now it has {c[i]}.
+    return sum(c)
+#### straights | Hand of Straights | 846 | Greedy, cut | extra | 14 | gd-split
+Can the cards be divided into groups of `size` cards, where each group has consecutive numbers?
+== hints
+Look at the smallest card. In which group can it be? Only as the first one.
+So the whole group is fixed: x, x + 1, ..., x + size − 1.
+Count the cards. Then take away whole groups.
+== tests
+straights([1, 2, 3, 6, 2, 3, 4, 7, 8], 3) -> True
+straights([1, 2, 3, 4, 5], 4) -> False
+straights([1, 1, 2, 2], 2) -> True
+straights([5], 1) -> True
+straights([1, 2, 4, 5], 4) -> False
+== why
+"The smallest one has no choice" is the core of many greedy solutions. Find the item with no freedom, decide for it, and repeat. Taking `count[x]` groups at once makes it fast for many equal cards.
+== ask
+Must all cards be used? | Yes.
+== way First version: remove the smallest again and again | O(n²) | O(n)
+Take the smallest card, then search the next ones in the list.
+---code
+def straights(hand, size):
+    left = sorted(hand)
+    while left:
+        x = left[0]
+        for y in range(x, x + size):
+            if y not in left:
+                return False
+            left.remove(y)
+    return True
+---count
+Each search and each removal reads the list.
+Space: the sorted list.
+---next
+Which structure finds and removes a value in one step?
+== best O(n log n) | O(n) | Best: a counter, smallest first
+Go through the different values in order, and remove whole groups.
+---count
+Sorting the different values, and `size` steps for each that starts a group.
+Space: the counter.
+== run
+hide: hand, y, x
+show: left over={k: v for k, v in sorted(count.items()) if v}
+run: straights([1, 2, 3, 2, 3, 4], 3) | Two groups
+---
+from collections import Counter
+
+def straights(hand, size):
+    count = Counter(hand)
+    for x in sorted(count):
+        n = count[x]
+        if n:                            #: The smallest card is {x}. It can only be the first card of a group. Groups that start here: {n}. || No card {x} is left. Go on.
+            for y in range(x, x + size):
+                if count[y] < n:
+                    return False
+                count[y] -= n            #: Take the card {y} for this group. Left of it: {count[y]}.
+    return True
+#### huffman | Huffman Codes | - | Greedy, cut | extra | 22 | gd-basics
+Give each letter a code of 0 and 1, so that the whole text becomes as short as possible, and no code is the beginning of another one. `counts` tells how often each letter appears. Return the total number of bits.
+
+```
+huffman({"a": 5, "b": 2, "c": 1, "d": 1})  ->  15
+```
+== hints
+Frequent letters need short codes. Who gets the longest ones?
+The two rarest letters. They differ only in the last bit, so join them to one new "letter" with the sum of their counts.
+Repeat until one is left. Each time you join, every letter inside gets one bit more.
+== tests
+huffman({"a": 5, "b": 2, "c": 1, "d": 1}) -> 15
+huffman({"a": 1, "b": 1}) -> 2
+huffman({"x": 7}) -> 7
+huffman({"a": 1, "b": 1, "c": 1, "d": 1}) -> 8
+huffman({}) -> 0
+== why
+Each join costs the sum of both counts, because all these letters become one bit longer. So the answer is the sum of all joins. The same code answers "join ropes with the lowest cost" and "merge files". ZIP and JPEG use Huffman codes, and hierarchical softmax in word2vec did too.
+== ask
+What does a single letter cost? | One bit each. That is the special case.
+== best O(n log n) | O(n) | Best: always join the two smallest
+A heap gives the two smallest counts.
+---count
+n − 1 joins, each with three heap steps.
+Space: the heap.
+== run
+heap: heap
+hide: counts
+run: huffman({"a": 5, "b": 2, "c": 1, "d": 1}) | Four letters
+---
+import heapq
+
+def huffman(counts):
+    heap = list(counts.values())
+    heapq.heapify(heap)
+    if len(heap) == 1:
+        return heap[0]
+    total = 0
+    while len(heap) > 1:
+        a, b = heapq.heappop(heap), heapq.heappop(heap)
+        total += a + b                   #: Join the two smallest, {a} and {b}. Each letter inside gets one bit more: + {a + b}. Total: {total}.
+        heapq.heappush(heap, a + b)
+    return total
+#### four_sum | 4Sum | 18 | Two pointers | extra | 22 | two-pointers
+Return all different groups of four numbers with the sum `target`, each sorted, in sorted order.
+== hints
+You know [3Sum](#two-pointers): fix one number, and use two pointers for the rest. What changes?
+Fix two numbers. Skip equal ones at every level.
+Or write it once for any k: fix one number and ask for k − 1 numbers.
+== tests
+four_sum([1, 0, -1, 0, -2, 2], 0) -> [[-2, -1, 1, 2], [-2, 0, 0, 2], [-1, 0, 0, 1]]
+four_sum([2, 2, 2, 2, 2], 8) -> [[2, 2, 2, 2]]
+four_sum([], 0) -> []
+four_sum([1, 2, 3, 4], 100) -> []
+== why
+Writing kSum once is less work than writing 4Sum, and it answers the follow-up "and 5Sum?". The two stops with the smallest and the largest possible sum save most of the time.
+== ask
+Different groups or different places? | Different values.
+== way First version: pairs in a dictionary | O(n² · pairs) | O(n²)
+Store all pairs by their sum, and join two pairs whose places do not overlap.
+---code
+from collections import defaultdict
+
+def four_sum(nums, target):
+    a, before, out = sorted(nums), defaultdict(set), set()
+    for i in range(len(a)):
+        for j in range(i + 1, len(a)):
+            for x, y in before[target - a[i] - a[j]]:
+                out.add((x, y, a[i], a[j]))
+        for h in range(i):                   # pairs that end at i can be used from i + 1 on
+            before[a[h] + a[i]].add((a[h], a[i]))
+    return sorted(map(list, out))
+---count
+n² pairs, and for each the stored pairs with the missing sum.
+Space: all pairs.
+---next
+Fast for many inputs, but it needs much memory. And what would you do for five numbers?
+== best O(n³) | O(k) | Best: kSum
+Sort. Fix one number, and ask for one less. For two numbers, use two pointers.
+---count
+Two fixed numbers, and a pass with two pointers: n · n · n.
+Space: the open calls.
+== run
+trace: k_sum
+hide: a, nums
+run: four_sum([-1, 0, 0, 1, 2], 0) | One group
+---
+def four_sum(nums, target):
+    a = sorted(nums)
+    def k_sum(start, k, goal):
+        out = []
+        if len(a) - start < k or a[start] * k > goal or a[-1] * k < goal:
+            return out                           # too small or too large, whatever you choose
+        if k == 2:
+            lo, hi = start, len(a) - 1
+            while lo < hi:
+                s = a[lo] + a[hi]
+                if s < goal or (lo > start and a[lo] == a[lo - 1]):
+                    lo += 1
+                elif s > goal:
+                    hi -= 1
+                else:
+                    out.append([a[lo], a[hi]])   #: Two numbers from place {start} on with the sum {goal}: {a[lo]} and {a[hi]}.
+                    lo, hi = lo + 1, hi - 1
+            return out
+        for i in range(start, len(a)):
+            if i == start or a[i] != a[i - 1]:
+                out += [[a[i]] + rest for rest in k_sum(i + 1, k - 1, goal - a[i])]      #: Fix {a[i]}. Search {k - 1} more numbers with the sum {goal - a[i]}.
+        return out
+    return k_sum(0, 4, target)
+#### count_inversions | Count Pairs in the Wrong Order | 493 | Sorting | extra | 20 | sorting
+How many pairs of places `i < j` have `a[i] > a[j]`? This number tells how far a list is from being sorted.
+== hints
+Merge sort already compares the two halves. What does it mean if an item from the **right** half goes first?
+All items that are still waiting on the left are larger. So you can count them at once.
+== tests
+count_inversions([2, 4, 1, 3, 5]) -> 3
+count_inversions([1, 2, 3]) -> 0
+count_inversions([3, 2, 1]) -> 3
+count_inversions([]) -> 0
+count_inversions([1, 1]) -> 0
+big: count_inversions(list(range(50000, 0, -1))) -> 1249975000
+== why
+"Count pairs over the middle while you merge" solves several hard problems: reverse pairs, smaller numbers on the right, range sums. In ML, Kendall's tau compares two rankings with exactly this number.
+== ask
+Do equal numbers count? | No.
+== way Brute force: all pairs | O(n²) | O(1)
+Compare each pair.
+---code
+def count_inversions(a):
+    return sum(a[i] > a[j] for j in range(len(a)) for i in range(j))
+---count
+n · (n − 1) / 2 pairs.
+Space: nothing.
+---next
+If both halves were sorted, how fast could you count the pairs between them?
+== best O(n log n) | O(n) | Best: count while you merge
+Sort both halves with the same function. During the merge, count what an item from the right overtakes.
+---count
+Merge sort with one addition.
+Space: the merged lists.
+== run
+trace: sort
+hide: a, x, out, i, j
+run: count_inversions([2, 4, 1, 3]) | Three pairs
+---
+def count_inversions(a):
+    count = 0
+    def sort(x):
+        nonlocal count
+        if len(x) < 2:
+            return x
+        left, right = sort(x[:len(x) // 2]), sort(x[len(x) // 2:])
+        out, i = [], 0
+        for v in right:
+            while i < len(left) and left[i] <= v:
+                out.append(left[i])
+                i += 1
+            count += len(left) - i       #: Merge {left} and {right}. {v} is placed. Still waiting on the left, so larger: {left[i:]}. Add {len(left) - i}. Together {count}.
+            out.append(v)
+        return out + left[i:]
+    sort(a)
+    return count
+#### largest_number | Largest Number | 179 | Sorting | extra | 15 | sort-first
+Join numbers so that the result is as large as possible. Return it as a text.
+
+```
+largest_number([3, 30, 34, 5, 9])  ->  "9534330"
+```
+== hints
+Sort by size? 30 is larger than 3, but "330" is larger than "303".
+Ask for two numbers a and b: which is larger, "ab" or "ba"?
+Use this question as the comparison for the sort: `functools.cmp_to_key`.
+== tests
+largest_number([3, 30, 34, 5, 9]) -> "9534330"
+largest_number([10, 2]) -> "210"
+largest_number([0, 0]) -> "0"
+largest_number([1]) -> "1"
+largest_number([12, 121]) -> "12121"
+== why
+A sort needs only the answer for **two** items. So turn the question into one about a pair. The result must be consistent: if a goes before b and b before c, then a before c. That holds here. Only zeros: return "0" and not "00".
+== ask
+Number or text? | Text, it can be very long.
+== way Brute force: every order | O(n! · n) | O(n)
+Try all orders and take the largest text.
+---code
+from itertools import permutations
+
+def largest_number(nums):
+    return str(max(int("".join(p)) for p in permutations(map(str, nums))))
+---count
+n! orders.
+Space: one order.
+---next
+With 20 numbers that is impossible. Look at two neighbours: when should they swap?
+== best O(n log n) | O(n) | Best: your own comparison
+Sort with the rule: a comes first if "ab" is larger than "ba".
+---count
+n log n comparisons of short texts.
+Space: the texts.
+== run
+trace: largest_number, rule
+hide: nums
+run: largest_number([3, 30, 9]) | Three numbers
+---
+from functools import cmp_to_key
+
+def largest_number(nums):
+    def rule(a, b):
+        return -1 if a + b > b + a else 1        #: "{a + b}" or "{b + a}"? {a if a + b > b + a else b} goes first.
+    text = "".join(sorted(map(str, nums), key=cmp_to_key(rule)))
+    return "0" if text[0] == "0" else text       #: The result is "{text}".
+==== DRILLS
+## predict | Largest coin first
+def coins(amount, kinds):
+    used = []
+    for k in sorted(kinds, reverse=True):
+        while amount >= k:
+            amount -= k
+            used.append(k)
+    return used
+print(coins(6, [1, 3, 4]), coins(8, [1, 2, 5]))
+---why
+For 6, greedy takes 4 + 1 + 1, but 3 + 3 is better. For the coins 1, 2, 5, greedy is right. So greedy depends on the numbers, and you must prove it or test it.
+
+## predict | Sort by the end or by the start?
+def most(meetings, key):
+    end, count = 0, 0
+    for a, b in sorted(meetings, key=key):
+        if a >= end:
+            end, count = b, count + 1
+    return count
+m = [(0, 10), (1, 2), (3, 4)]
+print(most(m, lambda x: x[0]), most(m, lambda x: x[1]))
+---why
+Sorted by the start, the long meeting comes first and blocks the others. Sorted by the end, you always keep the most free time.
+
+## predict | The farthest place
+far = 0
+for i, n in enumerate([2, 1, 0, 3]):
+    if i > far:
+        break
+    far = max(far, i + n)
+print(i, far)
+---why
+From places 0, 1 and 2 you reach at most place 2. So place 3 is out of reach, and the loop stops there.
+
+## bug | One jump too many
+def min_jumps(a):
+    jumps = end = far = 0
+    for i in range(len(a)):
+        far = max(far, i + a[i])
+        if i == end:
+            jumps, end = jumps + 1, far
+    return jumps
+---tests
+min_jumps([2, 3, 1, 1, 4]) -> 2
+min_jumps([0]) -> 0
+min_jumps([1, 1]) -> 1
+---fix
+def min_jumps(a):
+    jumps = end = far = 0
+    for i in range(len(a) - 1):
+        far = max(far, i + a[i])
+        if i == end:
+            jumps, end = jumps + 1, far
+    return jumps
+---why
+From the last place you do not jump any more. So the loop must stop before it.
+
+## bug | Cookies for the wrong children
+def happy(children, cookies):
+    """Each child needs a cookie of at least its size. How many can be happy?"""
+    count = 0
+    for c in sorted(children, reverse=True):
+        if cookies and max(cookies) >= c:
+            cookies.remove(max(cookies))
+            count += 1
+        else:
+            break
+    return count
+---tests
+happy([1, 2, 3], [3]) -> 1
+happy([10, 1], [1]) -> 1
+happy([1, 2], [1, 2, 3]) -> 2
+---fix
+def happy(children, cookies):
+    """Each child needs a cookie of at least its size. How many can be happy?"""
+    children, count = sorted(children), 0
+    for cookie in sorted(cookies):
+        if count < len(children) and cookie >= children[count]:
+            count += 1
+    return count
+---why
+The loop stops at the first child that cannot be served, although smaller ones could be happy. Start with the smallest child: it is the easiest to please.
+
+## bug | The start is never moved
+def start(gas, cost):
+    tank = begin = 0
+    for i in range(len(gas)):
+        tank += gas[i] - cost[i]
+        if tank < 0:
+            begin = i + 1
+    return begin if sum(gas) >= sum(cost) else -1
+---tests
+start([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]) -> 3
+start([4, 0, 3], [1, 5, 1]) -> 2
+start([1, 5, 1], [2, 1, 4]) -> 1
+---fix
+def start(gas, cost):
+    tank = begin = 0
+    for i in range(len(gas)):
+        tank += gas[i] - cost[i]
+        if tank < 0:
+            begin, tank = i + 1, 0
+    return begin if sum(gas) >= sum(cost) else -1
+---why
+At the new start the tank is empty again. Without `tank = 0`, the old debt is carried on, and later stations look bad without a reason.
+
+## fill | Keep as many meetings as possible
+def most(meetings):
+    end, count = float("-inf"), 0
+    for a, b in sorted(meetings, key=lambda m: ____):
+        if a >= end:
+            end, count = b, count + 1
+    return count
+---tests
+most([(1, 4), (2, 3), (3, 5)]) -> 2
+most([(0, 10), (1, 2), (3, 4)]) -> 2
+most([]) -> 0
+---answer
+m[1]
+---why
+The meeting that ends first leaves the most time for the others. So taking it is never a mistake.
+
+## fill | Add every rise
+def profit(prices):
+    return sum(____ for a, b in zip(prices, prices[1:]))
+---tests
+profit([7, 1, 5, 3, 6, 4]) -> 7
+profit([3, 2, 1]) -> 0
+profit([1, 2, 3]) -> 2
+---answer
+max(0, b - a)
+---why
+A long rise is the sum of its daily rises. So taking each positive day gives the best result, if you may trade as often as you like.
+
+## fill | Two children who swap
+def order(tasks):
+    """tasks: (time, weight). Smallest sum of weight * end time."""
+    return sorted(tasks, key=lambda t: ____)
+---tests
+order([(3, 1), (1, 1)]) -> [(1, 1), (3, 1)]
+order([(1, 1), (2, 4)]) -> [(2, 4), (1, 1)]
+---answer
+t[0] / t[1]
+---why
+Compare two neighbours: a before b is better if a.time · b.weight < b.time · a.weight. Divide, and you get time / weight. This is how you **find** a greedy rule.
+
+## cost | Fill the boats
+def boats(people, limit):
+    a = sorted(people)
+    lo, hi, n = 0, len(a) - 1, 0
+    while lo <= hi:
+        lo += a[lo] + a[hi] <= limit
+        hi -= 1
+        n += 1
+    return n
+---options
+O(log n) ; O(n) ; O(n log n) ; O(n²)
+---answer
+O(n log n)
+---why
+The loop is only n steps. The sort decides. This is the usual cost of a greedy solution.
+
+## cost | Two passes
+def candy(r):
+    c = [1] * len(r)
+    for i in range(1, len(r)):
+        if r[i] > r[i - 1]: c[i] = c[i - 1] + 1
+    for i in range(len(r) - 2, -1, -1):
+        if r[i] > r[i + 1]: c[i] = max(c[i], c[i + 1] + 1)
+    return sum(c)
+---options
+O(n) ; O(n log n) ; O(n²) ; O(2^n)
+---answer
+O(n)
+---why
+Two passes one after the other are n + n steps. That is still O(n).
+
+## cost | Greedy or dynamic programming?
+# Coin change for the amount A with k kinds of coins.
+# What does the SAFE solution (dynamic programming) cost?
+---options
+O(k) ; O(k log k) ; O(A · k) ; O(k^A)
+---answer
+O(A · k)
+---why
+For each amount up to A, every coin is tried. Greedy would be O(k log k), but it is only right for special kinds of coins.

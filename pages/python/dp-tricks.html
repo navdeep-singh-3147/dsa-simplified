@@ -64,6 +64,31 @@
 <td>the best way into each state</td>
 <td>O(n · k²)</td>
 </tr>
+<tr>
+<td><a href="#dp-knap">Knapsack</a></td>
+<td>Backwards: each item once. Forwards: as often as you like</td>
+<td>O(n · limit)</td>
+</tr>
+<tr>
+<td><a href="#dp-inter">Intervals</a></td>
+<td>i backwards, j forwards, try every last choice</td>
+<td>O(n²) to O(n³)</td>
+</tr>
+<tr>
+<td><a href="#dp-stock">Stocks</a></td>
+<td><code>hold, free = max(hold, free - p), max(free, hold + p)</code></td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><a href="#dp-more">On a tree</a></td>
+<td>Return (with me, without me)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><a href="#dp-more">Sets</a></td>
+<td>A bitmask of the used things, for n up to 20</td>
+<td>O(2ⁿ · n)</td>
+</tr>
 </tbody>
 </table>
 <h2>Every trick</h2>
@@ -80,11 +105,17 @@
 <ul>
 <li><strong>Two variables in place of a table.</strong> If you only look back one or two places, keep only those values. <code>a, b = b, new</code> moves both in one line. <a href="#dp-line">Open</a></li>
 <li><strong>Only useful lengths.</strong> Look back at most as far as the longest word. For a text with 10,000 letters and words up to 10 letters, that is 1,000 times less work. <a href="#dp-line">Open</a></li>
+<li><strong>Break the circle.</strong> One of the two neighbours at the joint is not taken. So solve two lines, one without the first and one without the last, and take the better one. <a href="#dp-line">Open</a></li>
 </ul>
 <h3>Pick items for a sum</h3>
 <ul>
 <li><strong>Break greedy with one example.</strong> "With the coins 1, 3 and 4 and the amount 6, the largest coin first gives 4 + 1 + 1. But 3 + 3 is better." Have this example ready. <a href="#dp-pick">Open</a></li>
 <li><strong>Turn the question around.</strong> "Split into two equal groups" is "find a subset with half of the total". "Give each number a plus or a minus to reach T" is "find a subset with the sum (total + T) / 2". Look for the subset behind the story. <a href="#dp-pick">Open</a></li>
+</ul>
+<h3>The knapsack family</h3>
+<ul>
+<li><strong>Backwards once, forwards again and again.</strong> Inner loop from large to small: each item is used <strong>at most once</strong>. From small to large: as <strong>often</strong> as you like. One word in the code, two different problems. Say which one you need, and why. <a href="#dp-knap">Open</a></li>
+<li><strong>Two groups are one choice.</strong> If everything belongs to one of two groups, the sum of the first group decides the second one. So "split into two groups" is always "choose a subset with the sum ...". <a href="#dp-knap">Open</a></li>
 </ul>
 <h3>Ways through a grid</h3>
 <ul>
@@ -95,11 +126,27 @@
 <ul>
 <li><strong>The extra row and column.</strong> Row 0 and column 0 stand for the empty text. So the table has m + 1 rows, and the letter that belongs to row i is <code>a[i - 1]</code>. <a href="#dp-two">Open</a></li>
 <li><strong>Offer it, do not start with it.</strong> Write the full table first. It is easier to explain and to check. Then say: "I only read the last row, so I can reduce the space to O(n)." <a href="#dp-two">Open</a></li>
+<li><strong>Recursion first, then a memory.</strong> For hard rules, write the recursion with two places (i, j). Each rule is one line. Then <code>@cache</code> gives O(m · n). The table is only the last step, and often nobody asks for it. <a href="#dp-two">Open</a></li>
 </ul>
 <h3>Sequences and states</h3>
 <ul>
 <li><strong>The sorted list of smallest ends.</strong> For each length, keep the smallest number with which such a sequence can end. A small end is easier to continue. This list stays sorted, so binary search finds the place. <a href="#dp-seq">Open</a></li>
 <li><strong>All stock problems with one picture.</strong> A fee: subtract it at the sale. No cooldown: join sold and free. At most k sales: one pair of states for each sale. Change the picture first, then the lines follow. <a href="#dp-seq">Open</a></li>
+</ul>
+<h3>All stock problems</h3>
+<ul>
+<li><strong>Write all states in one line.</strong> <code>hold, free = ..., ...</code> uses the old values on the right side. With two separate lines, the second one would already see the new value. <a href="#dp-stock">Open</a></li>
+<li><strong>The special case for a large k.</strong> n days allow at most n / 2 sales. If k is larger, there is no limit, and you add every rise. Interviewers test with k = 1,000,000,000. <a href="#dp-stock">Open</a></li>
+</ul>
+<h3>Intervals</h3>
+<ul>
+<li><strong>i backwards, j forwards.</strong> <code>for i in range(n - 1, -1, -1): for j in range(i + 1, n):</code>. Then <code>t[i + 1][...]</code> and <code>t[i][j - 1]</code> are always ready. Write this frame first. <a href="#dp-inter">Open</a></li>
+<li><strong>Choose the last one.</strong> If the first choice mixes both sides, ask for the <strong>last</strong> one. At that moment everything else is gone, its neighbours are fixed, and both sides are independent. <a href="#dp-inter">Open</a></li>
+</ul>
+<h3>Trees and sets</h3>
+<ul>
+<li><strong>Return everything that the parent needs.</strong> One number is often not enough. Return a tuple: with me and without me, depth and best path, minimum and maximum and "is it valid". Then one walk is enough. <a href="#dp-more">Open</a></li>
+<li><strong>A small n is a hint.</strong> n ≤ 12: all orders. n ≤ 20: all sets, 2ⁿ. n ≤ 400: three loops. Read the limits <strong>before</strong> you think about a method. <a href="#dp-more">Open</a></li>
 </ul>
 <h3>Dynamic programming in ML</h3>
 <ul>

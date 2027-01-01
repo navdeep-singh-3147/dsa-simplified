@@ -22,27 +22,17 @@ Turn the rule for the **whole** text into a rule for **one step**. "Equal number
 For every task "split this text into parts that are ...", choose the end of the first part, check it, and call yourself with the rest.
 @end
 
+## Worked example 3: a text with rules for each part
+@ladder restore_ips
+
+@dry restore_ips
+
 ## Go deeper: split into known words
-**Task.** Return all ways to split a text into words of a dictionary. Many branches come to the same position. So remember the result for each position. This is the bridge to dynamic programming.
+Many branches come to the same place. So remember the result for each place. This is the bridge to dynamic programming.
 
-```python run All ways to split, with a memory
-from functools import cache
+@ladder word_break_all
 
-def sentences(text, words):
-    @cache
-    def go(i):
-        if i == len(text):
-            return [""]
-        out = []
-        for w in words:
-            if text.startswith(w, i):
-                for rest in go(i + len(w)):
-                    out.append((w + " " + rest).strip())
-        return out
-    return go(0)
-
-print(sentences("catsanddog", ("cat", "cats", "and", "sand", "dog")))
-```
+@dry word_break_all
 
 @trick @cache on the inner function
 If the same state is reached on several ways, and the result depends only on the state, one line makes it fast. The arguments must be numbers, texts or tuples, no lists.
@@ -54,4 +44,4 @@ If the same state is reached on several ways, and the result depends only on the
 - **Forgetting the last part.**
 
 ## Practise
-{{generate_parentheses}} {{palindrome_partition}}
+{{generate_parentheses}} {{palindrome_partition}} {{restore_ips}} {{word_break_all}}

@@ -1,0 +1,96 @@
+<header class="ph"><div class="eb">Dynamic programming · Patterns</div><h1>All stock problems</h1><p class="lead">Six well-known questions with one picture. Draw the states, write one line for each state, and change only what the rule changes.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>On each evening you are in one of two situations: you <strong>hold</strong> a share, or you are <strong>free</strong>. Keep the best money for each. There are only two arrows: buy (free → hold) and sell (hold → free).</p>
+<figure class="dg"><svg viewBox="0 0 292 90" role="img" aria-label="A graph with the nodes free hold" style="max-width:292px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M79.0 60.0L238.0 60.0" marker-end="url(#arr)"/><text class="ps" x="160.0" y="53.0" text-anchor="middle">buy</text><path class="pl0" d="M241.0 60.0L82.0 60.0" marker-end="url(#arr)"/><text class="ps" x="160.0" y="53.0" text-anchor="middle">sell</text><circle class="pb " cx="60" cy="60" r="19"/><text class="pt" x="60" y="64.5">free</text><circle class="pb " cx="260" cy="60" r="19"/><text class="pt" x="260" y="64.5">hold</text></svg><figcaption>Two states, two arrows. You can also stay where you are</figcaption></figure>
+<pre data-lang="python" data-file="The frame"><code>hold, free = float("-inf"), 0
+for p in prices:
+    hold, free = max(hold, free - p), max(free, hold + p)
+return free</code></pre>
+<p><code>hold</code> starts at minus infinity, because you cannot hold a share before the first day.</p>
+<div class="trick" ><h4>Trick: Write all states in one line</h4><p><code>hold, free = ..., ...</code> uses the old values on the right side. With two separate lines, the second one would already see the new value.</p></div>
+<h2>Six rules, six small changes</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Rule</th>
+<th>What changes</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Only <strong>one</strong> sale</td>
+<td>Buy from 0 and not from <code>free</code>: <code>hold = max(hold, -p)</code></td>
+<td><a href="#kadane">Running best</a></td>
+</tr>
+<tr>
+<td>As many as you like</td>
+<td>Nothing</td>
+<td>below</td>
+</tr>
+<tr>
+<td>A <strong>fee</strong> for each sale</td>
+<td><code>free = max(free, hold + p - fee)</code></td>
+<td>below</td>
+</tr>
+<tr>
+<td>One day <strong>pause</strong> after a sale</td>
+<td>A third state <code>sold</code></td>
+<td><a href="#dp-seq">States</a></td>
+</tr>
+<tr>
+<td>At most <strong>two</strong> sales</td>
+<td>Two pairs of states</td>
+<td>below</td>
+</tr>
+<tr>
+<td>At most <strong>k</strong> sales</td>
+<td>k pairs</td>
+<td>below</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="Three of them"><code>def many(prices):
+    hold, free = float("-inf"), 0
+    for p in prices:
+        hold, free = max(hold, free - p), max(free, hold + p)
+    return free
+
+def with_fee(prices, fee):
+    hold, free = float("-inf"), 0
+    for p in prices:
+        hold, free = max(hold, free - p), max(free, hold + p - fee)
+    return free
+
+def one(prices):
+    hold, free = float("-inf"), 0
+    for p in prices:
+        hold, free = max(hold, -p), max(free, hold + p)
+    return free
+
+print(one([7, 1, 5, 3, 6, 4]), many([7, 1, 5, 3, 6, 4]), with_fee([1, 3, 2, 8, 4, 9], 2))</code></pre><pre data-lang="out" data-file="Output"><code>5 7 8</code></pre></div>
+<h3>As many sales as you like: a shorter way</h3>
+<p>Every rise between two days can be taken. So add all positive differences. This is <a href="#gd-basics">greedy</a>, and here it is right, because a long rise is the sum of its daily rises.</p>
+<div class="io"><pre data-lang="python" data-file="Add every rise"><code>def many(prices):
+    return sum(max(0, b - a) for a, b in zip(prices, prices[1:]))
+
+print(many([7, 1, 5, 3, 6, 4]))</code></pre><pre data-lang="out" data-file="Output"><code>7</code></pre></div>
+<h2>Worked example: at most k sales</h2>
+<div class="lad" data-id="stock_k"><script type="application/json">{"id": "stock_k", "t": "At Most K Sales", "app": [{"n": "First version: a memory for day, sales, holding", "t": "O(n · k)", "s": "O(n · k)", "i": "<p>On each day: wait, buy or sell.<\/p>", "c": "from functools import cache\n\ndef best_profit(k, prices):\n    k = min(k, len(prices) // 2)\n    @cache\n    def go(day, left, holding):\n        if day == len(prices) or (not left and not holding):\n            return 0\n        wait = go(day + 1, left, holding)\n        if holding:\n            return max(wait, prices[day] + go(day + 1, left, False))\n        return max(wait, go(day + 1, left - 1, True) - prices[day])\n    return go(0, k, False)\n", "k": ["n · k · 2 different calls.", "Space: the memory, and n open calls: for many days, Python's limit is reached."], "q": "Right, but too deep for 40,000 days. Can you do it with two small lists?"}, {"n": "Best: one pair of numbers for each sale", "t": "O(n · k)", "s": "O(k)", "i": "<p><code>hold[i]<\/code>: the best money while you hold share number i. <code>free[i]<\/code>: after sale number i.<\/p>", "c": "def best_profit(k, prices):\n    if k >= len(prices) // 2:\n        return sum(max(0, b - a) for a, b in zip(prices, prices[1:]))    # no real limit\n    hold, free = [float(\"-inf\")] * (k + 1), [0] * (k + 1)\n    for d, p in enumerate(prices):\n        for i in range(k, 0, -1):\n            free[i] = max(free[i], hold[i] + p)          # sell share number i\n            hold[i] = max(hold[i], free[i - 1] - p)\n    return max(free)\n", "k": ["k updates for each day. With a large k, one pass is enough.", "Space: two numbers for each sale."], "q": ""}], "why": "<p>One picture for all stock problems. k = 1 is <a href=\"#kadane\">Best Time<\/a>, k = ∞ is \"add every rise\", k = 2 needs four numbers. Without the special case for a large k, the last test would need a list with a billion places.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>At Most K Sales<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"At Most K Sales","file":"stock_k.py","code":"def best_profit(k, prices):\n    if k >= len(prices) // 2:\n        return sum(max(0, b - a) for a, b in zip(prices, prices[1:]))    # no real limit\n    hold, free = [float(\"-inf\")] * (k + 1), [0] * (k + 1)\n    for d, p in enumerate(prices):\n        for i in range(k, 0, -1):\n            free[i] = max(free[i], hold[i] + p)          # sell share number i\n            hold[i] = max(hold[i], free[i - 1] - p)\n    return max(free)","runs":[{"steps":[{"l":8,"n":"Price 3, share 2: best money while holding -3, after selling 0.","v":[["k",{"x":"2"}],["prices",{"a":["3","2","6","5","0","3"]}],["hold",{"a":["-inf","-inf","-3"]}],["free",{"a":["0","0","0"]}],["d",{"x":"0"}],["p",{"x":"3"}],["i",{"x":"2"}]],"p":{"prices":[["d",0]]}},{"l":8,"n":"Price 3, share 1: best money while holding -3, after selling 0.","v":[["k",{"x":"2"}],["prices",{"a":["3","2","6","5","0","3"]}],["hold",{"a":["-inf","-3","-3"]}],["free",{"a":["0","0","0"]}],["d",{"x":"0"}],["p",{"x":"3"}],["i",{"x":"1"}]],"p":{"prices":[["d",0]]}},{"l":8,"n":"Price 2, share 2: best money while holding -2, after selling 0.","v":[["k",{"x":"2"}],["prices",{"a":["3","2","6","5","0","3"]}],["hold",{"a":["-inf","-3","-2"]}],["free",{"a":["0","0","0"]}],["d",{"x":"1"}],["p",{"x":"2"}],["i",{"x":"2"}]],"p":{"prices":[["d",1]]}},{"l":8,"n":"Price 2, share 1: best money while holding -2, after selling 0.","v":[["k",{"x":"2"}],["prices",{"a":["3","2","6","5","0","3"]}],["hold",{"a":["-inf","-2","-2"]}],["free",{"a":["0","0","0"]}],["d",{"x":"1"}],["p",{"x":"2"}],["i",{"x":"1"}]],"p":{"prices":[["d",1]]}},{"l":8,"n":"Price 6, share 2: best money while holding -2, after selling 4.","v":[["k",{"x":"2"}],["prices",{"a":["3","2","6","5","0","3"]}],["hold",{"a":["-inf","-2","-2"]}],["free",{"a":["0","0","4"]}],["d",{"x":"2"}],["p",{"x":"6"}],["i",{"x":"2"}]],"p":{"prices":[["d",2]]}},{"l":8,"n":"Price 6, share 1: best money while holding -2, after selling 4.","v":[["k",{"x":"2"}],["prices",{"a":["3","2","6","5","0","3"]}],["hold",{"a":["-inf","-2","-2"]}],["free",{"a":["0","4","4"]}],["d",{"x":"2"}],["p",{"x":"6"}],["i",{"x":"1"}]],"p":{"prices":[["d",2]]}},{"l":8,"n":"Price 5, share 2: best money while holding -1, after selling 4.","v":[["k",{"x":"2"}],["prices",{"a":["3","2","6","5","0","3"]}],["hold",{"a":["-inf","-2","-1"]}],["free",{"a":["0","4","4"]}],["d",{"x":"3"}],["p",{"x":"5"}],["i",{"x":"2"}]],"p":{"prices":[["d",3]]}},{"l":8,"n":"Price 5, share 1: best money while holding -2, after selling 4.","v":[["k",{"x":"2"}],["prices",{"a":["3","2","6","5","0","3"]}],["hold",{"a":["-inf","-2","-1"]}],["free",{"a":["0","4","4"]}],["d",{"x":"3"}],["p",{"x":"5"}],["i",{"x":"1"}]],"p":{"prices":[["d",3]]}},{"l":8,"n":"Price 0, share 2: best money while holding 4, after selling 4.","v":[["k",{"x":"2"}],["prices",{"a":["3","2","6","5","0","3"]}],["hold",{"a":["-inf","-2","4"]}],["free",{"a":["0","4","4"]}],["d",{"x":"4"}],["p",{"x":"0"}],["i",{"x":"2"}]],"p":{"prices":[["d",4]]}},{"l":8,"n":"Price 0, share 1: best money while holding 0, after selling 4.","v":[["k",{"x":"2"}],["prices",{"a":["3","2","6","5","0","3"]}],["hold",{"a":["-inf","0","4"]}],["free",{"a":["0","4","4"]}],["d",{"x":"4"}],["p",{"x":"0"}],["i",{"x":"1"}]],"p":{"prices":[["d",4]]}},{"l":8,"n":"Price 3, share 2: best money while holding 4, after selling 7.","v":[["k",{"x":"2"}],["prices",{"a":["3","2","6","5","0","3"]}],["hold",{"a":["-inf","0","4"]}],["free",{"a":["0","4","7"]}],["d",{"x":"5"}],["p",{"x":"3"}],["i",{"x":"2"}]],"p":{"prices":[["d",5]]}},{"l":8,"n":"Price 3, share 1: best money while holding 0, after selling 4.","v":[["k",{"x":"2"}],["prices",{"a":["3","2","6","5","0","3"]}],["hold",{"a":["-inf","0","4"]}],["free",{"a":["0","4","7"]}],["d",{"x":"5"}],["p",{"x":"3"}],["i",{"x":"1"}]],"p":{"prices":[["d",5]]}}],"res":"7","tab":null,"call":"best_profit(2, [3, 2, 6, 5, 0, 3])","label":"Two sales: 4 + 3"}]}</script></div>
+<div class="trick" ><h4>Trick: The special case for a large k</h4><p>n days allow at most n / 2 sales. If k is larger, there is no limit, and you add every rise. Interviewers test with k = 1,000,000,000.</p></div>
+<div class="say"><h4>When you get any stock question</h4><p>"I draw the states first: hold and free. Your rule says at most two sales, so I need two pairs. Each state is one line." Then the code is four lines, and you can answer every change of the rule.</p></div>
+<h2>Where you meet states again</h2>
+<ul>
+<li>A task queue: waiting, running, failed, done.</li>
+<li><a href="#dp-ai">Viterbi</a>: hidden states and the most likely way through them.</li>
+<li>A text parser: inside or outside of quotes.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>hold = 0</code> at the start.</strong> Then you sell a share that you never bought.</li>
+<li><strong>Selling before buying</strong> in the order of the lines, when you allow both on one day. For these rules it does not matter, for the pause it does.</li>
+<li><strong>Counting a sale twice:</strong> once for buying and once for selling.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="max_profit">Best Time to Buy and Sell Stock</a> <a class="solve" href="#problems" data-lab="stock_cooldown">Buy and Sell Stock with Cooldown</a> <a class="solve" href="#problems" data-lab="stock_k">At Most K Sales</a></p>

@@ -1,0 +1,172 @@
+<header class="ph"><div class="eb">Bits, math and random · Basics</div><h1>How bits work</h1><p class="lead">A number is a row of switches. Six operators, five tricks, and you can answer every bit question for an ML role.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>Think of a row of light switches. Each one counts twice as much as the one on its right: 1, 2, 4, 8, 16. The number 13 means that the switches 8, 4 and 1 are on.</p>
+<pre data-lang="text" data-file="13 in binary"><code>value   16   8   4   2   1
+switch   0   1   1   0   1        8 + 4 + 1 = 13
+bit      4   3   2   1   0        bits are counted from the right, from 0</code></pre>
+<h2>The six operators</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Operator</th>
+<th>Name</th>
+<th>Each bit is 1 if ...</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a &amp; b</code></td>
+<td>And</td>
+<td>both are 1</td>
+<td><code>6 &amp; 3 = 2</code></td>
+</tr>
+<tr>
+<td><code>a \| b</code></td>
+<td>Or</td>
+<td>at least one is 1</td>
+<td><code>6 \| 3 = 7</code></td>
+</tr>
+<tr>
+<td><code>a ^ b</code></td>
+<td>Xor</td>
+<td>they are <strong>different</strong></td>
+<td><code>6 ^ 3 = 5</code></td>
+</tr>
+<tr>
+<td><code>~a</code></td>
+<td>Not</td>
+<td>it was 0. Always −a − 1</td>
+<td><code>~5 = -6</code></td>
+</tr>
+<tr>
+<td><code>a &lt;&lt; k</code></td>
+<td>Shift left</td>
+<td>Times 2ᵏ</td>
+<td><code>3 &lt;&lt; 2 = 12</code></td>
+</tr>
+<tr>
+<td><code>a &gt;&gt; k</code></td>
+<td>Shift right</td>
+<td>Divided by 2ᵏ, rounded down</td>
+<td><code>13 &gt;&gt; 1 = 6</code></td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="See it"><code>a, b = 6, 3
+for name, x in (("a", a), ("b", b), ("a &amp; b", a &amp; b), ("a | b", a | b), ("a ^ b", a ^ b), ("a &lt;&lt; 1", a &lt;&lt; 1)):
+    print(f"{name:7}{x:04b}  {x}")
+print(int("1101", 2), bin(13), (13).bit_count(), (13).bit_length())</code></pre><pre data-lang="out" data-file="Output"><code>a      0110  6
+b      0011  3
+a &amp; b  0010  2
+a | b  0111  7
+a ^ b  0101  5
+a &lt;&lt; 1 1100  12
+13 0b1101 3 4</code></pre></div>
+<h2>Work with one bit</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>You want</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is bit i on?</td>
+<td><code>x &gt;&gt; i &amp; 1</code></td>
+</tr>
+<tr>
+<td>Switch bit i on</td>
+<td><code>x \| 1 &lt;&lt; i</code></td>
+</tr>
+<tr>
+<td>Switch bit i off</td>
+<td><code>x &amp; ~(1 &lt;&lt; i)</code></td>
+</tr>
+<tr>
+<td>Change bit i</td>
+<td><code>x ^ 1 &lt;&lt; i</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Five tricks</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Trick</th>
+<th>Gives</th>
+<th>Use it to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x &amp; 1</code></td>
+<td>The last bit</td>
+<td>Is x odd?</td>
+</tr>
+<tr>
+<td><code>x &amp; (x - 1)</code></td>
+<td>x without its lowest 1</td>
+<td>Count the ones, test for a power of two</td>
+</tr>
+<tr>
+<td><code>x &amp; -x</code></td>
+<td>Only the lowest 1</td>
+<td><a href="#tr-range">Fenwick tree</a>, divide into two groups</td>
+</tr>
+<tr>
+<td><code>x ^ x = 0</code>, <code>x ^ 0 = x</code></td>
+<td>Pairs disappear</td>
+<td><a href="#bi-xor">XOR problems</a></td>
+</tr>
+<tr>
+<td><code>(1 &lt;&lt; n) - 1</code></td>
+<td>n ones</td>
+<td>"All n things", masks</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="Why does x &amp; (x - 1) remove the lowest 1?"><code>x = 0b10100
+print(f"x      {x:05b}")
+print(f"x - 1  {x - 1:05b}")           # the lowest 1 becomes 0, everything to the right becomes 1
+print(f"both   {x &amp; (x - 1):05b}")</code></pre><pre data-lang="out" data-file="Output"><code>x      10100
+x - 1  10011
+both   10000</code></pre></div>
+<div class="trick" ><h4>Trick: Write the numbers below each other</h4><p>For every bit question, write two small examples in binary, one below the other. The pattern is often visible at once.</p></div>
+<h2>Worked example 1: count the ones</h2>
+<div class="lad" data-id="count_bits"><script type="application/json">{"id": "count_bits", "t": "Counting Bits", "app": [{"n": "First version: each number alone", "t": "O(n log n)", "s": "O(1)", "i": "<p>Remove the lowest 1 until nothing is left.<\/p>", "c": "def count_bits(n):\n    def ones(x):\n        c = 0\n        while x:\n            x &= x - 1                   # removes the lowest 1\n            c += 1\n        return c\n    return [ones(x) for x in range(n + 1)]\n", "k": ["At most log n steps for each number.", "Space: only the result."], "q": "You count the ones of 1100 and later of 11001 from the beginning. Can the second use the first?"}, {"n": "Best: use the half", "t": "O(n)", "s": "O(1)", "i": "<p>x has as many ones as x &gt;&gt; 1, plus its last bit.<\/p>", "c": "def count_bits(n):\n    out = [0] * (n + 1)\n    for x in range(1, n + 1):\n        out[x] = out[x >> 1] + (x & 1)\n    return out\n", "k": ["One step for each number.", "Space: only the result."], "q": ""}], "why": "<p>A tiny dynamic program: the answer for x comes from x without its last bit. For a single number, <code>x &amp; (x - 1)<\/code> removes the lowest 1, so the loop runs only as often as there are ones. In real Python code, write <code>x.bit_count()<\/code>.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Counting Bits<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Counting Bits","file":"count_bits.py","code":"def count_bits(n):\n    out = [0] * (n + 1)\n    for x in range(1, n + 1):\n        out[x] = out[x >> 1] + (x & 1)\n    return out","runs":[{"steps":[{"l":4,"n":"1 = 1. Without the last bit it is 0 with 0 ones. Plus the last bit 1: 1.","v":[["n",{"x":"6"}],["out",{"a":["0","1","0","0","0","0","0"]}],["x",{"x":"1"}]],"p":{"out":[["x",1]]}},{"l":4,"n":"2 = 10. Without the last bit it is 1 with 1 one. Plus the last bit 0: 1.","v":[["n",{"x":"6"}],["out",{"a":["0","1","1","0","0","0","0"]}],["x",{"x":"2"}]],"p":{"out":[["x",2]]}},{"l":4,"n":"3 = 11. Without the last bit it is 1 with 1 one. Plus the last bit 1: 2.","v":[["n",{"x":"6"}],["out",{"a":["0","1","1","2","0","0","0"]}],["x",{"x":"3"}]],"p":{"out":[["x",3]]}},{"l":4,"n":"4 = 100. Without the last bit it is 2 with 1 one. Plus the last bit 0: 1.","v":[["n",{"x":"6"}],["out",{"a":["0","1","1","2","1","0","0"]}],["x",{"x":"4"}]],"p":{"out":[["x",4]]}},{"l":4,"n":"5 = 101. Without the last bit it is 2 with 1 one. Plus the last bit 1: 2.","v":[["n",{"x":"6"}],["out",{"a":["0","1","1","2","1","2","0"]}],["x",{"x":"5"}]],"p":{"out":[["x",5]]}},{"l":4,"n":"6 = 110. Without the last bit it is 3 with 2 ones. Plus the last bit 0: 2.","v":[["n",{"x":"6"}],["out",{"a":["0","1","1","2","1","2","2"]}],["x",{"x":"6"}]],"p":{"out":[["x",6]]}}],"res":"[0, 1, 1, 2, 1, 2, 2]","tab":null,"call":"count_bits(6)","label":"0 to 6"}]}</script></div>
+<h2>Worked example 2: reverse the bits</h2>
+<div class="lad" data-id="reverse_bits"><script type="application/json">{"id": "reverse_bits", "t": "Reverse Bits", "app": [{"n": "First version: as a text", "t": "O(32)", "s": "O(32)", "i": "<p>Write 32 binary digits, turn the text around, and read it again.<\/p>", "c": "def reverse_bits(x):\n    return int(f\"{x:032b}\"[::-1], 2)\n", "k": ["32 digits.", "Space: a short text."], "q": "Fine in Python. Now with bit operations, as in C."}, {"n": "Best: shift out, shift in", "t": "O(32)", "s": "O(1)", "i": "<p>32 times: take the last bit of x and push it into the result.<\/p>", "c": "def reverse_bits(x, bits=32):\n    out = 0\n    for _ in range(bits):\n        out = out << 1 | x & 1\n        x >>= 1\n    return out\n", "k": ["32 rounds.", "Space: one number."], "q": ""}], "why": "<p>\"Take from the right, push in from the right\" reverses everything: bits, decimal digits, lists. Always do 32 rounds, also when x becomes 0 earlier. Otherwise the zeros at the front are missing.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Reverse Bits<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Reverse Bits","file":"reverse_bits.py","code":"def reverse_bits(x, bits=32):\n    out = 0\n    for _ in range(bits):\n        out = out << 1 | x & 1\n        x >>= 1\n    return out","runs":[{"steps":[{"l":4,"n":"Push the last bit of 11, 1, into the result: 0001.","v":[["left of x",{"x":"'11'"}],["result",{"x":"'0001'"}]]},{"l":4,"n":"Push the last bit of 1, 1, into the result: 0011.","v":[["left of x",{"x":"'1'"}],["result",{"x":"'0011'"}]]},{"l":4,"n":"Push the last bit of 0, 0, into the result: 0110.","v":[["left of x",{"x":"'0'"}],["result",{"x":"'0110'"}]]},{"l":4,"n":"Push the last bit of 0, 0, into the result: 1100.","v":[["left of x",{"x":"'0'"}],["result",{"x":"'1100'"}]]}],"res":"12","tab":null,"call":"reverse_bits(3, 4)","label":"Only 4 bits, to keep it short: 0011"}]}</script></div>
+<h2>Worked example 3: add without plus</h2>
+<div class="lad" data-id="add_bits"><script type="application/json">{"id": "add_bits", "t": "Sum of Two Integers without +", "app": [{"n": "Best: XOR and carry", "t": "O(32)", "s": "O(1)", "i": "<p>Split the sum into \"without carry\" and \"only the carry\".<\/p>", "c": "def add_bits(a, b):\n    mask = 0xFFFFFFFF                    # keep 32 bits\n    a, b = a & mask, b & mask\n    while b:\n        a, b = a ^ b, (a & b) << 1 & mask\n    return a if a >> 31 == 0 else ~(a ^ mask)    # back to a negative number\n", "k": ["The carry moves at least one place to the left each time: at most 32 rounds.", "Space: two numbers."], "q": ""}], "why": "<p>This is how an adder in a processor works. In Python, the mask <code>0xFFFFFFFF<\/code> is needed, because negative numbers have endless ones on the left, and the loop would not end. Say this difference from Java and C++.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Sum of Two Integers without +<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Sum of Two Integers without +","file":"add_bits.py","code":"def add_bits(a, b):\n    mask = 0xFFFFFFFF                    # keep 32 bits\n    a, b = a & mask, b & mask\n    while b:\n        a, b = a ^ b, (a & b) << 1 & mask\n    return a if a >> 31 == 0 else ~(a ^ mask)    # back to a negative number","runs":[{"steps":[{"l":5,"n":"Sum without carry: 0101 ^ 0011 = 0110. The carry, one place to the left: 0010.","v":[["a",{"x":"6"}],["b",{"x":"2"}],["a in binary",{"x":"'0110'"}],["carry in binary",{"x":"'0010'"}]]},{"l":5,"n":"Sum without carry: 0110 ^ 0010 = 0100. The carry, one place to the left: 0100.","v":[["a",{"x":"4"}],["b",{"x":"4"}],["a in binary",{"x":"'0100'"}],["carry in binary",{"x":"'0100'"}]]},{"l":5,"n":"Sum without carry: 0100 ^ 0100 = 0000. The carry, one place to the left: 1000.","v":[["a",{"x":"0"}],["b",{"x":"8"}],["a in binary",{"x":"'0000'"}],["carry in binary",{"x":"'1000'"}]]},{"l":5,"n":"Sum without carry: 0000 ^ 1000 = 1000. The carry, one place to the left: 0000.","v":[["a",{"x":"8"}],["b",{"x":"0"}],["a in binary",{"x":"'1000'"}],["carry in binary",{"x":"'0000'"}]]}],"res":"8","tab":null,"call":"add_bits(5, 3)","label":"101 + 011"}]}</script></div>
+<h2>A set as a number</h2>
+<p>With n things, a number from 0 to 2ⁿ − 1 is one subset. This gives <a href="#bt-basics">all subsets</a> without recursion, and the states for <a href="#dp-more">dynamic programming over sets</a>.</p>
+<div class="io"><pre data-lang="python" data-file="All subsets with two loops"><code>items = ["a", "b", "c"]
+print(["".join(x for i, x in enumerate(items) if mask &gt;&gt; i &amp; 1) for mask in range(8)])</code></pre><pre data-lang="out" data-file="Output"><code>['', 'a', 'b', 'ab', 'c', 'ac', 'bc', 'abc']</code></pre></div>
+<h2>Python is different</h2>
+<div class="note"><h4>Numbers without a fixed size</h4><p>In Java or C++, a number has 32 or 64 bits, and it overflows. In Python, it grows as needed. So a negative number has endlessly many ones on the left. If a task says "32 bits", cut with <code>x &amp; 0xFFFFFFFF</code>.</p></div>
+<h2>Where you meet bits in ML</h2>
+<ul>
+<li><strong>Masks</strong> of attention and padding, packed to save memory.</li>
+<li><strong>Quantization:</strong> weights with 8 or 4 bits. Two 4-bit numbers fit into one byte.</li>
+<li><strong>Binary embeddings:</strong> one bit for each dimension. The distance is <code>(a ^ b).bit_count()</code>, which is extremely fast.</li>
+<li><strong>Bloom filters:</strong> "have I seen this text before?" with a few bits for each item.</li>
+</ul>
+<div class="io"><pre data-lang="python" data-file="Binary embeddings: Hamming distance"><code>def pack(vector):
+    return sum((v &gt; 0) &lt;&lt; i for i, v in enumerate(vector))      # only the signs
+
+docs = {"cat": [0.9, -0.2, 0.4, 0.1], "car": [-0.3, 0.8, 0.2, -0.5]}
+query = pack([0.7, -0.1, 0.2, 0.3])
+print({name: (query ^ pack(v)).bit_count() for name, v in docs.items()})</code></pre><pre data-lang="out" data-file="Output"><code>{'cat': 0, 'car': 3}</code></pre></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Missing brackets.</strong> In Python, <code>x &amp; 1 == 0</code> means <code>(x &amp; 1) == 0</code>. In C and Java it means <code>x &amp; (1 == 0)</code>. Write the brackets always.</li>
+<li><strong><code>^</code> is not a power.</strong> <code>2 ^ 3</code> is 1. The power is <code>2 ** 3</code>.</li>
+<li><strong>Counting bits from the left.</strong> Bit 0 is on the right.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="count_bits">Counting Bits</a> <a class="solve" href="#problems" data-lab="reverse_bits">Reverse Bits</a> <a class="solve" href="#problems" data-lab="add_bits">Sum of Two Integers without +</a> <a class="solve" href="#problems" data-lab="max_xor">Maximum XOR of Two Numbers</a></p>

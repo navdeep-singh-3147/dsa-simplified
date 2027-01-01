@@ -12,6 +12,29 @@ lead: Two strong ideas. Ask for the best that ends exactly here. Or write down i
 For each length, keep the smallest number with which such a sequence can end. A small end is easier to continue. This list stays sorted, so binary search finds the place.
 @end
 
+### How many, and which one?
+Two normal follow-ups. Keep for each place the length, the number of ways, and where you came from.
+
+```python run Count them, and show one
+def lis_info(a):
+    size, ways, before = [1] * len(a), [1] * len(a), [-1] * len(a)
+    for i in range(len(a)):
+        for j in range(i):
+            if a[j] < a[i]:
+                if size[j] + 1 > size[i]:
+                    size[i], ways[i], before[i] = size[j] + 1, ways[j], j      # longer: start the count again
+                elif size[j] + 1 == size[i]:
+                    ways[i] += ways[j]                                         # the same length: more ways
+    best = max(size)
+    i, out = size.index(best), []
+    while i >= 0:
+        out.append(a[i])
+        i = before[i]
+    return best, sum(w for s, w in zip(size, ways) if s == best), out[::-1]
+
+print(lis_info([1, 3, 5, 4, 7]))
+```
+
 **Nested envelopes** (width and height) are the same problem: sort by width, and for equal widths by height **downwards**. Then find the longest rising sequence of heights.
 
 ## Idea 2: states
@@ -34,19 +57,7 @@ edge sold free wait ->
 A fee: subtract it at the sale. No cooldown: join sold and free. At most k sales: one pair of states for each sale. Change the picture first, then the lines follow.
 @end
 
-```python run At most two sales: four states
-def two_sales(prices):
-    buy1 = buy2 = float("-inf")
-    sell1 = sell2 = 0
-    for p in prices:
-        buy1 = max(buy1, -p)
-        sell1 = max(sell1, buy1 + p)
-        buy2 = max(buy2, sell1 - p)
-        sell2 = max(sell2, buy2 + p)
-    return sell2
-
-print(two_sales([3, 3, 5, 0, 0, 3, 1, 4]))
-```
+Fees, two sales and k sales are on the page [All stock problems](#dp-stock).
 
 ## Common mistakes
 - **Returning `best[-1]`** for "ends here". The answer is `max(best)`.

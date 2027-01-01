@@ -106,6 +106,17 @@ print(add_strings("999", "1"), add_strings("0", "0"))
 
 @dry roman_to_int
 
+And the other way:
+
+@ladder int_to_roman
+
+@dry int_to_roman
+
+## Write lines of equal length
+@ladder justify
+
+@dry justify
+
 ## A practical one: read log lines
 **Task.** Read lines such as `2027-01-01 ERROR db: too slow (1200 ms)`. Return the level, the part and the time.
 
@@ -135,4 +146,4 @@ In a practical round, the question "What should happen with a broken line?" earn
 Brackets and nested text, such as `3[a2[c]]`, need a [stack](#st-eval).
 
 ## Practise
-{{my_atoi}} {{encode_decode}} {{compress}} {{reverse_words}} {{roman_to_int}}
+{{my_atoi}} {{encode_decode}} {{compress}} {{reverse_words}} {{roman_to_int}} {{int_to_roman}} {{justify}}

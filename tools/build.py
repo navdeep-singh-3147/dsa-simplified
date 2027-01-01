@@ -279,7 +279,7 @@ def drills():
     import io,contextlib
     for part in re.split(r'^## ',text('drills'),flags=re.M)[1:]:
         h,b=part.split('\n',1);k,t,*tp=[x.strip() for x in h.split(' | ')];code,*r=re.split(r'^---(\w+)\n',b,flags=re.M);D={a:v.strip('\n') for a,v in zip(r[::2],r[1::2])};code=code.strip('\n')
-        d=dict(id=k+'-'+re.sub(r'\W+','-',t.lower()).strip('-'),k=k,t=t,tp=tp[0] if tp else "Arrays",c=code,why=md(D['why']));assert d['tp'] in TOPICS,t
+        d=dict(id=k+'-'+re.sub(r'\W+','-',t.lower()).strip('-'),k=k,t=t,tp=tp[0] if tp else "Arrays",c=code,why=md(D['why']));assert d['tp'] in TOPICS,t;assert d['id'] not in {x['id'] for x in DRILLS},('two drills with one id',d['id'])
         if k=='predict':
             f=io.StringIO()
             with contextlib.redirect_stdout(f):q={};exec(HELP,q);exec(code,q)

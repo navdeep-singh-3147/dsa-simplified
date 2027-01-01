@@ -1,0 +1,128 @@
+<header class="ph"><div class="eb">Greedy · Basics</div><h1>How greedy works</h1><p class="lead">Always take what looks best now, and never go back. Fast and short, but only right if you can say why.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You eat at a buffet with one small plate and want the most expensive food. You take the best piece first, then the next best. If pieces can be cut, this is perfect. If they cannot, a large piece can block two smaller ones that are worth more together.</p>
+<p>So greedy is sometimes perfect and sometimes wrong, with almost the same story. The interviewer wants to see whether you <strong>know the difference</strong>.</p>
+<table class="stack">
+<thead>
+<tr>
+<th></th>
+<th>Greedy</th>
+<th><a href="#dp-basics">Dynamic programming</a></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decision</td>
+<td>Once, never changed</td>
+<td>All options are compared</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>Mostly O(n log n)</td>
+<td>O(n²) or more</td>
+</tr>
+<tr>
+<td>Right?</td>
+<td>Only with a reason</td>
+<td>Always</td>
+</tr>
+<tr>
+<td>Code</td>
+<td>5 to 10 lines</td>
+<td>10 to 20 lines</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="The same greedy, right and wrong"><code>def greedy(amount, coins):
+    n = 0
+    for c in sorted(coins, reverse=True):
+        n, amount = n + amount // c, amount % c
+    return n
+
+def safe(amount, coins):
+    best = [0] + [float("inf")] * amount
+    for a in range(1, amount + 1):
+        best[a] = 1 + min(best[a - c] for c in coins if c &lt;= a)
+    return best[amount]
+
+print("coins 1, 2, 5:", greedy(13, [1, 2, 5]), safe(13, [1, 2, 5]))
+print("coins 1, 3, 4:", greedy(6, [1, 3, 4]), safe(6, [1, 3, 4]))</code></pre><pre data-lang="out" data-file="Output"><code>coins 1, 2, 5: 4 4
+coins 1, 3, 4: 3 2</code></pre></div>
+<h2>How do you know that it is right?</h2>
+<p>Three arguments. One sentence is enough in an interview.</p>
+<ol class="walk">
+<li><strong>Swap:</strong> "Take any best solution. If I replace its first choice by my greedy choice, it does not get worse." Used for meetings, spanning trees and Huffman.</li>
+<li><strong>No freedom:</strong> "This item has only one possible place, so I decide it first." Used for the smallest card and the last place of a letter.</li>
+<li><strong>Never behind:</strong> "After every step, my solution is at least as far as any other." Used for jumps.</li>
+</ol>
+<div class="trick" ><h4>Trick: Search for a counterexample first</h4><p>Take two minutes and three small numbers. <code>[1, 3, 4]</code> for the amount 6 kills greedy at once. If you find no such case, look for the reason. If you find neither, take dynamic programming.</p></div>
+<h2>How do you find the rule?</h2>
+<p>Compare <strong>two neighbours</strong>. When is it better to swap them? The answer is the sort key.</p>
+<p><strong>Task.</strong> Each job has a duration and a weight. You want the smallest sum of weight · end time. Which order?</p>
+<p>If a comes before b, then b waits for a: cost a.time · b.weight. The other way around it costs b.time · a.weight. So a goes first if a.time / a.weight is smaller.</p>
+<div class="io"><pre data-lang="python" data-file="Find the key, then test it against all orders"><code>from itertools import permutations
+import random
+
+def cost(order):
+    now = total = 0
+    for time, weight in order:
+        now += time
+        total += weight * now
+    return total
+
+random.seed(1)
+ok = all(cost(sorted(jobs, key=lambda j: j[0] / j[1])) == min(map(cost, permutations(jobs)))
+         for jobs in ([(random.randint(1, 9), random.randint(1, 9)) for _ in range(5)] for _ in range(100)))
+print("greedy is right in 100 random tests:", ok)</code></pre><pre data-lang="out" data-file="Output"><code>greedy is right in 100 random tests: True</code></pre></div>
+<div class="trick" ><h4>Trick: Test against brute force</h4><p>A random test with tiny inputs finds a wrong greedy in seconds. Say that you would do this. In a practical round, really do it.</p></div>
+<h2>Worked example: Huffman codes</h2>
+<div class="lad" data-id="huffman"><script type="application/json">{"id": "huffman", "t": "Huffman Codes", "app": [{"n": "Best: always join the two smallest", "t": "O(n log n)", "s": "O(n)", "i": "<p>A heap gives the two smallest counts.<\/p>", "c": "import heapq\n\ndef huffman(counts):\n    heap = list(counts.values())\n    heapq.heapify(heap)\n    if len(heap) == 1:\n        return heap[0]\n    total = 0\n    while len(heap) > 1:\n        a, b = heapq.heappop(heap), heapq.heappop(heap)\n        total += a + b\n        heapq.heappush(heap, a + b)\n    return total\n", "k": ["n − 1 joins, each with three heap steps.", "Space: the heap."], "q": ""}], "why": "<p>Each join costs the sum of both counts, because all these letters become one bit longer. So the answer is the sum of all joins. The same code answers \"join ropes with the lowest cost\" and \"merge files\". ZIP and JPEG use Huffman codes, and hierarchical softmax in word2vec did too.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Huffman Codes<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Huffman Codes","file":"huffman.py","code":"import heapq\n\ndef huffman(counts):\n    heap = list(counts.values())\n    heapq.heapify(heap)\n    if len(heap) == 1:\n        return heap[0]\n    total = 0\n    while len(heap) > 1:\n        a, b = heapq.heappop(heap), heapq.heappop(heap)\n        total += a + b\n        heapq.heappush(heap, a + b)\n    return total","runs":[{"steps":[{"l":11,"n":"Join the two smallest, 1 and 1. Each letter inside gets one bit more: + 2. Total: 2.","v":[["heap as a tree",{"t":[[0,1,"5","",0],[1,0,"2","",0]],"e":[[1,0]],"z":[]}],["heap",{"a":["2","5"]}],["total",{"x":"2"}],["a",{"x":"1"}],["b",{"x":"1"}]]},{"l":11,"n":"Join the two smallest, 2 and 2. Each letter inside gets one bit more: + 4. Total: 6.","v":[["heap as a tree",{"t":[[0,0,"5","",0]],"e":[],"z":[]}],["heap",{"a":["5"]}],["total",{"x":"6"}],["a",{"x":"2"}],["b",{"x":"2"}]]},{"l":11,"n":"Join the two smallest, 4 and 5. Each letter inside gets one bit more: + 9. Total: 15.","v":[["heap as a tree",{"t":[],"e":[],"z":[]}],["heap",{"a":[]}],["total",{"x":"15"}],["a",{"x":"4"}],["b",{"x":"5"}]]}],"res":"15","tab":null,"call":"huffman({\"a\": 5, \"b\": 2, \"c\": 1, \"d\": 1})","label":"Four letters"}]}</script></div>
+<h2>Which greedy pattern?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>The question</th>
+<th>Pattern</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"How far can I get?", "fewest jumps", fuel</td>
+<td><a href="#gd-reach">Reach</a></td>
+</tr>
+<tr>
+<td>Pair people, boats, cookies, two cities</td>
+<td><a href="#gd-pairs">Match two sides</a></td>
+</tr>
+<tr>
+<td>Cut into parts, groups of cards, candies</td>
+<td><a href="#gd-split">Cut and group</a></td>
+</tr>
+<tr>
+<td>As many meetings as possible, arrows, rooms</td>
+<td><a href="#intervals">Intervals</a></td>
+</tr>
+<tr>
+<td>The largest again and again</td>
+<td><a href="#hp-greedy">Heap</a></td>
+</tr>
+<tr>
+<td>Connect everything for the lowest price</td>
+<td><a href="#gr-mst">Spanning tree</a></td>
+</tr>
+<tr>
+<td>Remove digits for the smallest number</td>
+<td><a href="#st-mono">Monotonic stack</a></td>
+</tr>
+</tbody>
+</table>
+<div class="say"><h4>The sentence that they want to hear</h4><p>"I sort by the end time. This is safe, because the meeting that ends first leaves the most room. If a best solution began with another one, I could swap it without losing anything."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>No reason.</strong> "It looks right" is not enough.</li>
+<li><strong>The wrong key.</strong> Sorting by the start, by the length or by the value per kilo.</li>
+<li><strong>Greedy for the <a href="#dp-knap">0/1 knapsack</a>.</strong> It is right only if you may cut the items.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="huffman">Huffman Codes</a> <a class="solve" href="#problems" data-lab="erase_overlap">Non-overlapping Intervals</a> <a class="solve" href="#problems" data-lab="task_scheduler">Task Scheduler</a></p>

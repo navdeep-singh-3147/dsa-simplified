@@ -61,6 +61,11 @@ What you add to a shared dict or list when you enter a node, you must remove whe
 The same three steps as in [backtracking](#bt-basics). One path is shared by all calls, and only a path that fits is copied.
 @end
 
+## Worked example 5: what is above me?
+@ladder good_nodes
+
+@dry good_nodes
+
 ## Go deeper: numbers on the way down
 Each path from the root to a leaf is a number: 1 → 2 → 5 is 125. What is the sum of all numbers? Give each child the number so far.
 
@@ -82,4 +87,4 @@ print(sum_numbers(tree([1, 2, 3, None, 5])))      # 125 + 13
 - **Edges or nodes?** A path with 4 nodes has 3 edges. Ask.
 
 ## Practise
-{{diameter}} {{max_path_sum}} {{path_sum_count}} {{path_sum_lists}}
+{{diameter}} {{max_path_sum}} {{path_sum_count}} {{path_sum_lists}} {{good_nodes}}

@@ -56,7 +56,7 @@ Not "what do I do first?" but "what was the last thing that happened?". The last
 
 ## When is it not DP?
 - **List all solutions:** [backtracking](#bt-basics).
-- **Always taking the best now is proven to work:** greedy, as in [interval problems](#intervals).
+- **Always taking the best now is proven to work:** [greedy](#gd-basics).
 - **The small questions never repeat:** plain recursion, as in merge sort.
 
 ## Common mistakes

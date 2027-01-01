@@ -838,6 +838,723 @@ def viterbi(seen, start, move, show):
             new[s] = (p * show[s][x], way + [s])     #: `{x}`, state {s}: the best way comes from {way[-1]}. The probability is {round(new[s][0], 4)}.
         best = new
     return max(best.values())[1]                     #: The most likely list ends in {max(best.values())[1][-1]}.
+#### knapsack | The 0/1 Knapsack | - | DP, knapsack | must | 22 | dp-knap
+`items` is a list of `(weight, value)`. Your bag holds at most `limit`. Each item can be taken **once** or not at all. Return the largest total value.
+
+```
+knapsack([(5, 9), (4, 6), (4, 7)], 8)  ->  13
+```
+== hints
+For one item you have two options. What is left of the problem after each one?
+The answer depends only on two numbers: which items are left, and how much space is left.
+`best[w]`: the best value with a bag of size w. When you add an item, in which direction must you go over w, so that it is used only once?
+== tests
+knapsack([(5, 9), (4, 6), (4, 7)], 8) -> 13
+knapsack([(3, 5)], 2) -> 0
+knapsack([], 10) -> 0
+knapsack([(1, 1), (1, 1), (1, 1)], 2) -> 2
+knapsack([(2, 3), (3, 4), (4, 5), (5, 6)], 5) -> 7
+big: knapsack([(i % 50 + 1, i % 37) for i in range(300)], 2000) -> 3110
+== why
+Backwards over w, because then `best[w - weight]` still belongs to the items **before** this one. Forwards, the same item could be used again: that is the knapsack with endless items. "The best value for each kilo first" is greedy and **wrong** here. For (5, 9), (4, 6), (4, 7) and limit 8, it takes the 5 and ends with 9.
+== ask
+Can an item be used twice? | No.
+Are the weights whole numbers? | Yes. Otherwise this table does not work.
+== way Brute force: try both options | O(2ⁿ) | O(n)
+For each item: leave it, or take it if it fits.
+---code
+def knapsack(items, limit):
+    def go(i, space):
+        if i == len(items):
+            return 0
+        weight, value = items[i]
+        best = go(i + 1, space)
+        if weight <= space:
+            best = max(best, value + go(i + 1, space - weight))
+        return best
+    return go(0, limit)
+---count
+Two calls for each item.
+Space: n open calls.
+---next
+How many **different** calls are there?
+== way Better: a dictionary of used space | O(n · limit) | O(limit)
+For each amount of used space, only the best value matters.
+---code
+def knapsack(items, limit):
+    best = {0: 0}                        # space used -> best value
+    for weight, value in items:
+        new = dict(best)
+        for used, v in best.items():
+            if used + weight <= limit:
+                new[used + weight] = max(new.get(used + weight, 0), v + value)
+        best = new
+    return max(best.values())
+---count
+For each item, at most limit + 1 different amounts of used space. Only amounts that are really possible are stored.
+Space: one entry for each amount.
+---next
+Good. This one is even better if the limit is huge and the items are few. Can you do it with one list?
+== best O(n · limit) | O(limit) | Best: one list, backwards
+For each item, go from the full bag down to its weight, and compare "leave it" with "take it".
+---count
+n items, and up to `limit` steps for each.
+Space: one number for each size of the bag.
+== run
+ptr best: w
+hide: items, limit
+run: knapsack([(3, 5), (2, 3), (4, 6)], 6) | Three items, six kilos
+---
+def knapsack(items, limit):
+    best = [0] * (limit + 1)
+    for weight, value in items:
+        for w in range(limit, weight - 1, -1):           # backwards: each item once
+            if best[w - weight] + value > best[w]:
+                best[w] = best[w - weight] + value       #: Bag of {w}: with the item ({weight} kg, value {value}) it is {best[w - weight]} + {value} = {best[w - weight] + value}.
+    return best[limit]
+#### target_sum | Target Sum | 494 | DP, knapsack | must | 20 | dp-knap
+Put a plus or a minus in front of each number. In how many ways is the result `target`?
+
+```
+target_sum([1, 1, 1, 1, 1], 3)  ->  5
+```
+== hints
+Which sums can you have after the first number? After two numbers? And in how many ways each?
+A dictionary `sum -> number of ways` is enough.
+Or with algebra: P is the sum of the plus numbers, M of the minus numbers. P − M = target and P + M = total. What is P?
+== tests
+target_sum([1, 1, 1, 1, 1], 3) -> 5
+target_sum([1], 1) -> 1
+target_sum([1], 2) -> 0
+target_sum([0, 0, 1], 1) -> 4
+target_sum([2, 3], 5) -> 1
+big: target_sum([1] * 200, 200) -> 1
+== why
+P = (total + target) / 2. So the question becomes: in how many ways can you choose numbers with the sum P? That is a knapsack that counts. Many puzzles with plus and minus are hidden knapsacks: two equal halves, last stone II, smallest difference of two groups. Zeros count twice, +0 and −0. The list handles this by itself.
+== ask
+Do +0 and −0 count as two ways? | Yes.
+== way First version: a dictionary of sums | O(n · sums) | O(sums)
+For each number, every sum so far splits into two.
+---code
+from collections import Counter
+
+def target_sum(nums, target):
+    ways = Counter({0: 1})
+    for x in nums:
+        new = Counter()
+        for s, w in ways.items():
+            new[s + x] += w
+            new[s - x] += w
+        ways = new
+    return ways[target]
+---count
+There are at most 2 · total + 1 different sums.
+Space: one counter for each sum.
+---next
+Very good, and it also works with negative numbers. Can you turn it into a problem that you already know?
+== best O(n · P) | O(P) | Best: count the subsets with the sum P
+Compute P, then count in how many ways you can choose numbers with this sum.
+---count
+n numbers, and up to P steps for each. P is at most the total.
+Space: one number for each sum.
+== run
+ptr ways: s
+hide: nums
+run: target_sum([1, 2, 1], 2) | Total 4, target 2, so P = 3
+---
+def target_sum(nums, target):
+    total = sum(nums)
+    if abs(target) > total or (total + target) % 2:
+        return 0
+    p = (total + target) // 2            #: The plus numbers must have the sum ({total} + {target}) / 2 = {p}.
+    ways = [1] + [0] * p
+    for x in nums:
+        for s in range(p, x - 1, -1):
+            ways[s] += ways[s - x]       #: Sum {s}: {x} adds {ways[s - x]} to the number of ways. Now {ways[s]}.
+    return ways[p]
+#### perfect_squares | Perfect Squares | 279 | DP, knapsack | extra | 15 | dp-knap
+What is the smallest number of square numbers (1, 4, 9, 16, ...) whose sum is `n`?
+== hints
+Is it always best to take the largest square first? Try 12.
+Squares are coins that you can use as often as you like.
+`best[s]` = 1 + the smallest `best[s - q]` over all squares q.
+== tests
+squares(12) -> 3
+squares(13) -> 2
+squares(1) -> 1
+squares(4) -> 1
+big: squares(10000) -> 1
+== why
+It is Coin Change with other coins. 12 = 4 + 4 + 4, but greedy takes 9 + 1 + 1 + 1. A theorem of Lagrange says that the answer is never above 4. You do not need it, but it is a nice remark. The other view: a graph where each number leads to `n - q`, and you want the fewest steps.
+== ask
+Can a square be used several times? | Yes.
+== way First version: breadth first | O(n · √n) | O(n)
+Start at n and subtract squares. The round in which you reach 0 is the answer.
+---code
+def squares(n):
+    qs, now, steps = [i * i for i in range(1, int(n ** 0.5) + 1)], {n}, 0
+    while 0 not in now:
+        now = {x - q for x in now for q in qs if q <= x}
+        steps += 1
+    return steps
+---count
+At most 4 rounds, each over at most n numbers with √n squares.
+Space: the numbers of one round.
+---next
+Good, and fast because of Lagrange. Now as a table.
+== best O(n · √n) | O(n) | Best: coins that are squares
+For each sum from 1 to n, try every square as the last one.
+---count
+√n squares for each of the n sums.
+Space: one number for each sum.
+== run
+ptr best: s
+hide: qs
+run: squares(12) | Greedy would say 4
+---
+def squares(n):
+    qs = [i * i for i in range(1, int(n ** 0.5) + 1)]
+    best = [0] + [n] * n
+    for s in range(1, n + 1):
+        best[s] = 1 + min(best[s - q] for q in qs if q <= s)     #: {s}: the best last square leaves a sum that needs {best[s] - 1}. So {best[s]}.
+    return best[n]
+#### rob_circle | House Robber in a Circle | 213 | DP, one line | must | 12 | dp-line
+The houses stand in a circle, so the first and the last are neighbours. You may not rob two neighbours. Return the largest sum.
+== hints
+What is new compared with the normal House Robber? Only one pair.
+At least one of the two, first or last, is not robbed. Which two normal problems do you get?
+And if there is only one house?
+== tests
+rob_circle([2, 3, 2]) -> 3
+rob_circle([1, 2, 3, 1]) -> 4
+rob_circle([5]) -> 5
+rob_circle([]) -> 0
+rob_circle([1, 2]) -> 2
+== why
+Break the circle at one place and take the better of two lines. This trick works for many circles. The case with one house is the trap: both lines would be empty.
+== ask
+Are the amounts not negative? | Yes.
+== best O(n) | O(1) | Best: two lines
+Solve it once without the first house, once without the last one.
+---count
+Two passes.
+Space: two numbers.
+== run
+trace: line
+run: rob_circle([2, 3, 2, 4]) | Once without the first, once without the last
+---
+def rob_circle(nums):
+    def line(houses):
+        before, best = 0, 0
+        for x in houses:
+            before, best = best, max(best, before + x)       #: House with {x}: take it ({before_} + {x}) or leave it ({best_}). Best: {best}.
+        return best
+    if len(nums) == 1:
+        return nums[0]
+    return max(line(nums[1:]), line(nums[:-1]))
+#### max_square | Largest Square of 1s | 221 | DP, grid | must | 18 | dp-grid
+A grid of 0 and 1. Return the **area** of the largest square that contains only 1s.
+== hints
+Ask for a smaller thing: the largest square whose bottom right corner is exactly this cell.
+Look at the neighbours above, on the left and diagonally. If they have the sides 2, 3 and 2, how large can this one be?
+The smallest of the three limits it. Draw it.
+== tests
+max_square([[1, 0, 1, 0, 0], [1, 0, 1, 1, 1], [1, 1, 1, 1, 1], [1, 0, 0, 1, 0]]) -> 4
+max_square([[0, 1], [1, 0]]) -> 1
+max_square([[0]]) -> 0
+max_square([[1, 1], [1, 1]]) -> 4
+big: max_square([[1] * 300 for _ in range(300)]) -> 90000
+== why
+"Ends exactly here" again. The sum of all values in the table is the number of **all** squares, which is another question (LC 1277). The largest **rectangle** is harder: a [histogram](#st-mono) for each row.
+== ask
+Area or side? | Area.
+== way Brute force: grow a square at each cell | O(R · C · min(R, C)²) | O(1)
+From each cell as the top left corner, make the square larger as long as it contains only 1s.
+---code
+def max_square(grid):
+    R, C, best = len(grid), len(grid[0]), 0
+    for r in range(R):
+        for c in range(C):
+            k = 0
+            while r + k < R and c + k < C and all(grid[r + k][c:c + k + 1]) and all(grid[i][c + k] for i in range(r, r + k)):
+                k += 1
+            best = max(best, k)
+    return best * best
+---count
+For each cell, the square grows, and each time a new row and column are checked.
+Space: a few numbers.
+---next
+The squares of neighbouring cells overlap almost completely. Can one cell use the results of its neighbours?
+== best O(R · C) | O(C) | Best: 1 plus the smallest neighbour
+Keep only the last row of the table.
+---count
+One step for each cell.
+Space: one row.
+== run
+ptr grid: c, r
+hide: R, C, old
+show: sides of this row=new ;; row above=row
+run: max_square([[1, 1, 1], [1, 1, 1], [0, 1, 1]]) | A 2 × 2 square
+---
+def max_square(grid):
+    R, C, best = len(grid), len(grid[0]), 0
+    row = [0] * (C + 1)
+    for r in range(R):
+        new = [0] * (C + 1)
+        for c in range(C):
+            if grid[r][c]:
+                new[c + 1] = 1 + min(row[c + 1], new[c], row[c])     #: Above {row[c + 1]}, left {new[c]}, diagonal {row[c]}: the largest square that ends here has the side {1 + min(row[c + 1], new[c], row[c])}.
+                best = max(best, new[c + 1])
+        row = new
+    return best * best
+#### palindrome_subseq | Longest Palindromic Subsequence | 516 | DP, intervals | must | 20 | dp-inter
+You may delete letters. What is the length of the longest palindrome that is left?
+
+```
+longest_pal("bbbab")  ->  4        "bbbb"
+```
+== hints
+Look at the first and the last letter. What if they are equal? What if not?
+The smaller problems are parts of the text: from i to j. Which parts must be finished first?
+The short ones. So go from the end to the beginning for i, and forwards for j.
+== tests
+longest_pal("bbbab") -> 4
+longest_pal("cbbd") -> 2
+longest_pal("a") -> 1
+longest_pal("") -> 0
+longest_pal("abcda") -> 3
+big: longest_pal("ab" * 500) -> 999
+== why
+The basic pattern for intervals: `t[i][j]` depends on the parts inside. A short trick: it is the [longest common subsequence](#dp-two) of the text and its reverse. How many letters must be inserted to get a palindrome? `len(s)` minus this answer.
+== ask
+Subsequence or substring? | Subsequence: gaps are allowed. For a substring, see [Palindromes](#palindromes).
+== way Brute force: recursion | O(2ⁿ) | O(n)
+Equal ends give 2 plus the inner part. Otherwise drop one of the two ends.
+---code
+def longest_pal(s):
+    def go(i, j):
+        if i > j:
+            return 0
+        if i == j:
+            return 1
+        if s[i] == s[j]:
+            return 2 + go(i + 1, j - 1)
+        return max(go(i + 1, j), go(i, j - 1))
+    return go(0, len(s) - 1)
+---count
+Up to two calls for each level.
+Space: n open calls.
+---next
+i and j decide everything. How many pairs are there?
+== best O(n²) | O(n) | Best: short parts first
+Fill the table from the last start to the first. One row is enough.
+---count
+One step for each pair (i, j).
+Space: one row, because a start i needs only the start i + 1.
+== run
+ptr s: i, j
+hide: old
+cells: s
+show: best from i to each j=new
+run: longest_pal("abca") | Four letters
+---
+def longest_pal(s):
+    row = [0] * len(s)                       # row[j]: the best for s[i + 1 : j + 1]
+    for i in range(len(s) - 1, -1, -1):
+        new = [0] * len(s)
+        new[i] = 1
+        for j in range(i + 1, len(s)):
+            if s[i] == s[j]:
+                new[j] = 2 + row[j - 1]      #: "{s[i:j + 1]}": the ends are equal. 2 + {row[j - 1]} for the inner part = {2 + row[j - 1]}.
+            else:
+                new[j] = max(row[j], new[j - 1])     #: "{s[i:j + 1]}": the ends are different. Drop one: the better of {row[j]} and {new[j - 1]}.
+        row = new
+    return row[-1] if s else 0
+#### burst_balloons | Burst Balloons | 312 | DP, intervals | extra | 30 | dp-inter
+Each balloon has a number. If you burst one, you get left neighbour · its number · right neighbour. Then the neighbours move together. Outside of the row, the number is 1. Return the largest total.
+== hints
+If you choose which one bursts **first**, both sides touch afterwards and depend on each other. That does not help.
+Turn it around: which balloon bursts **last** in this part? What are its neighbours at that moment?
+They are the borders of the part, because everything inside is gone. Now both sides are independent.
+== tests
+burst([3, 1, 5, 8]) -> 167
+burst([1, 5]) -> 10
+burst([]) -> 0
+burst([7]) -> 7
+big: burst([2] * 120) -> 950
+== why
+"Choose the last one, not the first one" is the key for a whole group: cutting a stick, multiplying matrices, removing boxes. The borders i and j are **not** part of the interval. That makes the formula short.
+== ask
+What is outside? | The number 1.
+== way Brute force: every order | O(n!) | O(n)
+Burst each balloon first and solve the rest.
+---code
+def burst(nums):
+    if not nums:
+        return 0
+    a = [1] + list(nums) + [1]
+    return max(a[i - 1] * a[i] * a[i + 1] + burst(nums[:i - 1] + nums[i:]) for i in range(1, len(a) - 1))
+---count
+n choices, then n − 1, and so on.
+Space: the open calls and copies.
+---next
+What is left after the first one depends on everything before. Can you cut the problem into two independent parts?
+== best O(n³) | O(n²) | Best: which one is the last?
+For each open part between i and j, try every balloon k as the last one.
+---count
+n² parts, and up to n choices for the last one.
+Space: the table.
+== run
+ptr t: j, i
+hide: nums, n, gain
+show: a=a
+run: burst([3, 1, 5]) | Three balloons, with a 1 on both sides
+---
+def burst(nums):
+    a = [1] + list(nums) + [1]
+    n = len(a)
+    t = [[0] * n for _ in range(n)]          # t[i][j]: everything strictly between i and j
+    for i in range(n - 2, -1, -1):
+        for j in range(i + 2, n):
+            for k in range(i + 1, j):
+                gain = t[i][k] + a[i] * a[k] * a[j] + t[k][j]
+                if gain > t[i][j]:
+                    t[i][j] = gain           #: Between place {i} and {j}: if {a[k]} bursts last, its neighbours are {a[i]} and {a[j]}. {t[i][k]} + {a[i]} · {a[k]} · {a[j]} + {t[k][j]} = {gain}.
+    return t[0][-1]
+#### palindrome_cuts | Fewest Cuts into Palindromes | 132 | DP, intervals | extra | 24 | dp-inter
+Cut a text into parts, so that each part is a palindrome. What is the smallest number of cuts?
+== hints
+`cuts[j]`: the fewest cuts for the first j letters. What is the last part?
+Any part that ends at j and is a palindrome. Testing it costs O(n). How do you get all palindromes cheaply?
+Grow them from the middle. Each time you find one, use it at once.
+== tests
+cuts("aab") -> 1
+cuts("a") -> 0
+cuts("ab") -> 1
+cuts("racecar") -> 0
+cuts("noonabbad") -> 2
+big: cuts("a" * 1500) -> 0
+== why
+Two known ideas joined: one line with "what is the last part?", and growing from the middle. Listing **all** ways to cut is [backtracking](#bt-build). Only the smallest number is asked here, so it is dynamic programming.
+== ask
+Cuts or parts? | Cuts. That is one less than the parts.
+== way First version: test every last part | O(n³) | O(n)
+For each end j, try every start i, and test whether the part is a palindrome.
+---code
+def cuts(s):
+    best = [-1] + [len(s)] * len(s)
+    for j in range(1, len(s) + 1):
+        for i in range(j):
+            if best[i] + 1 < best[j] and s[i:j] == s[i:j][::-1]:
+                best[j] = best[i] + 1
+    return best[-1]
+---count
+n² / 2 parts, and each test reads the part. (The comparison first saves most of them.)
+Space: one number for each place.
+---next
+You test "abcba" and later "bcb" again. Can you find all palindromes without testing?
+== best O(n²) | O(n) | Best: grow from every middle
+For each middle, make the palindrome larger. Each one improves the place where it ends.
+---count
+2n middles, and each grows at most n / 2 steps.
+Space: one number for each place.
+== run
+ptr s: i, j
+cells: s
+hide: odd, mid
+show: fewest cuts=best
+run: cuts("aaba") | One cut
+---
+def cuts(s):
+    best = list(range(-1, len(s)))           # best[j]: cuts for the first j letters
+    for mid in range(len(s)):
+        for odd in (0, 1):
+            i, j = mid, mid + odd
+            while i >= 0 and j < len(s) and s[i] == s[j]:
+                if best[i] + 1 < best[j + 1]:
+                    best[j + 1] = best[i] + 1        #: "{s[i:j + 1]}" is a palindrome. Cuts needed for the first {j + 1} letters: {best[i] + 1}.
+                i, j = i - 1, j + 1
+    return best[-1]
+#### distinct_subseq | Distinct Subsequences | 115 | DP, two texts | extra | 20 | dp-two
+In how many ways can you delete letters from `s` so that `t` is left?
+
+```
+count_ways("rabbbit", "rabbit")  ->  3
+```
+== hints
+Look at the last letter of s. You can always delete it. When can you also use it?
+`ways[j]`: the number of ways to get the first j letters of t.
+With one list, in which direction must you go, so that a letter of s is used only once?
+== tests
+count_ways("rabbbit", "rabbit") -> 3
+count_ways("babgbag", "bag") -> 5
+count_ways("a", "b") -> 0
+count_ways("abc", "") -> 1
+count_ways("aaa", "a") -> 3
+big: count_ways("a" * 300, "aa") -> 44850
+== why
+It is a knapsack that counts, in the form of two texts: each letter of s is an item that you can take once. Hence the same rule, **backwards**. The start value 1 stands for the empty text: there is exactly one way, delete everything.
+== ask
+Can the numbers be large? | In Python no problem. In other languages use 64 bits.
+== way First version: recursion with a memory | O(m · n) | O(m · n)
+For each letter of s: skip it, or use it if it fits.
+---code
+from functools import cache
+
+def count_ways(s, t):
+    @cache
+    def go(i, j):
+        if j == len(t):
+            return 1
+        if len(s) - i < len(t) - j:
+            return 0
+        return go(i + 1, j) + (go(i + 1, j + 1) if s[i] == t[j] else 0)
+    return go(0, 0)
+---count
+At most m · n different calls.
+Space: the memory and the open calls.
+---next
+Clear. Now with one list.
+== best O(m · n) | O(n) | Best: one list, backwards
+For each letter of s, go over t from the back.
+---count
+One step for each pair of letters.
+Space: one number for each letter of t.
+== run
+ptr t: j
+cells: t
+hide: s
+show: letter of s=c ;; ways=ways
+run: count_ways("abbc", "abc") | Two ways
+---
+def count_ways(s, t):
+    ways = [1] + [0] * len(t)
+    for c in s:
+        for j in range(len(t) - 1, -1, -1):
+            if t[j] == c:
+                ways[j + 1] += ways[j]       #: "{c}" fits letter {j + 1} of t. Add the number of ways for "{t[:j]}", {ways[j]}, to the ways for "{t[:j + 1]}": now {ways[j + 1]}.
+    return ways[-1]
+#### regex_match | Regular Expression Matching | 10 | DP, two texts | extra | 30 | dp-two
+Does the **whole** text fit the pattern? `.` stands for any letter, `x*` for zero or more times the letter before the star.
+== hints
+Without the star, it is a simple comparison. With a star, you have two options. Which ones?
+Use `x*` zero times: skip two signs of the pattern. Or use it once more: skip one letter of the text, and stay at the star.
+The state is (place in the text, place in the pattern).
+== tests
+matches("aa", "a") -> False
+matches("aa", "a*") -> True
+matches("ab", ".*") -> True
+matches("aab", "c*a*b") -> True
+matches("", "a*b*") -> True
+matches("mississippi", "mis*is*p*.") -> False
+big: matches("a" * 400 + "b", "a*" * 20 + "c") -> False
+== why
+Write the recursion first. It is six lines and easy to check. Then `@cache` turns it from exponential to O(m · n). Say this step aloud: "only m · n different states". For the version with `?` and `*` as "any text" (LC 44), the star has the options "nothing" and "one letter more".
+== ask
+Must the whole text fit? | Yes.
+Can the pattern begin with a star? | No.
+== way Brute force: recursion | O(2^(m + n)) | O(m + n)
+Compare the first signs, and try both options for a star.
+---code
+def matches(s, p):
+    if not p:
+        return not s
+    first = bool(s) and p[0] in (s[0], ".")
+    if len(p) > 1 and p[1] == "*":
+        return matches(s, p[2:]) or (first and matches(s[1:], p))
+    return first and matches(s[1:], p[1:])
+---count
+Two options at each star, and many of them lead to the same rest.
+Space: the open calls and copies of the texts.
+---next
+Try "aaaa...b" with "a*a*a*a*c". What is computed again and again?
+== best O(m · n) | O(m · n) | Best: a table from the back
+`t[i][j]`: does the rest of the text from i fit the rest of the pattern from j?
+---count
+One step for each pair (i, j).
+Space: the table.
+== run
+ptr t: j, i
+hide: m, n, first
+show: s=s ;; p=p
+run: matches("aab", "a*b") | One star
+---
+def matches(s, p):
+    m, n = len(s), len(p)
+    t = [[False] * (n + 1) for _ in range(m + 1)]
+    t[m][n] = True                           # nothing left on both sides
+    for i in range(m, -1, -1):
+        for j in range(n - 1, -1, -1):
+            first = i < m and p[j] in (s[i], ".")
+            if j + 1 < n and p[j + 1] == "*":
+                t[i][j] = t[i][j + 2] or (first and t[i + 1][j])     #: "{s[i:]}" against "{p[j:]}": skip "{p[j]}*" ({t[i][j + 2]}), or use it for one letter ({bool(first and t[i + 1][j])}). Result: {t[i][j]}.
+            else:
+                t[i][j] = first and t[i + 1][j + 1]
+    return t[0][0]
+#### rob_tree | House Robber in a Tree | 337 | DP, trees and sets | must | 18 | dp-more
+The houses form a tree. You may not rob a house **and** its parent. Return the largest sum.
+== hints
+What does a parent need to know about its child? One number is not enough.
+Two numbers: the best **with** this house, and the best **without** it.
+With: its value plus the "without" of both children. Without: for each child, the better of its two numbers.
+== tests
+rob_tree(tree([3, 2, 3, None, 3, None, 1])) -> 7
+rob_tree(tree([3, 4, 5, 1, 3, None, 1])) -> 9
+rob_tree(tree([])) -> 0
+rob_tree(tree([4, 1, None, 2, None, 3])) -> 7
+== why
+Dynamic programming on a tree needs no table. The call returns the small answers to the parent: a post-order walk. The last test shows that "every second level" is wrong: 4 + 3 leaves out two levels in a row.
+== ask
+Only parent and child, or also brothers? | Only parent and child.
+== way First version: one number, with a memory | O(n) | O(n)
+The best is either this house plus the grandchildren, or both children. Remember each node.
+---code
+def rob_tree(root):
+    memory = {None: 0}
+    def best(n):
+        if n not in memory:
+            take = n.val + sum(best(g) for c in (n.left, n.right) if c for g in (c.left, c.right))
+            memory[n] = max(take, best(n.left) + best(n.right))
+        return memory[n]
+    return best(root)
+---count
+Each node is computed once. Without the memory it would be exponential.
+Space: one entry for each node.
+---next
+You look two levels down. Can a child tell its parent everything, so that you need no memory?
+== best O(n) | O(h) | Best: return two numbers
+Each node returns (best with me, best without me).
+---count
+Each node once.
+Space: the open calls.
+== run
+trace: walk
+stack: node
+hide: l, r
+run: rob_tree(tree([3, 2, 3, None, 3, None, 1])) | 3 + 3 + 1
+---
+def rob_tree(root):
+    def walk(node):
+        if not node:
+            return 0, 0
+        l = walk(node.left)
+        r = walk(node.right)
+        take = node.val + l[1] + r[1]
+        leave = max(l) + max(r)              #: House {node}: with it {node.val} + {l[1]} + {r[1]} = {take}, without it {max(l)} + {max(r)} = {leave}.
+        return take, leave
+    return max(walk(root))
+#### visit_all | Shortest Tour (Travelling Salesman) | 847 | DP, trees and sets | extra | 30 | dp-more
+`cost[i][j]` is the price from city i to city j. Start in city 0, visit every city **once**, and come back. Return the smallest total. There are at most 15 cities.
+== hints
+All orders: 14! is 87 billion. What do you really have to know in the middle of a tour?
+Not the order of the cities you visited. Only **which** ones, and where you are now.
+Store a set of cities as a number: bit i is 1 if city i was visited.
+== tests
+tour([[0, 10, 15, 20], [10, 0, 35, 25], [15, 35, 0, 30], [20, 25, 30, 0]]) -> 80
+tour([[0]]) -> 0
+tour([[0, 3], [4, 0]]) -> 7
+big: tour([[abs(i - j) for j in range(13)] for i in range(13)]) -> 24
+== why
+Small n (up to about 20) in the question is the sign for a **bitmask**: 2ⁿ sets are possible, n! orders are not. The same state works for "assign n jobs to n people" and "visit all keys". For real tours with thousands of cities, one uses good guesses and not the exact best.
+== ask
+How many cities? | At most 15. This number tells you the method.
+== way Brute force: every order | O(n!) | O(n)
+Try all orders of the other cities.
+---code
+from itertools import permutations
+
+def tour(cost):
+    n = len(cost)
+    def price(way):
+        stops = (0,) + way + (0,)
+        return sum(cost[a][b] for a, b in zip(stops, stops[1:]))
+    return min(price(w) for w in permutations(range(1, n)))
+---count
+(n − 1)! orders with n steps each.
+Space: one order.
+---next
+0 → 1 → 2 → 3 and 0 → 2 → 1 → 3 visited the same cities and stand at the same place. Must the rest be computed twice?
+== best O(2ⁿ · n²) | O(2ⁿ · n) | Best: a set of cities as a number
+`best[visited, here]`: the cheapest way to have visited this set and stand here.
+---count
+2ⁿ sets, n places to stand, and n next cities. For 15: about 7 million.
+Space: one number for each set and place.
+== run
+hide: cost, n, full, mask, here, d, nxt, new
+show: visited=[i for i in range(n) if mask >> i & 1] ;; at city=here ;; price so far=d
+run: tour([[0, 1, 9], [9, 0, 2], [3, 9, 0]]) | Three cities
+---
+def tour(cost):
+    n = len(cost)
+    full, best = 2 ** n - 1, {(1, 0): 0}             # only city 0 is visited, and you are there
+    for mask in range(1, full):
+        for here in range(n):
+            if (mask, here) not in best:
+                continue
+            d = best[mask, here]
+            for nxt in range(n):
+                if mask >> nxt & 1:
+                    continue                         # already visited
+                new = (mask | 1 << nxt, nxt)
+                if d + cost[here][nxt] < best.get(new, float("inf")):
+                    best[new] = d + cost[here][nxt]  #: From {here} to {nxt}: {d} + {cost[here][nxt]} = {d + cost[here][nxt]}. Visited now: {[i for i in range(n) if new[0] >> i & 1]}.
+    return min(best[full, here] + cost[here][0] for here in range(n) if (full, here) in best)
+#### stock_k | At Most K Sales | 188 | DP, states | extra | 24 | dp-stock
+You may buy and sell at most `k` times, and hold only one share at a time. Return the largest profit.
+== hints
+For one sale, you keep two numbers: the best money after buying, and after selling.
+For k sales, keep k such pairs. Where does the money for purchase number 2 come from?
+If k is at least half of the days, there is no real limit. Why is this case important?
+== tests
+best_profit(2, [3, 2, 6, 5, 0, 3]) -> 7
+best_profit(2, [2, 4, 1]) -> 2
+best_profit(0, [1, 5]) -> 0
+best_profit(1, [7, 1, 5, 3, 6, 4]) -> 5
+best_profit(3, []) -> 0
+big: best_profit(10 ** 9, [1, 2] * 20000) -> 20000
+== why
+One picture for all stock problems. k = 1 is [Best Time](#kadane), k = ∞ is "add every rise", k = 2 needs four numbers. Without the special case for a large k, the last test would need a list with a billion places.
+== ask
+Can I buy on the day when I sell? | Yes. It changes nothing.
+== way First version: a memory for day, sales, holding | O(n · k) | O(n · k)
+On each day: wait, buy or sell.
+---code
+from functools import cache
+
+def best_profit(k, prices):
+    k = min(k, len(prices) // 2)
+    @cache
+    def go(day, left, holding):
+        if day == len(prices) or (not left and not holding):
+            return 0
+        wait = go(day + 1, left, holding)
+        if holding:
+            return max(wait, prices[day] + go(day + 1, left, False))
+        return max(wait, go(day + 1, left - 1, True) - prices[day])
+    return go(0, k, False)
+---count
+n · k · 2 different calls.
+Space: the memory, and n open calls: for many days, Python's limit is reached.
+---next
+Right, but too deep for 40,000 days. Can you do it with two small lists?
+== best O(n · k) | O(k) | Best: one pair of numbers for each sale
+`hold[i]`: the best money while you hold share number i. `free[i]`: after sale number i.
+---count
+k updates for each day. With a large k, one pass is enough.
+Space: two numbers for each sale.
+== run
+ptr prices: d
+run: best_profit(2, [3, 2, 6, 5, 0, 3]) | Two sales: 4 + 3
+---
+def best_profit(k, prices):
+    if k >= len(prices) // 2:
+        return sum(max(0, b - a) for a, b in zip(prices, prices[1:]))    # no real limit
+    hold, free = [float("-inf")] * (k + 1), [0] * (k + 1)
+    for d, p in enumerate(prices):
+        for i in range(k, 0, -1):
+            free[i] = max(free[i], hold[i] + p)          # sell share number i
+            hold[i] = max(hold[i], free[i - 1] - p)      #: Price {p}, share {i}: best money while holding {hold[i]}, after selling {free[i]}.
+    return max(free)
 ==== DRILLS
 ## predict | What is in the table?
 t = [1, 1]
@@ -1025,3 +1742,35 @@ O(2ⁿ) ; O(n + k) ; O(n · k) ; O(n · 2ᵏ)
 O(n · k)
 ---why
 Count the different arguments: n values for `i` times k values for `left`. Each pair is computed once.
+
+## bug | The same item again and again
+def best_value(items, limit):
+    """Each item (weight, value) at most once."""
+    best = [0] * (limit + 1)
+    for weight, value in items:
+        for w in range(weight, limit + 1):
+            best[w] = max(best[w], best[w - weight] + value)
+    return best[limit]
+---tests
+best_value([(1, 5)], 3) -> 5
+best_value([(2, 3), (3, 4)], 5) -> 7
+---fix
+def best_value(items, limit):
+    """Each item (weight, value) at most once."""
+    best = [0] * (limit + 1)
+    for weight, value in items:
+        for w in range(limit, weight - 1, -1):
+            best[w] = max(best[w], best[w - weight] + value)
+    return best[limit]
+---why
+Forwards, `best[w - weight]` may already contain this item, so it is used several times. Backwards, it still belongs to the items before.
+
+## cost | Sets as numbers
+# best[visited set][city] for n cities, and for each state
+# all n next cities are tried. Time?
+---options
+O(n²) ; O(n · 2ⁿ) ; O(n² · 2ⁿ) ; O(n!)
+---answer
+O(n² · 2ⁿ)
+---why
+2ⁿ sets times n places to stand, times n next cities. For n = 15 that is about 7 million steps. 15! would be 1.3 trillion.

@@ -97,10 +97,17 @@ Start the stack with −1, the "place before the text". Then `i - stack[-1]` is 
 ## Go deeper: only one kind of bracket
 If there is only `(` and `)`, you do not need a stack. A counter is enough: plus 1, minus 1, never below 0, and 0 at the end. This is O(1) space. With several kinds, a counter for each kind is **wrong**: `([)]` would pass.
 
+### A star that can be anything
+Keep a range in place of one number.
+
+@ladder paren_star
+
+@dry paren_star
+
 ## Common mistakes
 - **`stack.pop()` on an empty stack.** Check `not stack` first.
 - **`return True` at the end.** It must be `return not stack`.
 - **Counting brackets inside strings** in JSON or code.
 
 ## Practise
-{{valid_parentheses}} {{close_json}} {{simplify_path}} {{min_remove}} {{asteroids}} {{longest_valid}}
+{{valid_parentheses}} {{close_json}} {{simplify_path}} {{min_remove}} {{asteroids}} {{longest_valid}} {{paren_star}}

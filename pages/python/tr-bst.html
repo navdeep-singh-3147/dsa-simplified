@@ -77,17 +77,8 @@ print(find(root, 6), find(root, 7), root.left.right.val)</code></pre><pre data-l
 <h2>Go deeper</h2>
 <h3>Common ancestor in a search tree</h3>
 <p>You need no search on both sides. Go left while both values are smaller, and right while both are larger. Where they separate is the answer: O(h).</p>
-<div class="io"><pre data-lang="python" data-file="Where two values separate"><code>class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
-        self.val, self.left, self.right = val, left, right
-
-def lca(node, p, q):
-    while (p - node.val) * (q - node.val) &gt; 0:       # both on the same side
-        node = node.left if p &lt; node.val else node.right
-    return node.val
-
-root = TreeNode(8, TreeNode(3, TreeNode(1), TreeNode(6)), TreeNode(10))
-print(lca(root, 1, 6), lca(root, 1, 10))</code></pre><pre data-lang="out" data-file="Output"><code>3 8</code></pre></div>
+<div class="lad" data-id="lca_bst"><script type="application/json">{"id": "lca_bst", "t": "Common Ancestor in a Search Tree", "app": [{"n": "First version: as in any tree", "t": "O(n)", "s": "O(h)", "i": "<p>Ask both children. If both find something, this node is the answer.<\/p>", "c": "def lca_bst(root, p, q):\n    def go(n):\n        if not n or n.val in (p, q):\n            return n\n        left, right = go(n.left), go(n.right)\n        return n if left and right else left or right\n    return go(root).val\n", "k": ["It can visit all nodes.", "Space: the open calls."], "q": "It is a search tree. At each node, you can know on which side both are."}, {"n": "Best: walk to the fork", "t": "O(h)", "s": "O(1)", "i": "<p>Go down until the two values are on different sides.<\/p>", "c": "def lca_bst(root, p, q):\n    node = root\n    while (p - node.val) * (q - node.val) > 0:\n        node = node.left if p < node.val else node.right\n    return node.val\n", "k": ["One way from the root.", "Space: one pointer."], "q": ""}], "why": "<p>The place where the two ways separate is the answer. No recursion and no extra memory. If you give the general solution here, the interviewer asks: \"Where do you use that it is a search tree?\"<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Common Ancestor in a Search Tree<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Common Ancestor in a Search Tree","file":"lca_bst.py","code":"def lca_bst(root, p, q):\n    node = root\n    while (p - node.val) * (q - node.val) > 0:\n        node = node.left if p < node.val else node.right\n    return node.val","runs":[{"steps":[{"l":3,"n":"3 and 5 are on the same side of 6. Go down.","v":[["tree",{"t":[[0,2,"0","",0],[1,1,"2","",0],[2,3,"3","",0],[3,2,"4","",0],[4,3,"5","",0],[5,0,"6","node, root",1],[6,2,"7","",0],[7,1,"8","",0],[8,2,"9","",0]],"e":[[3,2],[3,4],[1,0],[1,3],[7,6],[7,8],[5,1],[5,7]],"z":[]}],["p",{"x":"3"}],["q",{"x":"5"}]]},{"l":3,"n":"3 and 5 are on the same side of 2. Go down.","v":[["tree",{"t":[[0,2,"0","",0],[1,1,"2","node",0],[2,3,"3","",0],[3,2,"4","",0],[4,3,"5","",0],[5,0,"6","root",1],[6,2,"7","",0],[7,1,"8","",0],[8,2,"9","",0]],"e":[[3,2],[3,4],[1,0],[1,3],[7,6],[7,8],[5,1],[5,7]],"z":[]}],["p",{"x":"3"}],["q",{"x":"5"}]]},{"l":3,"n":"Here 3 and 5 separate (or one of them is 4). The answer is 4.","v":[["tree",{"t":[[0,2,"0","",0],[1,1,"2","",0],[2,3,"3","",0],[3,2,"4","node",0],[4,3,"5","",0],[5,0,"6","root",1],[6,2,"7","",0],[7,1,"8","",0],[8,2,"9","",0]],"e":[[3,2],[3,4],[1,0],[1,3],[7,6],[7,8],[5,1],[5,7]],"z":[]}],["p",{"x":"3"}],["q",{"x":"5"}]]}],"res":"4","tab":null,"call":"lca_bst(tree([6, 2, 8, 0, 4, 7, 9, None, None, 3, 5]), 3, 5)","label":"They separate at 4"}]}</script></div>
 <p>Insert, delete, the iterator and building a balanced tree are on the page <a href="#tr-ops">Work with a search tree</a>.</p>
 <h2>Common mistakes</h2>
 <ul>
@@ -96,4 +87,4 @@ print(lca(root, 1, 6), lca(root, 1, 10))</code></pre><pre data-lang="out" data-f
 <li><strong>Saying O(log n) without "balanced".</strong> For a chain it is O(n).</li>
 </ul>
 <h2>Practise</h2>
-<p><a class="solve" href="#problems" data-lab="validate_bst">Validate Binary Search Tree</a> <a class="solve" href="#problems" data-lab="kth_bst">Kth Smallest Element in a BST</a></p>
+<p><a class="solve" href="#problems" data-lab="validate_bst">Validate Binary Search Tree</a> <a class="solve" href="#problems" data-lab="kth_bst">Kth Smallest Element in a BST</a> <a class="solve" href="#problems" data-lab="lca_bst">Common Ancestor in a Search Tree</a></p>
