@@ -64,7 +64,7 @@
 <ul>
 <li><strong>nonlocal, or a list.</strong> An inner function can read outer variables but not set them. Write <code>nonlocal best</code>, or use a list: <code>best = [0]</code> and <code>best[0] = ...</code>. Without this, Python makes a new local variable, and you get an error or a 0. <a href="#tr-path">Open</a></li>
 <li><strong>Cut off what does harm.</strong> <code>max(0, side)</code> means "take this side only if it helps". It is the same thought as in the <a href="#kadane">running best</a> for arrays. <a href="#tr-path">Open</a></li>
-<li><strong>Undo when you leave.</strong> What you add to a shared dict or list when you enter a node, you must remove when you leave it. This is the heart of the topic Backtracking too. <a href="#tr-path">Open</a></li>
+<li><strong>Undo when you leave.</strong> What you add to a shared dict or list when you enter a node, you must remove when you leave it. This is the heart of <a href="#bt-basics">backtracking</a> too. <a href="#tr-path">Open</a></li>
 </ul>
 <h3>Level by level</h3>
 <ul>

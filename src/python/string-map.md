@@ -28,7 +28,7 @@ eca   neither       the order is different
 ```
 
 - **Substring:** think of a window or of a middle.
-- **Subsequence:** think of two pointers. For "longest common subsequence" you need dynamic programming, which is a later topic.
+- **Subsequence:** think of two pointers. For "longest common subsequence" you need [dynamic programming](#dp-two).
 
 ```python run Is s a subsequence of t?
 def is_subsequence(s, t):

@@ -49,7 +49,7 @@ Here the information goes **down**: the running sum from the root. The path from
 @dry path_sum_count
 
 @trick Undo when you leave
-What you add to a shared dict or list when you enter a node, you must remove when you leave it. This is the heart of the topic Backtracking too.
+What you add to a shared dict or list when you enter a node, you must remove when you leave it. This is the heart of [backtracking](#bt-basics) too.
 @end
 
 ## Go deeper: list all paths from root to leaf

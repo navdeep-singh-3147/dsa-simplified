@@ -22,7 +22,7 @@ hp-greedy | Most urgent first | Take the best, put it back later
 | "median", "stream" | [Two heaps](#hp-two) |
 | "least time", "cooldown", "no two next to each other" | [Most urgent first](#hp-greedy) |
 | "how many rooms" | [End times in a heap](#intervals) |
-| "cheapest way", "shortest path with weights" | Dijkstra's algorithm, in the topic Graphs |
+| "cheapest way", "shortest path with weights" | [Dijkstra's algorithm](#gr-weight) |
 | "beam", "best sequences" | [Beam search](#hp-beam) |
 
 ## Heap, sort or quickselect?

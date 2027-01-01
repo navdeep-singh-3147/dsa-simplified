@@ -47,7 +47,7 @@ while node:
     print(node.val, end=" ")
     node = node.next</code></pre><pre data-lang="out" data-file="Output"><code>1 2 3 4</code></pre></div>
 <div class="trick" ><h4>Trick: First middle or second middle?</h4><p>To cut a list into two halves, you need the <strong>first</strong> middle. Start <code>fast</code> at <code>head.next</code>. Otherwise a list with two nodes is never cut, and the recursion does not end.</p></div>
-<p>To merge <strong>many</strong> sorted lists, use a heap. That comes with the topic Heaps.</p>
+<p>To merge <strong>many</strong> sorted lists, use a <a href="#hp-merge">heap</a>.</p>
 <h2>Common mistakes</h2>
 <ul>
 <li><strong>Forgetting <code>tail = tail.next</code>.</strong> Then each new node replaces the one before.</li>

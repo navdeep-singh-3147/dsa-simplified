@@ -64,4 +64,4 @@ You need the smallest or largest item **again and again**, while items are added
 - **Thinking that the list is sorted.** Only `h[0]` is sure.
 - **`h.append(x)` or `h.sort()`** on a heap. Use `heappush`. A sorted list is a valid heap, but an append breaks the rule.
 - **Forgetting the minus** when you read from a max heap.
-- **Changing an item inside the heap.** Push a new entry and ignore the old one when it comes out. Dijkstra's algorithm in the topic Graphs does this.
+- **Changing an item inside the heap.** Push a new entry and ignore the old one when it comes out. [Dijkstra's algorithm](#gr-weight) does this.

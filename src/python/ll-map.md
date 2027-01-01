@@ -22,7 +22,7 @@ ll-merge | Dummy and tail | Merge, add, split into groups
 | "n-th from the end", "in one pass" | [Two pointers with a gap](#ll-fast) |
 | "merge", "sorted lists", "add" | [Dummy node and tail](#ll-merge) |
 | "palindrome", "reorder", "first, last, second ..." | Middle, then reverse, then walk together |
-| "O(1) access" and "remove" | A dict with a doubly linked list |
+| "O(1) access" and "remove" | A dict with a [doubly linked list](#de-cache) |
 
 ## Hard problems are combinations
 ```text Three problems, the same parts

@@ -34,7 +34,7 @@ Order does not matter: **start position**. Order matters: **used set**. This one
 | "all valid ...", "generate" | [Build](#bt-build) |
 | "split into parts that are ..." | [Build](#bt-build) |
 | "find the word in the grid", "place" | [Board](#bt-grid) |
-| "how many ways", "minimum" | Dynamic programming |
+| "how many ways", "minimum" | [Dynamic programming](#dp-map) |
 
 ## Where can you cut?
 Cutting branches early is the only thing that makes backtracking fast.

@@ -52,7 +52,7 @@ If the path is a **text** or a tuple, `go(i + 1, text + c)` makes a new one, and
 | k choices at each of n places | kⁿ | small |
 
 @trick Read the limits
-If the question says n ≤ 20 or n ≤ 10, it almost tells you to use backtracking. If n is 1,000, it must be something else, mostly dynamic programming.
+If the question says n ≤ 20 or n ≤ 10, it almost tells you to use backtracking. If n is 1,000, it must be something else, mostly [dynamic programming](#dp-basics).
 @end
 
 ## Backtracking or dynamic programming?

@@ -80,5 +80,5 @@ print(heapq.nsmallest(2, [5, 1, 4, 2]), heapq.nlargest(2, [5, 1, 4, 2]))</code><
 <li><strong>Thinking that the list is sorted.</strong> Only <code>h[0]</code> is sure.</li>
 <li><strong><code>h.append(x)</code> or <code>h.sort()</code></strong> on a heap. Use <code>heappush</code>. A sorted list is a valid heap, but an append breaks the rule.</li>
 <li><strong>Forgetting the minus</strong> when you read from a max heap.</li>
-<li><strong>Changing an item inside the heap.</strong> Push a new entry and ignore the old one when it comes out. Dijkstra's algorithm in the topic Graphs does this.</li>
+<li><strong>Changing an item inside the heap.</strong> Push a new entry and ignore the old one when it comes out. <a href="#gr-weight">Dijkstra's algorithm</a> does this.</li>
 </ul>

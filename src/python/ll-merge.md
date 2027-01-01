@@ -71,7 +71,7 @@ while node:
 To cut a list into two halves, you need the **first** middle. Start `fast` at `head.next`. Otherwise a list with two nodes is never cut, and the recursion does not end.
 @end
 
-To merge **many** sorted lists, use a heap. That comes with the topic Heaps.
+To merge **many** sorted lists, use a [heap](#hp-merge).
 
 ## Common mistakes
 - **Forgetting `tail = tail.next`.** Then each new node replaces the one before.

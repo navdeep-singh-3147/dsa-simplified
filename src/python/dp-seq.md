@@ -18,9 +18,9 @@ For each length, keep the smallest number with which such a sequence can end. A 
 Draw the situations in which you can be, and the arrows between them. Then keep the best value for each situation.
 
 @graph The states of Buy and Sell with Cooldown. You can also stay free or keep holding
-node free 50 90
-node hold 210 90
-node sold 130 200
+node free 50 30
+node hold 210 30
+node sold 130 140
 edge free hold buy ->
 edge hold sold sell ->
 edge sold free wait ->

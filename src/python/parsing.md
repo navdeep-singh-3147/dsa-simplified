@@ -132,7 +132,7 @@ In a practical round, the question "What should happen with a broken line?" earn
 - **The last run or number is lost.** With a loop over `for c in s`, you must add the last group after the loop.
 - **`isdigit()` before `int()`.** It accepts "²". Use `isdecimal()`.
 
-Brackets and nested text, such as `3[a2[c]]`, need a stack. That is a later topic.
+Brackets and nested text, such as `3[a2[c]]`, need a [stack](#st-eval).
 
 ## Practise
 {{my_atoi}} {{encode_decode}} {{compress}} {{reverse_words}} {{roman_to_int}}

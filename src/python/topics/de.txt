@@ -610,7 +610,7 @@ Finding the right limit is the hard part. "How do I open an account?" and "How d
 == ask
 Can a vector be all zeros? | No.
 What if two are equally similar? | Any of them.
-== way First version: compare from scratch | O(n · d) with 3 loops each | O(n · d)
+== way First version: compare from scratch | O(n · d) | O(n · d)
 Keep a list. For each question, compute the full cosine similarity with every stored vector. `d` is the length of a vector.
 ---code
 class SemanticCache:

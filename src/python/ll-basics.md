@@ -35,7 +35,7 @@ On this site, `ListNode` is already defined in the editor, as on LeetCode. Two h
 | Search a value | O(n) | O(n) |
 | Memory for each item | one reference | a whole object with an arrow |
 
-In daily Python you almost never write a linked list. They appear in interviews because they test one thing: can you change arrows without losing the rest? They are also inside real tools, such as the [LRU cache](#ds-map).
+In daily Python you almost never write a linked list. They appear in interviews because they test one thing: can you change arrows without losing the rest? They are also inside real tools, such as the [LRU cache](#de-cache).
 
 ## A name is not a node
 This is the most important point of the topic.
