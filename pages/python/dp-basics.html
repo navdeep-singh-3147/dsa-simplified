@@ -1,0 +1,78 @@
+<header class="ph"><div class="eb">Dynamic programming · Basics</div><h1>How dynamic programming works</h1><p class="lead">Solve each small question once, write the answer down, and build the large answer from it. That is all. The name is the most difficult part.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>What is 1 + 1 + 1 + 1 + 1? You say 5. And if I add one more? You say 6 at once, without counting again. You remembered the 5.</p>
+<p>Dynamic programming (DP) is recursion with a memory. It helps when two things are true:</p>
+<ol>
+<li>The answer is built from answers to <strong>smaller questions</strong> of the same kind.</li>
+<li>The same small questions come <strong>again and again</strong>.</li>
+</ol>
+<h2>One problem in four stages</h2>
+<p>Every DP problem can go through these stages. In an interview, go through them in this order and say what each one improves.</p>
+<div class="lad" data-id="climb_stairs"><script type="application/json">{"id": "climb_stairs", "t": "Climbing Stairs", "app": [{"n": "Brute force: plain recursion", "t": "O(2ⁿ)", "s": "O(n)", "i": "<p>The last move was 1 or 2 steps. Add the ways of both.<\/p>", "c": "def climb(n):\n    if n <= 1:\n        return 1\n    return climb(n - 1) + climb(n - 2)\n", "k": ["Each call makes two more calls: about 1.6ⁿ calls, at most 2ⁿ. For n = 90 it would take thousands of years.", "Space: n open calls."], "q": "<code>climb(3)<\/code> is computed again and again. What changes if you write the result down?"}, {"n": "Better: remember the results", "t": "O(n)", "s": "O(n)", "i": "<p>The same function, but each result is stored in a dict. This is called memoization.<\/p>", "c": "def climb(n, memo=None):\n    memo = {} if memo is None else memo\n    if n <= 1:\n        return 1\n    if n not in memo:\n        memo[n] = climb(n - 1, memo) + climb(n - 2, memo)\n    return memo[n]\n", "k": ["There are only n different questions. Each one is computed once: O(n).", "Space: the dict and the open calls, O(n)."], "q": "To compute the next number, how many of the old ones do you need?"}, {"n": "Best: keep only two numbers", "t": "O(n)", "s": "O(1)", "i": "<p>Go up from the bottom. Each new number is the sum of the last two.<\/p>", "c": "def climb(n):\n    a, b = 1, 1\n    for i in range(2, n + 1):\n        a, b = b, a + b\n    return b\n", "k": ["n − 1 additions: O(n).", "Space: two numbers, O(1)."], "q": ""}], "why": "<p>These are the Fibonacci numbers. More important are the four stages: recursion, recursion with memory, a table, only the last two values. You can go through the same stages in almost every problem of this topic.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Climbing Stairs<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Climbing Stairs","file":"climb_stairs.py","code":"def climb(n):\n    a, b = 1, 1\n    for i in range(2, n + 1):\n        a, b = b, a + b\n    return b","runs":[{"steps":[{"l":2,"n":"One way to stand on stair 0, one way to reach stair 1.","v":[["n",{"x":"5"}],["a",{"x":"1"}],["b",{"x":"1"}]]},{"l":4,"n":"Stair 2: 1 way from stair 0 plus 1 way from stair 1 = 2.","v":[["n",{"x":"5"}],["a",{"x":"1"}],["b",{"x":"2"}],["i",{"x":"2"}]]},{"l":4,"n":"Stair 3: 1 way from stair 1 plus 2 ways from stair 2 = 3.","v":[["n",{"x":"5"}],["a",{"x":"2"}],["b",{"x":"3"}],["i",{"x":"3"}]]},{"l":4,"n":"Stair 4: 2 ways from stair 2 plus 3 ways from stair 3 = 5.","v":[["n",{"x":"5"}],["a",{"x":"3"}],["b",{"x":"5"}],["i",{"x":"4"}]]},{"l":4,"n":"Stair 5: 3 ways from stair 3 plus 5 ways from stair 4 = 8.","v":[["n",{"x":"5"}],["a",{"x":"5"}],["b",{"x":"8"}],["i",{"x":"5"}]]},{"l":5,"n":"There are 8 ways.","v":[["n",{"x":"5"}],["a",{"x":"5"}],["b",{"x":"8"}],["i",{"x":"5"}]]}],"res":"8","tab":null,"call":"climb(5)","label":"Five stairs"}]}</script></div>
+<div class="io"><pre data-lang="python" data-file="Stage 2 in one line: @cache"><code>from functools import cache
+
+@cache                          # remembers the result for every n
+def climb(n):
+    return 1 if n &lt;= 1 else climb(n - 1) + climb(n - 2)
+
+print(climb(90))</code></pre><pre data-lang="out" data-file="Output"><code>4660046610375530309</code></pre></div>
+<div class="trick" ><h4>Trick: Start with @cache</h4><p>Write the plain recursion, and put <code>@cache</code> above it. This is already a correct solution with the best time. Then offer to turn it into a table. Most interviewers accept this order.</p></div>
+<h2>Five steps for every problem</h2>
+<ol class="walk">
+<li><strong>Question.</strong> Say in one sentence what <code>f(i)</code> means. "f(i) is the number of ways to reach stair i."</li>
+<li><strong>Last step.</strong> What was the last decision? "The last move was 1 or 2 steps."</li>
+<li><strong>Formula.</strong> "f(i) = f(i − 1) + f(i − 2)."</li>
+<li><strong>Start.</strong> The smallest cases: "f(0) = 1, f(1) = 1."</li>
+<li><strong>Order and answer.</strong> Small to large. The answer is f(n).</li>
+</ol>
+<div class="trick" ><h4>Trick: Ask about the last step</h4><p>Not "what do I do first?" but "what was the last thing that happened?". The last coin, the last house, the last letters. This one question gives you the formula in most problems.</p></div>
+<h2>What does it cost?</h2>
+<p><strong>Number of different questions × work for one question.</strong> The stairs have n questions with O(1) work: O(n). A table with m rows and n columns and O(1) work is O(m · n).</p>
+<h2>Memory or table?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th></th>
+<th>Recursion with <code>@cache</code></th>
+<th>Table</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Writing it</td>
+<td>Easy, close to the formula</td>
+<td>You must find the order yourself</td>
+</tr>
+<tr>
+<td>Computes</td>
+<td>Only the questions that are needed</td>
+<td>All of them</td>
+</tr>
+<tr>
+<td>Problem in Python</td>
+<td>Stops at about 1,000 open calls</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Saving space</td>
+<td>Not possible</td>
+<td>Often: keep only the last row</td>
+</tr>
+</tbody>
+</table>
+<h2>When is it not DP?</h2>
+<ul>
+<li><strong>List all solutions:</strong> <a href="#bt-basics">backtracking</a>.</li>
+<li><strong>Always taking the best now is proven to work:</strong> greedy, as in <a href="#intervals">interval problems</a>.</li>
+<li><strong>The small questions never repeat:</strong> plain recursion, as in merge sort.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>No clear sentence</strong> for what <code>f(i)</code> means. Then every index is a guess.</li>
+<li><strong>Wrong start values.</strong> Number of ways for 0 is mostly 1, not 0.</li>
+<li><strong><code>[[0] * C] * R</code>.</strong> All rows are the same list. Write <code>[[0] * C for _ in range(R)]</code>.</li>
+<li><strong>Lists as arguments of a cached function.</strong> Use positions, or tuples.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="climb_stairs">Climbing Stairs</a></p>

@@ -1,0 +1,97 @@
+<header class="ph"><div class="eb">Design a data structure · Revise</div><h1>All design tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Patterns in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Design</th>
+<th>Structures</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#de-basics">Random set</a></td>
+<td>dict (positions) + list, swap with the last</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><a href="#de-cache">LRU cache</a></td>
+<td>dict + doubly linked list, or <code>OrderedDict</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><a href="#de-cache">LFU cache</a></td>
+<td>dict + one ordered group for each count, and <code>low</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><a href="#de-time">Hit counter</a></td>
+<td>ring with one counter for each second</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><a href="#de-time">Rate limiter</a></td>
+<td>dict of queues, or a token bucket</td>
+<td>O(1) on average</td>
+</tr>
+<tr>
+<td><a href="#de-more">Snapshots</a></td>
+<td>list of changes for each position + <code>bisect</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><a href="#de-more">News feed</a></td>
+<td>lists of posts + heap with the newest</td>
+<td>O(f)</td>
+</tr>
+<tr>
+<td><a href="#de-ai">Semantic cache</a></td>
+<td>vectors with length 1 + <code>OrderedDict</code></td>
+<td>O(n · d)</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How to design a data structure</h3>
+<ul>
+<li><strong>Say the rule aloud.</strong> The rule that always holds is called an <strong><button type="button" class="tm" data-n="Invariant" data-x="A sentence about your variables that is true at the start of every loop round. If you can say it, your loop is usually correct.">invariant</button></strong>. If you say it before you write, you notice by yourself when a line breaks it. Interviewers like this very much. <a href="#de-basics">Open</a></li>
+<li><strong>Swap with the last one.</strong> To remove from a list in O(1), put the last item into the gap and shorten the list. It works whenever the order is not important. <a href="#de-basics">Open</a></li>
+</ul>
+<h3>Which pattern do I use?</h3>
+<ul>
+<li><strong>Prepare the last question.</strong> For each design, have two sentences ready for "and with many servers?". Mostly: split the keys over the servers by a hash, and keep shared counters in one place such as Redis. <a href="#de-map">Open</a></li>
+</ul>
+<h3>Caches LRU and LFU</h3>
+<ul>
+<li><strong>Two dummy nodes.</strong> With an empty node at each end, every real node always has a neighbour on both sides. So taking out and putting in need no <code>if</code>. <a href="#de-cache">Open</a></li>
+<li><strong>The node knows its key.</strong> When the oldest node leaves, you must remove it from the dict too. So the node stores the key, and not only the value. Forgetting this is the classic mistake. <a href="#de-cache">Open</a></li>
+<li><strong>Pass the time in.</strong> <code>now</code> is an argument and not <code>time.time()</code> inside the class. So you can test it without waiting. Say this, because it shows experience. <a href="#de-cache">Open</a></li>
+</ul>
+<h3>Count in a time window</h3>
+<ul>
+<li><strong>A ring does not grow.</strong> <code>t % 300</code> always gives one of 300 places. So the memory is fixed. Store the second next to the number, and you see whether the place is from an older round. <a href="#de-time">Open</a></li>
+<li><strong>Compute it when somebody asks.</strong> The bucket is not filled by a clock in the background. At each request, you compute how much was added since the last one. This trick makes many "every second" problems simple. <a href="#de-time">Open</a></li>
+</ul>
+<h3>Versions and feeds</h3>
+<ul>
+<li><strong>A start entry that is always found.</strong> Each position begins with <code>(-1, 0)</code>: "before all pictures, the value was 0". So the binary search always finds something, and you need no extra <code>if</code>. <a href="#de-more">Open</a></li>
+<li><strong>Negative time in the heap.</strong> Python has only a min heap. With <code>-time</code>, the newest post is the smallest entry. <a href="#de-more">Open</a></li>
+</ul>
+<h3>Design for AI systems</h3>
+<ul>
+<li><strong>Scale once, compare often.</strong> If all vectors have the length 1, the <button type="button" class="tm" data-n="Cosine similarity" data-x="How closely two vectors point in the same direction. 1 is the same direction, 0 is unrelated.">cosine similarity</button> is just a dot product. Do the division when you store, not at every question. <a href="#de-ai">Open</a></li>
+<li><strong>Two conditions, the first one wins.</strong> "Full or too old" appears everywhere: batches for a GPU, writing logs to disk, sending events. Check both when a new item arrives, and do not forget the rest at the end. <a href="#de-ai">Open</a></li>
+</ul>
+<h2>Code to write without thinking</h2>
+<pre data-lang="python" data-file="Lines that save time"><code>d.move_to_end(key); d.popitem(last=False)                    # OrderedDict as LRU
+node.prev.next, node.next.prev = node.next, node.prev        # take a node out
+items[i], at[last] = last, i; items.pop(); del at[x]         # remove in O(1)
+while q and q[0] &lt;= now - window: q.popleft()                # time window
+level = min(size, level + (now - last) * rate)               # token bucket</code></pre>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Do all structures agree after every method?</li>
+<li>Empty, full, the same key twice?</li>
+<li>Is there a hidden O(n)?</li>
+<li>What would you say about many servers, and about many threads?</li>
+</ol>

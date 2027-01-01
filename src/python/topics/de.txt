@@ -1,0 +1,893 @@
+@topic Design a data structure
+#### random_set | Insert, Delete, GetRandom in O(1) | 380 | Dict and list | must | 20 | de-basics
+Build a set with three methods. All of them must be O(1) on average.
+
+- `insert(x)` adds x. Returns False if it is already there.
+- `remove(x)` removes x. Returns False if it is not there.
+- `get_random()` returns a random item, each one with the same chance.
+
+```
+replay(RandomSet, ("insert", 1), ("insert", 2), ("remove", 1), ("get_random",))
+  ->  [True, True, True, 2]
+```
+== hints
+A set can insert and remove in O(1). What can it not do?
+A list can give a random item in O(1). What is slow there?
+Use both: a dict that knows the position of each item in the list. To remove from the middle, swap the item with the **last** one.
+== tests
+replay(RandomSet, ("insert", 1), ("insert", 2), ("remove", 1), ("get_random",)) -> [True, True, True, 2]
+replay(RandomSet, ("insert", 1), ("insert", 1), ("remove", 2)) -> [True, False, False]
+replay(RandomSet, ("insert", 1), ("remove", 1), ("insert", 1), ("get_random",)) -> [True, True, True, 1]
+replay(RandomSet, ("insert", 3), ("insert", 4), ("insert", 5), ("remove", 3), ("remove", 5), ("get_random",)) -> [True, True, True, True, True, 4]
+== why
+The order of the lines in `remove` is important when x itself is the last item. Here the position of `last` is set first and then `del self.at[x]` removes the right one. Test exactly this case.
+== ask
+Is `get_random` ever called on an empty set? | No.
+Can items repeat? | No, it is a set.
+== way First version: only a set | O(n) for get_random | O(n)
+Python's set does insert and remove. For a random item, make a list first.
+---code
+import random
+
+class RandomSet:
+    def __init__(self):
+        self.items = set()
+
+    def insert(self, x):
+        if x in self.items:
+            return False
+        self.items.add(x)
+        return True
+
+    def remove(self, x):
+        if x not in self.items:
+            return False
+        self.items.remove(x)
+        return True
+
+    def get_random(self):
+        return random.choice(list(self.items))
+---count
+`insert` and `remove` are O(1). `get_random` copies all n items: O(n).
+Space: the items, O(n).
+---next
+`random.choice` is O(1) on a list. So you want a list. How do you remove from the middle without moving the others?
+== best O(1) each, on average | O(n) | Best: list for the items, dict for the positions
+The list has no gaps, so a random position works. To remove x, put the last item in its place.
+---count
+Each method does a fixed number of dict and list steps, all at the end of the list: O(1) on average.
+Space: each item is in both, O(n).
+== run
+trace: insert, remove
+show: self.items=list(self.items) ;; self.at=dict(self.at)
+run: replay(RandomSet, ("insert", 7), ("insert", 8), ("insert", 9), ("remove", 7), ("remove", 8)) | Remove from the middle
+---
+import random
+
+class RandomSet:
+    def __init__(self):
+        self.items, self.at = [], {}         # at: item -> its position in the list
+
+    def insert(self, x):
+        if x in self.at:
+            return False
+        self.at[x] = len(self.items)
+        self.items.append(x)                 #: Put {x} at the end, position {self.at[x]}.
+        return True
+
+    def remove(self, x):
+        if x not in self.at:
+            return False
+        i, last = self.at[x], self.items[-1]
+        self.items[i], self.at[last] = last, i       #: {x} is at position {i}. Put the last item, {last}, there.
+        self.items.pop()
+        del self.at[x]                       #: Remove the last place of the list and forget {x}.
+        return True
+
+    def get_random(self):
+        return random.choice(self.items)
+#### lru_cache | LRU Cache | 146 | Dict and linked list | must | 30 | de-cache
+A cache holds at most `size` items. When it is full, the item that was **not used for the longest time** leaves. `get(key)` returns the value or -1. `put(key, value)` stores it. Both count as "used" and must be O(1).
+
+```
+replay(lambda: LRU(2), ("put", 1, "a"), ("put", 2, "b"), ("get", 1), ("put", 3, "c"), ("get", 2))
+  ->  [None, None, "a", None, -1]        2 had to leave
+```
+== hints
+Finding a key in O(1): a dict. What else must be fast?
+You need an order by last use. Moving an item to the front must be O(1).
+In a doubly linked list, you can take out a node that you hold in O(1). The dict gives you the node.
+== tests
+replay(lambda: LRU(2), ("put", 1, "a"), ("put", 2, "b"), ("get", 1), ("put", 3, "c"), ("get", 2)) -> [None, None, "a", None, -1]
+replay(lambda: LRU(1), ("put", 1, 1), ("put", 2, 2), ("get", 1), ("get", 2)) -> [None, None, -1, 2]
+replay(lambda: LRU(2), ("put", 1, 1), ("put", 2, 2), ("put", 1, 9), ("put", 3, 3), ("get", 1), ("get", 2)) -> [None, None, None, None, 9, -1]
+replay(lambda: LRU(3), ("get", 5)) -> [-1]
+== why
+This is the most popular design question of all. Most companies accept `OrderedDict` first and then ask for the version by hand. Two dummy nodes, one at each end, remove all special cases. The node must store its **key** too. Otherwise you cannot delete it from the dict when it leaves.
+== ask
+Does `get` count as a use? | Yes.
+Does `put` on an existing key count as a use? | Yes, and it changes the value.
+== way Brute force: a list with times | O(n) for put | O(n)
+Store for each key the value and the time of its last use. When the cache is full, search the oldest time.
+---code
+class LRU:
+    def __init__(self, size):
+        self.size, self.data, self.time = size, {}, 0
+
+    def get(self, key):
+        if key not in self.data:
+            return -1
+        self.time += 1
+        self.data[key][1] = self.time
+        return self.data[key][0]
+
+    def put(self, key, value):
+        if key not in self.data and len(self.data) == self.size:
+            del self.data[min(self.data, key=lambda k: self.data[k][1])]
+        self.time += 1
+        self.data[key] = [value, self.time]
+---count
+`get` is O(1). `put` searches all n items when the cache is full: O(n).
+Space: n items.
+---next
+You want the oldest one without a search. So keep the items in order of use.
+== way Better: OrderedDict | O(1) each | O(n)
+An `OrderedDict` remembers the order and can move a key to the end in O(1).
+---code
+from collections import OrderedDict
+
+class LRU:
+    def __init__(self, size):
+        self.size, self.data = size, OrderedDict()
+
+    def get(self, key):
+        if key not in self.data:
+            return -1
+        self.data.move_to_end(key)
+        return self.data[key]
+
+    def put(self, key, value):
+        self.data[key] = value
+        self.data.move_to_end(key)
+        if len(self.data) > self.size:
+            self.data.popitem(last=False)
+---count
+Every step is O(1) on average.
+Space: n items.
+---next
+This is what I would use at work. Now show how it works inside, without `OrderedDict`.
+== best O(1) each | O(n) | Best by hand: dict and doubly linked list
+The list keeps the order: the newest is behind `head`, the oldest is before `tail`. The dict leads from a key to its node.
+---count
+`get` and `put` do one dict step and change a few arrows: O(1).
+Space: one node and one dict entry for each item, O(n).
+== run
+trace: get, put
+hide: key, value, node, old
+show: newest to oldest=(lambda f: f(f, self.head.next))(lambda f, n: [] if n is self.tail else [f"{n.key}: {n.value}"] + f(f, n.next)) ;; size=self.size
+run: replay(lambda: LRU(2), ("put", "a", 1), ("put", "b", 2), ("get", "a"), ("put", "c", 3), ("get", "b")) | b must leave
+---
+class Node:
+    def __init__(self, key=None, value=None):
+        self.key, self.value = key, value
+        self.prev = self.next = None
+
+class LRU:
+    def __init__(self, size):
+        self.size, self.nodes = size, {}
+        self.head, self.tail = Node(), Node()        # two dummy nodes at the ends
+        self.head.next, self.tail.prev = self.tail, self.head
+
+    def _take_out(self, node):
+        node.prev.next, node.next.prev = node.next, node.prev
+
+    def _to_front(self, node):
+        node.prev, node.next = self.head, self.head.next
+        self.head.next.prev = node
+        self.head.next = node
+
+    def get(self, key):
+        if key not in self.nodes:            #: `{key}` is not in the cache. Return -1. || `{key}` is in the dict. Its node is found in O(1).
+            return -1
+        node = self.nodes[key]
+        self._take_out(node)
+        self._to_front(node)                 #: It was used now. Move it to the front.
+        return node.value
+
+    def put(self, key, value):
+        if key in self.nodes:
+            self._take_out(self.nodes[key])
+        node = self.nodes[key] = Node(key, value)
+        self._to_front(node)                 #: Put `{key}` at the front.
+        if len(self.nodes) > self.size:
+            old = self.tail.prev             # not used for the longest time
+            self._take_out(old)
+            del self.nodes[old.key]          #: The cache holds more than {self.size} items. `{old.key}` was not used for the longest time. Remove it.
+#### lfu_cache | LFU Cache | 460 | Dict of dicts | extra | 34 | de-cache
+Like the LRU cache, but the item with the **fewest uses** leaves. If several have the same number, the one that was not used for the longest time leaves. `get` and `put` must be O(1).
+== hints
+For each key you need the value and the number of its uses.
+Group the keys by their number of uses. Inside a group, keep the order of use.
+How do you know the lowest number of uses? When you add a new key, it is 1. When the lowest group becomes empty, it grows by exactly 1.
+== tests
+replay(lambda: LFU(2), ("put", 1, 1), ("put", 2, 2), ("get", 1), ("put", 3, 3), ("get", 2), ("get", 3), ("put", 4, 4), ("get", 1), ("get", 3), ("get", 4)) -> [None, None, 1, None, -1, 3, None, -1, 3, 4]
+replay(lambda: LFU(1), ("put", 1, 1), ("get", 1), ("put", 2, 2), ("get", 1), ("get", 2)) -> [None, 1, None, -1, 2]
+replay(lambda: LFU(0), ("put", 1, 1), ("get", 1)) -> [None, -1]
+replay(lambda: LFU(2), ("put", 1, 1), ("put", 1, 5), ("put", 2, 2), ("put", 3, 3), ("get", 1), ("get", 2)) -> [None, None, None, None, 5, -1]
+== why
+The trick is `self.low`. After a new key it is always 1. After a use, it changes only if the lowest group has just become empty, and then the key has moved exactly one group up. So you never have to search.
+== ask
+Does `put` on an existing key count as a use? | Yes.
+Can the size be 0? | Yes. Then nothing is stored.
+== way Brute force: search the weakest | O(n) for put | O(n)
+Store uses and time for each key. When the cache is full, search the smallest pair (uses, time).
+---code
+class LFU:
+    def __init__(self, size):
+        self.size, self.data, self.time = size, {}, 0
+
+    def _use(self, key):
+        self.time += 1
+        self.data[key][1] += 1
+        self.data[key][2] = self.time
+
+    def get(self, key):
+        if key not in self.data:
+            return -1
+        self._use(key)
+        return self.data[key][0]
+
+    def put(self, key, value):
+        if not self.size:
+            return
+        if key not in self.data:
+            if len(self.data) == self.size:
+                del self.data[min(self.data, key=lambda k: self.data[k][1:])]
+            self.data[key] = [value, 0, 0]
+        self.data[key][0] = value
+        self._use(key)
+---count
+`get` is O(1), `put` searches n items: O(n).
+Space: n items.
+---next
+A heap would give O(log n). For O(1), think about groups with the same number of uses.
+== best O(1) each | O(n) | Best: one ordered group for each count
+`groups[c]` holds the keys with c uses, in order of use. `low` is the lowest count that exists.
+---count
+Each call moves one key from one group to the next: O(1).
+Space: each key is in one group, O(n).
+== run
+trace: get, put
+hide: key, value, old
+show: groups={c: list(g.items()) for c, g in self.groups.items() if g} ;; low=self.low
+run: replay(lambda: LFU(2), ("put", "a", 1), ("put", "b", 2), ("get", "a"), ("put", "c", 3), ("get", "c")) | b has the fewest uses
+---
+from collections import OrderedDict, defaultdict
+
+class LFU:
+    def __init__(self, size):
+        self.size, self.low = size, 0
+        self.uses = {}                               # key -> number of uses
+        self.groups = defaultdict(OrderedDict)       # number of uses -> keys with values
+
+    def _use(self, key):
+        c = self.uses[key]
+        value = self.groups[c].pop(key)
+        if not self.groups[c] and self.low == c:
+            self.low += 1                            # the lowest group is empty now
+        self.uses[key] = c + 1
+        self.groups[c + 1][key] = value
+        return value
+
+    def get(self, key):
+        if key not in self.uses:             #: `{key}` is not in the cache. || `{key}` is there. It gets one more use and moves to the next group.
+            return -1
+        return self._use(key)
+
+    def put(self, key, value):
+        if not self.size:
+            return
+        if key in self.uses:
+            self.groups[self.uses[key]][key] = value
+            self._use(key)
+            return
+        if len(self.uses) == self.size:
+            old, _ = self.groups[self.low].popitem(last=False)
+            del self.uses[old]                       #: The cache is full. In the lowest group ({self.low} uses), `{old}` is the oldest. Remove it.
+        self.uses[key], self.low = 1, 1
+        self.groups[1][key] = value                  #: `{key}` is new: 1 use. The lowest count is 1.
+#### hit_counter | Design Hit Counter | 362 | Queue | extra | 14 | de-time
+`hit(t)` notes a visit at second t. `count(t)` returns the number of visits in the last 300 seconds: from t − 299 to t. The times never go back.
+
+```
+replay(HitCounter, ("hit", 1), ("hit", 2), ("hit", 300), ("count", 300), ("count", 301))
+  ->  [None, None, None, 3, 2]
+```
+== hints
+Old visits never become important again. Who leaves first?
+A queue: new ones at the end, old ones leave at the front.
+What if there are a million visits in the same second?
+== tests
+replay(HitCounter, ("hit", 1), ("hit", 2), ("hit", 300), ("count", 300), ("count", 301)) -> [None, None, None, 3, 2]
+replay(HitCounter, ("count", 5)) -> [0]
+replay(HitCounter, ("hit", 1), ("hit", 1), ("count", 1), ("count", 301)) -> [None, None, 2, 0]
+big: replay(HitCounter, *[("hit", 7)] * 100000, ("count", 7))[-1] -> 100000
+== why
+With 300 fixed places, the memory does not grow, no matter how many visits come. Monitoring tools count like this: one number for each second or minute. The price: you cannot see single visits any more.
+== ask
+Do the times always grow? | They never go back.
+== way First version: a queue of visits | O(1) on average | O(visits in 300 s)
+Each visit goes to the end of a queue. When you count, old ones leave at the front.
+---code
+from collections import deque
+
+class HitCounter:
+    def __init__(self):
+        self.q = deque()
+
+    def hit(self, t):
+        self.q.append(t)
+
+    def count(self, t):
+        while self.q and self.q[0] <= t - 300:
+            self.q.popleft()
+        return len(self.q)
+---count
+Each visit enters and leaves once: O(1) on average.
+Space: every visit of the last 300 seconds. With a million visits per second, that is 300 million entries.
+---next
+Many visits have the same second. What do you really have to store?
+== best O(1) for hit, O(300) for count | O(300) | Best: one counter for each second
+A ring with 300 places. Place `t % 300` holds the second and its number of visits.
+---count
+`hit` changes one place: O(1). `count` reads 300 places: a fixed number, so O(1) too.
+Space: 300 pairs, always.
+== run
+trace: hit, count
+hide: self, t, i, s, n
+show: used places={i: (s, n) for i, (s, n) in enumerate(zip(self.second, self.visits)) if n}
+run: replay(HitCounter, ("hit", 1), ("hit", 1), ("hit", 300), ("count", 300), ("hit", 301), ("count", 301)) | Second 301 uses the place of second 1
+---
+class HitCounter:
+    def __init__(self):
+        self.second = [0] * 300
+        self.visits = [0] * 300
+
+    def hit(self, t):
+        i = t % 300
+        if self.second[i] != t:              #: Place {i} belongs to an older second. Start it new for second {t}. || Place {i} already counts second {t}.
+            self.second[i], self.visits[i] = t, 0
+        self.visits[i] += 1                  #: Second {t} now has {self.visits[i]} visits.
+
+    def count(self, t):
+        return sum(n for s, n in zip(self.second, self.visits) if s > t - 300)       #: Add all places with a second after {t - 300}: {sum(n for s, n in zip(self.second, self.visits) if s > t - 300)} visits.
+#### rate_limiter | API Rate Limiter | - | Queue for each user | must | 18 | de-time
+Each user may send at most `limit` requests in any `window` seconds. `allow(user, t)` returns whether the request at second t is allowed. Only allowed requests count. The times never go back.
+
+```
+replay(lambda: RateLimiter(2, 10), ("allow", "ana", 1), ("allow", "ana", 5), ("allow", "ana", 9), ("allow", "ana", 11))
+  ->  [True, True, False, True]
+```
+== hints
+For one user: which old requests do you have to remember?
+A queue with the times of the allowed requests. At most `limit` of them.
+One queue for each user: a dict.
+== tests
+replay(lambda: RateLimiter(2, 10), ("allow", "ana", 1), ("allow", "ana", 5), ("allow", "ana", 9), ("allow", "ana", 11)) -> [True, True, False, True]
+replay(lambda: RateLimiter(1, 5), ("allow", "a", 1), ("allow", "b", 1), ("allow", "a", 5), ("allow", "a", 6)) -> [True, True, False, True]
+replay(lambda: RateLimiter(0, 5), ("allow", "a", 1)) -> [False]
+== why
+A simple counter that is reset every minute is easier, but it lets through twice the limit at the border of two minutes. With several servers, the queue must be in a shared place such as Redis. Language model APIs often limit two things: requests **and** tokens per minute.
+== ask
+Do blocked requests count? | No.
+Is the limit for each user? | Yes.
+== way First version: one long list | O(all requests) | O(all requests)
+Store all allowed requests in one list, and count those of this user in the window.
+---code
+class RateLimiter:
+    def __init__(self, limit, window):
+        self.limit, self.window, self.log = limit, window, []
+
+    def allow(self, user, t):
+        recent = sum(1 for u, s in self.log if u == user and s > t - self.window)
+        if recent >= self.limit:
+            return False
+        self.log.append((user, t))
+        return True
+---count
+Each request reads the whole history.
+Space: the history grows for ever.
+---next
+You need only one user, and only the last `window` seconds.
+== best O(1) on average | O(users · limit) | Best: a queue for each user
+Remove old times at the front. If fewer than `limit` are left, allow the request and add its time.
+---count
+Each time enters and leaves a queue once: O(1) on average.
+Space: at most `limit` times for each user.
+== run
+trace: allow
+hide: user, t, q
+show: queues={u: list(x) for u, x in self.times.items()}
+run: replay(lambda: RateLimiter(2, 10), ("allow", "ana", 1), ("allow", "ben", 2), ("allow", "ana", 5), ("allow", "ana", 9), ("allow", "ana", 11)) | At most 2 in 10 seconds
+---
+from collections import defaultdict, deque
+
+class RateLimiter:
+    def __init__(self, limit, window):
+        self.limit, self.window = limit, window
+        self.times = defaultdict(deque)      # user -> times of the allowed requests
+
+    def allow(self, user, t):
+        q = self.times[user]
+        while q and q[0] <= t - self.window:
+            q.popleft()                      #: {user} at second {t}: the request from second {q_[0]} is too old. Remove it.
+        if len(q) >= self.limit:             #: {user} at second {t}: {len(q)} requests in the window. The limit is reached. Block it. || {user} at second {t}: {len(q)} requests in the window. That is below {self.limit}. Allow it.
+            return False
+        q.append(t)
+        return True
+#### snapshot_array | Snapshot Array | 1146 | Binary search | extra | 20 | de-more
+An array with `n` zeros. `set(i, x)` changes one value. `snap()` takes a picture of the whole array and returns its number (0, 1, 2, ...). `get(i, s)` returns the value at i in picture s.
+
+```
+replay(lambda: Snapshots(3), ("set", 0, 5), ("snap",), ("set", 0, 6), ("get", 0, 0))
+  ->  [None, 0, None, 5]
+```
+== hints
+Copying the whole array at each picture is expensive. What changes between two pictures?
+Store for each position only its changes: (picture number, value).
+To read picture s, you need the last change at or before s. The list is sorted.
+== tests
+replay(lambda: Snapshots(3), ("set", 0, 5), ("snap",), ("set", 0, 6), ("get", 0, 0)) -> [None, 0, None, 5]
+replay(lambda: Snapshots(1), ("snap",), ("snap",), ("set", 0, 4), ("snap",), ("get", 0, 1), ("get", 0, 2)) -> [0, 1, None, 2, 0, 4]
+replay(lambda: Snapshots(2), ("set", 1, 1), ("set", 1, 2), ("snap",), ("get", 1, 0), ("get", 0, 0)) -> [None, None, 0, 2, 0]
+== why
+"Store the changes, not the copies" is a strong design idea. Git, databases with several versions, and the [Time Map](#bisect) work like this.
+== ask
+Are there many positions and few changes? | Yes. That is the normal case.
+== way Brute force: copy everything | O(n) per snap | O(n · pictures)
+At each picture, store a copy of the whole array.
+---code
+class Snapshots:
+    def __init__(self, n):
+        self.now, self.old = [0] * n, []
+
+    def set(self, i, x):
+        self.now[i] = x
+
+    def snap(self):
+        self.old.append(self.now[:])
+        return len(self.old) - 1
+
+    def get(self, i, s):
+        return self.old[s][i]
+---count
+`snap` copies n values. With n = 50,000 and 50,000 pictures, that is 2.5 billion values.
+Space: a full copy for each picture.
+---next
+Mostly, only one or two values changed. Store only those.
+== best O(1) set and snap, O(log c) get | O(n + changes) | Best: a list of changes for each position
+Each position has a sorted list of (picture, value). `get` finds the right one with binary search.
+---count
+`set` and `snap` are O(1). `get` searches in c changes: O(log c).
+Space: one entry for each change.
+== run
+trace: set, snap, get
+hide: i, x, s, k
+show: changes=[list(c) for c in self.changes] ;; pictures=self.count
+run: replay(lambda: Snapshots(2), ("set", 0, 5), ("snap",), ("set", 0, 6), ("snap",), ("get", 0, 0), ("get", 1, 1)) | Two pictures
+---
+from bisect import bisect_right
+
+class Snapshots:
+    def __init__(self, n):
+        self.changes = [[(-1, 0)] for _ in range(n)]     # (picture, value), sorted
+        self.count = 0
+
+    def set(self, i, x):
+        if self.changes[i][-1][0] == self.count:
+            self.changes[i].pop()                        # changed twice before the same picture
+        self.changes[i].append((self.count, x))          #: Position {i}: from picture {self.count} on, the value is {x}.
+
+    def snap(self):
+        self.count += 1
+        return self.count - 1                            #: Picture {self.count - 1} is taken. Nothing is copied.
+
+    def get(self, i, s):
+        k = bisect_right(self.changes[i], (s, float("inf"))) - 1     #: Position {i} in picture {s}: the last change at or before {s} is {self.changes[i][k]}.
+        return self.changes[i][k][1]
+#### feed | Design a News Feed | 355 | Dict, set, heap | extra | 28 | de-more
+Build a small social network.
+
+- `post(user, id)` writes a post.
+- `follow(a, b)` and `unfollow(a, b)`: a follows b, or stops.
+- `feed(user)` returns the ids of the 3 newest posts of the user and everybody the user follows, newest first.
+
+```
+replay(Network, ("post", "ana", 1), ("follow", "ben", "ana"), ("post", "ben", 2), ("feed", "ben"))
+  ->  [None, None, None, [2, 1]]
+```
+== hints
+Which structures do you need? Posts for each user, and the people that a user follows.
+Each user's posts are already sorted by time. What is the feed then?
+Merge k sorted lists, but stop after 3: a heap with the newest post of each person.
+== tests
+replay(Network, ("post", "ana", 1), ("follow", "ben", "ana"), ("post", "ben", 2), ("feed", "ben")) -> [None, None, None, [2, 1]]
+replay(Network, ("feed", "x")) -> [[]]
+replay(Network, ("follow", "b", "a"), ("post", "a", 1), ("unfollow", "b", "a"), ("feed", "b")) -> [None, None, None, []]
+replay(Network, ("post", "a", 1), ("post", "a", 2), ("post", "a", 3), ("post", "a", 4), ("feed", "a")) -> [None, None, None, None, [4, 3, 2]]
+== why
+In a real network there are two ways. Collect the feed **when somebody reads** (as here), or write each new post into the feeds of all followers at once. The second one reads fast but is expensive for stars with millions of followers. So real systems mix both.
+== ask
+Does my own post appear in my feed? | Yes.
+Can I unfollow somebody I do not follow? | Yes. Nothing happens.
+== way Brute force: collect and sort | O(P log P) | O(P)
+Put all posts of these people into one list and sort it by time. `P` is the number of their posts.
+---code
+class Network:
+    def __init__(self):
+        self.posts, self.follows = [], {}
+
+    def post(self, user, id):
+        self.posts.append((user, id))
+
+    def follow(self, a, b):
+        self.follows.setdefault(a, set()).add(b)
+
+    def unfollow(self, a, b):
+        self.follows.get(a, set()).discard(b)
+
+    def feed(self, user):
+        people = self.follows.get(user, set()) | {user}
+        return [i for u, i in reversed(self.posts) if u in people][:3]
+---count
+This reads every post of everybody, also of strangers.
+Space: all posts.
+---next
+You need only 3 posts. And the newest one is always the last post of one of the people.
+== best O(f + 3 log f) | O(all posts) | Best: heap with the newest of each person
+Each user has a list of posts. Put the last one of each person into a heap. Take the newest, and push the one before it from the same person.
+---count
+Building the heap costs f for f people. Then three pops and pushes.
+Space: all posts and the follow sets.
+== run
+trace: feed
+hide: user, people, n, id, u, i
+heap: heap
+show: posts={u: list(p) for u, p in self.posts.items()}
+run: replay(Network, ("post", "ana", 1), ("post", "ben", 2), ("post", "ana", 3), ("follow", "ben", "ana"), ("feed", "ben")) | Two people
+---
+import heapq
+from collections import defaultdict
+
+class Network:
+    def __init__(self):
+        self.time = 0
+        self.posts = defaultdict(list)       # user -> [(-time, id)], the newest is last
+        self.follows = defaultdict(set)
+
+    def post(self, user, id):
+        self.time += 1
+        self.posts[user].append((-self.time, id))
+
+    def follow(self, a, b):
+        self.follows[a].add(b)
+
+    def unfollow(self, a, b):
+        self.follows[a].discard(b)
+
+    def feed(self, user):
+        people = self.follows[user] | {user}
+        heap = [(*self.posts[u][-1], u, len(self.posts[u]) - 1) for u in people if self.posts[u]]
+        heapq.heapify(heap)                  #: The heap holds the newest post of each person, as (-time, id, user, position): {sorted(heap)}.
+        out = []
+        while heap and len(out) < 3:
+            n, id, u, i = heapq.heappop(heap)
+            out.append(id)                   #: The newest one is post {id} by {u}.
+            if i:
+                heapq.heappush(heap, (*self.posts[u][i - 1], u, i - 1))      #: The post of {u} before it goes into the heap.
+        return out                           #: The feed is {out}.
+#### semantic_cache | Semantic Cache for an LLM | - | Cache in ML | ml | 28 | de-ai
+Two users often ask the same thing in different words. Each question is given as a vector. Store answers and reuse them for **similar** questions.
+
+- `put(vector, answer)` stores an answer. If more than `size` are stored, the one that was not used for the longest time leaves.
+- `get(vector)` returns the answer of the most similar stored question, if its cosine similarity is at least `least`. Otherwise None. This counts as a use.
+
+```
+replay(lambda: SemanticCache(10, 0.9), ("put", [1, 0], "Paris"), ("get", [2, 0.1]), ("get", [0, 1]))
+  ->  [None, "Paris", None]
+```
+== hints
+The cosine similarity is the dot product divided by both lengths. Which part can you compute once, when you store?
+If all vectors have the length 1, the similarity is only a dot product.
+For "not used for the longest time", an `OrderedDict` is enough.
+== tests
+replay(lambda: SemanticCache(10, 0.9), ("put", [1, 0], "Paris"), ("get", [2, 0.1]), ("get", [0, 1])) -> [None, "Paris", None]
+replay(lambda: SemanticCache(1, 0.9), ("put", [1, 0], "a"), ("put", [0, 1], "b"), ("get", [1, 0]), ("get", [0, 5])) -> [None, None, None, "b"]
+replay(lambda: SemanticCache(2, 0.9), ("put", [1, 0], "a"), ("put", [0, 1], "b"), ("get", [1, 0]), ("put", [-1, 0], "c"), ("get", [0, 1]), ("get", [1, 0])) -> [None, None, "a", None, None, "a"]
+replay(lambda: SemanticCache(5, 0.5), ("get", [1, 1])) -> [None]
+== why
+Finding the right limit is the hard part. "How do I open an account?" and "How do I close an account?" are very similar vectors with opposite answers. So start with a high limit such as 0.95, test it on real pairs, and never share answers between users if they contain personal data.
+== ask
+Can a vector be all zeros? | No.
+What if two are equally similar? | Any of them.
+== way First version: compare from scratch | O(n · d) with 3 loops each | O(n · d)
+Keep a list. For each question, compute the full cosine similarity with every stored vector. `d` is the length of a vector.
+---code
+class SemanticCache:
+    def __init__(self, size, least):
+        self.size, self.least, self.items = size, least, []
+
+    def put(self, vector, answer):
+        self.items.append((vector, answer))
+        if len(self.items) > self.size:
+            self.items.pop(0)
+
+    def get(self, vector):
+        def cosine(a, b):
+            dot = sum(x * y for x, y in zip(a, b))
+            return dot / (sum(x * x for x in a) ** 0.5 * sum(y * y for y in b) ** 0.5)
+        if not self.items:
+            return None
+        best = max(self.items, key=lambda it: cosine(vector, it[0]))
+        if cosine(vector, best[0]) < self.least:
+            return None
+        self.items.remove(best)
+        self.items.append(best)
+        return best[1]
+---count
+n stored vectors with d numbers, and three sums for each one. Removing from the list is O(n).
+Space: n vectors, O(n · d).
+---next
+The length of a stored vector never changes. And which structure moves an item to the end in O(1)?
+== best O(n · d) for get, O(d) for put | O(n · d) | Best: vectors with length 1, and an OrderedDict
+Scale each vector to the length 1 when it arrives. Then one dot product for each stored vector is enough.
+---count
+`get`: one dot product with d numbers for each of the n vectors. `put`: O(d). With NumPy this is one matrix product. For millions of entries, use a vector index (HNSW), which looks at only a small part.
+Space: n vectors, O(n · d).
+== run
+trace: put, get
+hide: vector, answer, key, v
+show: cache={k: (tuple(round(x, 2) for x in q), a) for k, (q, a) in self.items.items()} ;; limit=self.least
+run: replay(lambda: SemanticCache(2, 0.9), ("put", [3, 0], "Paris"), ("put", [0, 2], "Rome"), ("get", [2, 0.1]), ("get", [1, 1])) | One hit, one miss
+---
+from collections import OrderedDict
+
+def unit(v):
+    size = sum(x * x for x in v) ** 0.5
+    return [x / size for x in v]
+
+class SemanticCache:
+    def __init__(self, size, least):
+        self.size, self.least = size, least
+        self.items, self.next = OrderedDict(), 0     # number -> (vector, answer), oldest first
+
+    def put(self, vector, answer):
+        self.items[self.next] = (unit(vector), answer)       #: Scale the vector to the length 1 and store it with the answer `{answer}`.
+        self.next += 1
+        if len(self.items) > self.size:
+            self.items.popitem(last=False)           #: The cache is full. The item that was not used for the longest time leaves.
+
+    def get(self, vector):
+        v, best, key = unit(vector), self.least, None
+        for k, (w, _) in self.items.items():
+            score = sum(x * y for x, y in zip(v, w))         #: The similarity with item {k} (`{self.items[k][1]}`) is {round(score, 2)}.
+            if score >= best:
+                best, key = score, k
+        if key is None:                              #: No similarity reaches {self.least}. Ask the model. || Item {key} is similar enough. Use its answer and mark it as used.
+            return None
+        self.items.move_to_end(key)
+        return self.items[key][1]
+==== DRILLS
+## predict | The oldest entry of a dict
+d = {"a": 1, "b": 2, "c": 3}
+v = d.pop("a")
+d["a"] = v
+print(next(iter(d)), list(d))
+---why
+A dict keeps the order in which keys were added. Removing and adding again moves a key to the end. So the first key is the oldest.
+
+## predict | Swap with the last
+a = [7, 8, 9, 10]
+i = 1
+a[i] = a[-1]
+a.pop()
+print(a)
+---why
+The last item takes the free place, and the list gets shorter. The order changes, but nothing else has to move.
+
+## predict | The ring
+ring = [None] * 3
+for i, x in enumerate("abcde"):
+    ring[i % 3] = x
+print(ring)
+---why
+After c, the index starts again at 0. So d replaces a, and e replaces b.
+
+## bug | The cache forgets the wrong one
+from collections import OrderedDict
+
+class LRU:
+    def __init__(self, size):
+        self.size, self.d = size, OrderedDict()
+    def get(self, k):
+        return self.d.get(k, -1)
+    def put(self, k, v):
+        self.d[k] = v
+        self.d.move_to_end(k)
+        if len(self.d) > self.size:
+            self.d.popitem(last=False)
+---tests
+replay(lambda: LRU(2), ("put", 1, 1), ("put", 2, 2), ("get", 1), ("put", 3, 3), ("get", 1)) -> [None, None, 1, None, 1]
+replay(lambda: LRU(1), ("get", 1)) -> [-1]
+---fix
+from collections import OrderedDict
+
+class LRU:
+    def __init__(self, size):
+        self.size, self.d = size, OrderedDict()
+    def get(self, k):
+        if k not in self.d:
+            return -1
+        self.d.move_to_end(k)
+        return self.d[k]
+    def put(self, k, v):
+        self.d[k] = v
+        self.d.move_to_end(k)
+        if len(self.d) > self.size:
+            self.d.popitem(last=False)
+---why
+Reading is a use too. Without `move_to_end` in `get`, the cache removes an item that was just used.
+
+## bug | The position is out of date
+class Bag:
+    def __init__(self):
+        self.items, self.at = [], {}
+    def add(self, x):
+        self.at[x] = len(self.items)
+        self.items.append(x)
+    def remove(self, x):
+        i = self.at.pop(x)
+        self.items[i] = self.items[-1]
+        self.items.pop()
+    def all(self):
+        return sorted(self.items)
+---tests
+replay(Bag, ("add", 1), ("add", 2), ("add", 3), ("remove", 1), ("remove", 3), ("all",)) -> [None, None, None, None, None, [2]]
+replay(Bag, ("add", 1), ("remove", 1), ("all",)) -> [None, None, []]
+---fix
+class Bag:
+    def __init__(self):
+        self.items, self.at = [], {}
+    def add(self, x):
+        self.at[x] = len(self.items)
+        self.items.append(x)
+    def remove(self, x):
+        i, last = self.at[x], self.items[-1]
+        self.items[i], self.at[last] = last, i
+        self.items.pop()
+        del self.at[x]
+    def all(self):
+        return sorted(self.items)
+---why
+When 3 moves to the place of 1, its position in the dict must change too. Two structures must always tell the same story.
+
+## bug | One list for all objects
+class Log:
+    lines = []
+    def write(self, x):
+        self.lines.append(x)
+        return len(self.lines)
+---tests
+[replay(Log, ("write", "a")), replay(Log, ("write", "b"))] -> [[1], [1]]
+---fix
+class Log:
+    def __init__(self):
+        self.lines = []
+    def write(self, x):
+        self.lines.append(x)
+        return len(self.lines)
+---why
+A list in the class body belongs to the class, so all objects share it. Create it in `__init__` for each object.
+
+## fill | Remove the oldest
+from collections import OrderedDict
+
+def keep(pairs, size):
+    """Keep only the last `size` keys."""
+    d = OrderedDict()
+    for k, v in pairs:
+        d[k] = v
+        d.move_to_end(k)
+        if len(d) > size:
+            ____
+    return list(d)
+---tests
+keep([("a", 1), ("b", 2), ("c", 3)], 2) -> ["b", "c"]
+keep([("a", 1), ("b", 2), ("a", 3), ("c", 4)], 2) -> ["a", "c"]
+---answer
+d.popitem(last=False)
+---why
+`last=False` takes the first entry, the oldest. Without it, `popitem` removes the newest one.
+
+## fill | Old times leave
+from collections import deque
+
+def last_minute(times):
+    """For each time: how many of the last 60 seconds, itself included?"""
+    q, out = deque(), []
+    for t in times:
+        q.append(t)
+        while ____:
+            q.popleft()
+        out.append(len(q))
+    return out
+---tests
+last_minute([1, 30, 61, 62]) -> [1, 2, 2, 3]
+last_minute([5, 5]) -> [1, 2]
+---answer
+q[0] <= t - 60
+---why
+At second 61, the request from second 1 is exactly 60 seconds old and leaves. The queue is never empty here, because `t` itself is in it.
+
+## fill | Take a node out
+class Node:
+    def __init__(self, x):
+        self.x, self.prev, self.next = x, None, None
+
+def without(values, i):
+    """Doubly linked list with ends. Remove node i."""
+    nodes = [Node(None)] + [Node(v) for v in values] + [Node(None)]
+    for a, b in zip(nodes, nodes[1:]):
+        a.next, b.prev = b, a
+    node = nodes[i + 1]
+    node.prev.next = node.next
+    ____
+    out, n = [], nodes[-1].prev
+    while n.prev:
+        out.append(n.x)
+        n = n.prev
+    return out[::-1]
+---tests
+without([1, 2, 3], 1) -> [1, 3]
+without([1], 0) -> []
+without([1, 2], 1) -> [1]
+---answer
+node.next.prev = node.prev
+---why
+Two arrows must jump over the node: one forwards and one backwards. Here the list is read backwards, so a missing second arrow shows at once.
+
+## cost | A cache with a search
+def put(cache, used, size, key, value):       # n items, dict of last uses
+    if len(cache) == size:
+        old = min(used, key=used.get)
+        del cache[old], used[old]
+    cache[key] = value
+---options
+O(1) ; O(log n) ; O(n) ; O(n log n)
+---answer
+O(n)
+---why
+`min` reads all n times. An ordered structure knows the oldest one without a search.
+
+## cost | Random item of a set
+import random
+
+def pick(s):               # a set with n items
+    return random.choice(list(s))
+---options
+O(1) ; O(log n) ; O(n) ; O(n log n)
+---answer
+O(n)
+---why
+`list(s)` copies all items. Keep a list next to the set (or dict), and the choice is O(1).
+
+## cost | Move to the front of a list
+def use(order, key):       # a Python list with n keys
+    order.remove(key)
+    order.insert(0, key)
+---options
+O(1) ; O(log n) ; O(n) ; O(n²)
+---answer
+O(n)
+---why
+`remove` searches and moves items, and `insert(0, ...)` moves all of them. A doubly linked list does both in O(1).

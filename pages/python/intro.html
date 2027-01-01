@@ -37,8 +37,8 @@
 <figure class="lp"><ol><li><b>Read a pattern</b><span class="tm0">20 to 30 min</span><p>The idea first, then the slow way, then the fast way.</p></li><li><b>Watch the dry run</b><span class="tm0">step by step</span><p>Say what will happen before you press Next. Then change the input.</p></li><li><b>Write it yourself</b><span class="tm0">empty editor</span><p>No looking. Use the hints one at a time.</p></li><li><b>Repeat it later</b><span class="tm0">next day, next week</span><p>If you cannot write it again, you have read it and not learned it.</p></li></ol></figure>
 <p>The third step matters most. Reading a solution feels like knowing it, but the interview tests writing.</p>
 <p><strong>A dry run</strong> means that you play the computer: you follow the code with a small input and write down every variable after each step. The dry runs on this site come from the real code, recorded while it ran.</p>
-<h2>Weekly plan, 4 hours a week</h2>
-<p>Follow the sidebar from top to bottom. Each topic uses only what came before it.</p>
+<h2>The plan: 16 weeks, 4 to 6 hours a week</h2>
+<p>Follow the sidebar from top to bottom. Each topic uses only what came before it. With more hours a day, you can do two weeks in one.</p>
 <table class="stack">
 <thead>
 <tr>
@@ -70,18 +70,18 @@
 </tr>
 <tr>
 <td><strong>5</strong></td>
-<td><a href="#binary-search">Binary search</a>, six lessons</td>
-<td>Binary Search, First and Last, Rotated Search, Koko, Ship Packages, Weighted Pick, Time Map</td>
+<td><a href="#binary-search">Binary search</a></td>
+<td>Binary Search, First and Last, Rotated Search, Koko, Ship Packages, Weighted Pick, Time Map, Median of Two Sorted Arrays</td>
 </tr>
 <tr>
 <td><strong>6</strong></td>
-<td><a href="#string-basics">Strings</a>, nine lessons</td>
+<td><a href="#string-basics">Strings</a></td>
 <td>Group Anagrams, Longest Palindrome, Longest Without Repeat, Minimum Window, atoi, Encode and Decode</td>
 </tr>
 <tr>
 <td><strong>7</strong></td>
 <td><a href="#ll-basics">Linked lists</a></td>
-<td>Reverse a List, Middle, Cycle, Remove Nth, Merge Two Lists, Add Two Numbers</td>
+<td>Reverse, Middle, Cycle, Remove Nth, Merge Two Lists, Add Two Numbers</td>
 </tr>
 <tr>
 <td><strong>8</strong></td>
@@ -90,33 +90,99 @@
 </tr>
 <tr>
 <td><strong>9</strong></td>
-<td><a href="#tr-basics">Trees</a>, ten lessons</td>
+<td><a href="#tr-basics">Trees</a></td>
 <td>Maximum Depth, Invert, Diameter, Level Order, Common Ancestor, Validate BST, Kth Smallest, Serialize</td>
 </tr>
 <tr>
 <td><strong>10</strong></td>
-<td><a href="#hp-basics">Heaps</a></td>
-<td>Kth Largest in a Stream, K Closest Points, Merge K Lists, Median of a Stream, Task Scheduler</td>
+<td><a href="#hp-basics">Heaps</a> and <a href="#ti-basics">tries</a></td>
+<td>Kth Largest in a Stream, Closest Points, Merge K Lists, Median of a Stream, Trie, Suggestions</td>
 </tr>
 <tr>
 <td><strong>11</strong></td>
-<td><a href="#ti-basics">Tries</a></td>
-<td>Trie, Suggestions, Words with a Dot</td>
+<td><a href="#gr-basics">Graphs</a>: grids, fewest steps, order</td>
+<td>Islands, Rotting Oranges, Course Schedule</td>
 </tr>
 <tr>
-<td><strong>12</strong> and <strong>13</strong></td>
-<td><a href="#gr-basics">Graphs</a>, ten lessons</td>
-<td>Islands, Rotting Oranges, Course Schedule, Network Delay, Components, Accounts Merge</td>
+<td><strong>12</strong></td>
+<td><a href="#gr-weight">Graphs</a>: costs, union-find</td>
+<td>Network Delay, Components, Accounts Merge</td>
 </tr>
 <tr>
-<td><strong>14</strong></td>
+<td><strong>13</strong></td>
 <td><a href="#bt-basics">Backtracking</a></td>
 <td>Subsets, Permutations, Combination Sum, Generate Parentheses, Word Search</td>
 </tr>
 <tr>
-<td><strong>Last</strong></td>
-<td><a href="#numpy">NumPy</a>, <a href="#practical">practical coding</a>, <a href="#text-ai">text code for AI</a></td>
-<td>The 16 AI and ML problems, and Median of Two Sorted Arrays</td>
+<td><strong>14</strong></td>
+<td><a href="#dp-basics">Dynamic programming</a>: one line, picking items</td>
+<td>Climbing Stairs, House Robber, Word Break, Coin Change, Partition</td>
+</tr>
+<tr>
+<td><strong>15</strong></td>
+<td><a href="#dp-grid">Dynamic programming</a>: grids, two texts, sequences</td>
+<td>Unique Paths, Minimum Path Sum, LCS, Edit Distance, LIS</td>
+</tr>
+<tr>
+<td><strong>16</strong></td>
+<td><a href="#de-basics">Design</a>, <a href="#numpy">NumPy</a>, <a href="#practical">practical coding</a></td>
+<td>LRU Cache, Random Set, Rate Limiter, and the 18 AI and ML problems</td>
+</tr>
+</tbody>
+</table>
+<h3>Only four weeks left?</h3>
+<p>Do only the "Must do" problems, and skip the parts called "Go deeper". Take the topics in this order of value for AI and ML roles:</p>
+<ol>
+<li><button type="button" class="tm" data-n="Hash map" data-x="A dict in Python. It finds a key in about the same short time, however many keys it holds.">Hash map</button>, two pointers, sliding window, and <a href="#numpy">NumPy</a>.</li>
+<li>Strings, binary search, stacks.</li>
+<li>Trees, heaps, graphs.</li>
+<li>Dynamic programming (the first two lessons), LRU Cache, and the ML pages.</li>
+</ol>
+<h3>Pages for AI and ML roles</h3>
+<p>Each topic has one page with code that AI teams ask for:</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Page</th>
+<th>You write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#numpy">NumPy</a>, <a href="#practical">practical coding</a></td>
+<td>Cosine search, softmax, chunks, metrics</td>
+</tr>
+<tr>
+<td><a href="#text-ai">Text code</a></td>
+<td>BPE, WordPiece, stop words in a stream</td>
+</tr>
+<tr>
+<td><a href="#st-match">Close a cut-off JSON</a></td>
+<td>A repair for streamed model answers</td>
+</tr>
+<tr>
+<td><a href="#tr-ai">Decision tree</a></td>
+<td>Gini, the best split, a small tree</td>
+</tr>
+<tr>
+<td><a href="#hp-beam">Beam search and sampling</a></td>
+<td>Beam search, top-k, top-p</td>
+</tr>
+<tr>
+<td><a href="#ti-ai">Constrained decoding</a></td>
+<td>Allow only valid answers</td>
+</tr>
+<tr>
+<td><a href="#gr-ai">Backpropagation</a></td>
+<td>A tiny autograd, PageRank</td>
+</tr>
+<tr>
+<td><a href="#dp-ai">Viterbi and word error rate</a></td>
+<td>Hidden states, WER, ROUGE-L</td>
+</tr>
+<tr>
+<td><a href="#de-ai">Semantic cache</a></td>
+<td>A cache by meaning, cutting a chat, batches</td>
 </tr>
 </tbody>
 </table>

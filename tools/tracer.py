@@ -155,7 +155,7 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
         m=re.match(r'\s*(?:if|elif|while)\s+(.*?):(?:\s.*)?$',lines[ln-1])
         if ' || ' in txt and m:
             be=dict(ns);be.update(b.get('.outer',{}));be.update(b.get('.fn',{}));be.update(b);ok=bool(eval(m[1],be));txt=txt.split(' || ')[0 if ok else 1]
-        note=eval("f'''"+txt+" '''",env).strip();note=re.sub(r'(?<![\d.,-])\b1 (open condition|rotten orange|flight|stop|email|account|open bracket|pair|choice|cell|possible way|queen|day|digit|bracket|node|item|step|time|coin|way|letter|change|round|word|task|place|minute|point|island|call|row|one|edge|place|group|room|coin|level|bar|byte|token|user|request)s\b',r'1 \1',re.sub(r'\binf\b','∞',note.replace('``','an empty text')))
+        note=eval("f'''"+txt+" '''",env).strip();note=re.sub(r'(?<![\d.,-])\b1 (open condition|rotten orange|flight|stop|email|account|open bracket|pair|choice|cell|possible way|more way|number|use|visit|queen|day|digit|bracket|node|item|step|time|coin|way|letter|change|round|word|task|place|minute|point|island|call|row|one|edge|place|group|room|coin|level|bar|byte|token|user|request)s\b',r'1 \1',re.sub(r'\binf\b','∞',note.replace('``','an empty text').replace('There are 1 ','There is 1 ')))
         if not note:continue   # a note that is empty for this step hides the step
         def ex(x):
             try:return eval(x,env)

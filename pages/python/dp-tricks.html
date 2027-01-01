@@ -1,0 +1,121 @@
+<header class="ph"><div class="eb">Dynamic programming · Revise</div><h1>All dynamic programming tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Patterns in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Pattern</th>
+<th>The formula</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#dp-basics">Stairs</a></td>
+<td><code>f(i) = f(i-1) + f(i-2)</code></td>
+<td>O(n), O(1)</td>
+</tr>
+<tr>
+<td><a href="#dp-line">Take it or leave it</a></td>
+<td><code>max(f(i-1), f(i-2) + x)</code></td>
+<td>O(n), O(1)</td>
+</tr>
+<tr>
+<td><a href="#dp-line">Split a text</a></td>
+<td><code>ok[j] = ok[i] and s[i:j] is a word</code></td>
+<td>O(n · L²)</td>
+</tr>
+<tr>
+<td><a href="#dp-pick">Fewest coins</a></td>
+<td><code>1 + min(f(a - coin))</code></td>
+<td>O(a · k)</td>
+</tr>
+<tr>
+<td><a href="#dp-pick">Each item once</a></td>
+<td><code>can[s] or can[s - x]</code>, from high to low</td>
+<td>O(n · sum)</td>
+</tr>
+<tr>
+<td><a href="#dp-grid">Grid</a></td>
+<td>above and left</td>
+<td>O(R · C)</td>
+</tr>
+<tr>
+<td><a href="#dp-two">Common subsequence</a></td>
+<td>equal: diagonal + 1, else max</td>
+<td>O(m · n)</td>
+</tr>
+<tr>
+<td><a href="#dp-two">Edit distance</a></td>
+<td>equal: diagonal, else 1 + min of three</td>
+<td>O(m · n)</td>
+</tr>
+<tr>
+<td><a href="#dp-seq">Rising sequence</a></td>
+<td>smallest end for each length, <code>bisect_left</code></td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><a href="#dp-seq">States</a></td>
+<td>one value for each state</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><a href="#dp-ai">Viterbi</a></td>
+<td>the best way into each state</td>
+<td>O(n · k²)</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How dynamic programming works</h3>
+<ul>
+<li><strong>Start with @cache.</strong> Write the plain recursion, and put <code>@cache</code> above it. This is already a correct solution with the best time. Then offer to turn it into a table. Most interviewers accept this order. <a href="#dp-basics">Open</a></li>
+<li><strong>Ask about the last step.</strong> Not "what do I do first?" but "what was the last thing that happened?". The last coin, the last house, the last letters. This one question gives you the formula in most problems. <a href="#dp-basics">Open</a></li>
+</ul>
+<h3>Which pattern do I use?</h3>
+<ul>
+<li><strong>Read the limits.</strong> n ≤ 20: trying everything is fine. n ≤ 1,000: a table with two dimensions. n ≤ 100,000: one dimension, perhaps with binary search. The limits often tell you the pattern. <a href="#dp-map">Open</a></li>
+</ul>
+<h3>One line</h3>
+<ul>
+<li><strong>Two variables <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of a table.</strong> If you only look back one or two places, keep only those values. <code>a, b = b, new</code> moves both in one line. <a href="#dp-line">Open</a></li>
+<li><strong>Only useful lengths.</strong> Look back at most as far as the longest word. For a text with 10,000 letters and words up to 10 letters, that is 1,000 times less work. <a href="#dp-line">Open</a></li>
+</ul>
+<h3>Pick items for a sum</h3>
+<ul>
+<li><strong>Break greedy with one example.</strong> "With the coins 1, 3 and 4 and the amount 6, the largest coin first gives 4 + 1 + 1. But 3 + 3 is better." Have this example ready. <a href="#dp-pick">Open</a></li>
+<li><strong>Turn the question around.</strong> "Split into two equal groups" is "find a subset with half of the total". "Give each number a plus or a minus to reach T" is "find a subset with the sum (total + T) / 2". Look for the subset behind the story. <a href="#dp-pick">Open</a></li>
+</ul>
+<h3>Ways through a grid</h3>
+<ul>
+<li><strong>One row is enough.</strong> You only need the row above and the cell on the left. With a single row, <code>row[c]</code> is still the value from above, and <code>row[c - 1]</code> is already the one from the left: <code>row[c] = cell + min(row[c], row[c - 1])</code>. <a href="#dp-grid">Open</a></li>
+<li><strong>One row and column too many.</strong> With an extra row and column of zeros, the border needs no <code>if</code>. The cell <code>(r, c)</code> of the grid is then <code>t[r + 1][c + 1]</code>. <a href="#dp-grid">Open</a></li>
+</ul>
+<h3>Compare two texts</h3>
+<ul>
+<li><strong>The extra row and column.</strong> Row 0 and column 0 stand for the empty text. So the table has m + 1 rows, and the letter that belongs to row i is <code>a[i - 1]</code>. <a href="#dp-two">Open</a></li>
+<li><strong>Offer it, do not start with it.</strong> Write the full table first. It is easier to explain and to check. Then say: "I only read the last row, so I can reduce the space to O(n)." <a href="#dp-two">Open</a></li>
+</ul>
+<h3>Sequences and states</h3>
+<ul>
+<li><strong>The sorted list of smallest ends.</strong> For each length, keep the smallest number with which such a sequence can end. A small end is easier to continue. This list stays sorted, so binary search finds the place. <a href="#dp-seq">Open</a></li>
+<li><strong>All stock problems with one picture.</strong> A fee: subtract it at the sale. No cooldown: join sold and free. At most k sales: one pair of states for each sale. Change the picture first, then the lines follow. <a href="#dp-seq">Open</a></li>
+</ul>
+<h3>Dynamic programming in ML</h3>
+<ul>
+<li><strong>Two ways into one place: forget the worse one.</strong> This sentence is the reason why dynamic programming works. Dijkstra, Viterbi and edit distance all use it. <a href="#dp-ai">Open</a></li>
+</ul>
+<h2>Code to write without thinking</h2>
+<pre data-lang="python" data-file="Lines that save time"><code>@cache                                                   # memory in one line
+t = [[0] * (n + 1) for _ in range(m + 1)]                # a table
+a, b = b, max(b, a + x)                                  # take it or leave it
+for s in range(goal, x - 1, -1): can[s] |= can[s - x]    # each item once
+best = [0] + [float("inf")] * amount                     # smallest number
+k = bisect_left(ends, x)                                 # rising sequence</code></pre>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Can you say in one sentence what <code>f(i)</code> means?</li>
+<li>What was the last step?</li>
+<li>Are the start values right: 1 way, 0 cost, True?</li>
+<li>Cost: number of questions times work for one. Can you save a row?</li>
+</ol>

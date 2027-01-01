@@ -1,0 +1,102 @@
+<header class="ph"><div class="eb">Design a data structure · Basics</div><h1>How to design a data structure</h1><p class="lead">The question gives you methods and their speed. You choose what to store. Almost always, the answer is two simple structures that help each other.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A library has the same books in two orders: on the shelves by topic, and in a catalogue by title. Each order answers one question quickly. When a new book arrives, both must be updated.</p>
+<p>That is the whole secret: <strong>every question that must be fast gets the structure that answers it. Then you keep all structures in step.</strong></p>
+<h2>Which structure is fast at what?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>You need</th>
+<th>Structure</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Find by key</td>
+<td>dict</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Order of arrival, both ends</td>
+<td><code>deque</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Order of use, move from the middle to an end</td>
+<td>doubly linked list, <code>OrderedDict</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Random item, item at a position</td>
+<td>list</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Smallest or largest, again and again</td>
+<td>heap</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td>Value at an earlier time</td>
+<td>sorted list and <code>bisect</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td>Beginning of a word</td>
+<td>trie</td>
+<td>O(length)</td>
+</tr>
+</tbody>
+</table>
+<p>Pick one row for each method in the question. If two rows are needed, use both.</p>
+<h2>Five steps</h2>
+<ol class="walk">
+<li><strong>Write down the methods and how often each one is called.</strong> Many reads and few writes? Then the write may be slower.</li>
+<li><strong>Start with the simplest version.</strong> One dict or one list. Say which method is too slow.</li>
+<li><strong>Add a structure for the slow method.</strong></li>
+<li><strong>Say the rule that must always hold.</strong> "<code>at[x]</code> is always the position of x in the list." Check after each method that it is still true.</li>
+<li><strong>Test the borders.</strong> Empty, full, the same key twice, remove the last one.</li>
+</ol>
+<div class="trick" ><h4>Trick: Say the rule aloud</h4><p>The rule that always holds is called an <strong><button type="button" class="tm" data-n="Invariant" data-x="A sentence about your variables that is true at the start of every loop round. If you can say it, your loop is usually correct.">invariant</button></strong>. If you say it before you write, you notice by yourself when a line breaks it. Interviewers like this very much.</p></div>
+<h2>Worked example: a set with a random item</h2>
+<div class="lad" data-id="random_set"><script type="application/json">{"id": "random_set", "t": "Insert, Delete, GetRandom in O(1)", "app": [{"n": "First version: only a set", "t": "O(n) for get_random", "s": "O(n)", "i": "<p>Python's set does insert and remove. For a random item, make a list first.<\/p>", "c": "import random\n\nclass RandomSet:\n    def __init__(self):\n        self.items = set()\n\n    def insert(self, x):\n        if x in self.items:\n            return False\n        self.items.add(x)\n        return True\n\n    def remove(self, x):\n        if x not in self.items:\n            return False\n        self.items.remove(x)\n        return True\n\n    def get_random(self):\n        return random.choice(list(self.items))\n", "k": ["<code>insert<\/code> and <code>remove<\/code> are O(1). <code>get_random<\/code> copies all n items: O(n).", "Space: the items, O(n)."], "q": "<code>random.choice<\/code> is O(1) on a list. So you want a list. How do you remove from the middle without moving the others?"}, {"n": "Best: list for the items, dict for the positions", "t": "O(1) each, on average", "s": "O(n)", "i": "<p>The list has no gaps, so a random position works. To remove x, put the last item in its place.<\/p>", "c": "import random\n\nclass RandomSet:\n    def __init__(self):\n        self.items, self.at = [], {}         # at: item -> its position in the list\n\n    def insert(self, x):\n        if x in self.at:\n            return False\n        self.at[x] = len(self.items)\n        self.items.append(x)\n        return True\n\n    def remove(self, x):\n        if x not in self.at:\n            return False\n        i, last = self.at[x], self.items[-1]\n        self.items[i], self.at[last] = last, i\n        self.items.pop()\n        del self.at[x]\n        return True\n\n    def get_random(self):\n        return random.choice(self.items)\n", "k": ["Each method does a fixed number of dict and list steps, all at the end of the list: O(1) on average.", "Space: each item is in both, O(n)."], "q": ""}], "why": "<p>The order of the lines in <code>remove<\/code> is important when x itself is the last item. Here the position of <code>last<\/code> is set first and then <code>del self.at[x]<\/code> removes the right one. Test exactly this case.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Insert, Delete, GetRandom in O(1)<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Insert, Delete, GetRandom in O(1)","file":"random_set.py","code":"import random\n\nclass RandomSet:\n    def __init__(self):\n        self.items, self.at = [], {}         # at: item -> its position in the list\n\n    def insert(self, x):\n        if x in self.at:\n            return False\n        self.at[x] = len(self.items)\n        self.items.append(x)\n        return True\n\n    def remove(self, x):\n        if x not in self.at:\n            return False\n        i, last = self.at[x], self.items[-1]\n        self.items[i], self.at[last] = last, i\n        self.items.pop()\n        del self.at[x]\n        return True\n\n    def get_random(self):\n        return random.choice(self.items)","runs":[{"steps":[{"l":11,"n":"Put 7 at the end, position 0.","v":[["x",{"x":"7"}],["self.items",{"a":["7"]}],["self.at",{"d":[["7","0"]]}]]},{"l":11,"n":"Put 8 at the end, position 1.","v":[["x",{"x":"8"}],["self.items",{"a":["7","8"]}],["self.at",{"d":[["7","0"],["8","1"]]}]]},{"l":11,"n":"Put 9 at the end, position 2.","v":[["x",{"x":"9"}],["self.items",{"a":["7","8","9"]}],["self.at",{"d":[["7","0"],["8","1"],["9","2"]]}]]},{"l":18,"n":"7 is at position 0. Put the last item, 9, there.","v":[["x",{"x":"7"}],["i",{"x":"0"}],["last",{"x":"9"}],["self.items",{"a":["9","8","9"]}],["self.at",{"d":[["7","0"],["8","1"],["9","0"]]}]]},{"l":20,"n":"Remove the last place of the list and forget 7.","v":[["x",{"x":"7"}],["i",{"x":"0"}],["last",{"x":"9"}],["self.items",{"a":["9","8"]}],["self.at",{"d":[["8","1"],["9","0"]]}]]},{"l":18,"n":"8 is at position 1. Put the last item, 8, there.","v":[["x",{"x":"8"}],["i",{"x":"1"}],["last",{"x":"8"}],["self.items",{"a":["9","8"]}],["self.at",{"d":[["8","1"],["9","0"]]}]]},{"l":20,"n":"Remove the last place of the list and forget 8.","v":[["x",{"x":"8"}],["i",{"x":"1"}],["last",{"x":"8"}],["self.items",{"a":["9"]}],["self.at",{"d":[["9","0"]]}]]}],"res":"[True, True, True, True, True]","tab":null,"call":"replay(RandomSet, (\"insert\", 7), (\"insert\", 8), (\"insert\", 9), (\"remove\", 7), (\"remove\", 8))","label":"Remove from the middle"}]}</script></div>
+<div class="trick" ><h4>Trick: Swap with the last one</h4><p>To remove from a list in O(1), put the last item into the gap and shorten the list. It works whenever the order is not important.</p></div>
+<h2>A clean class in Python</h2>
+<div class="io"><pre data-lang="python" data-file="What a good answer looks like"><code>class Inventory:
+    """Counts items. Rule: no item is stored with the count 0."""
+
+    def __init__(self):
+        self._count = {}                         # created here, not in the class body
+
+    def add(self, item, n=1):
+        if n &lt;= 0:
+            raise ValueError("n must be positive")
+        self._count[item] = self._count.get(item, 0) + n
+
+    def take(self, item):
+        """Returns whether the item was there."""
+        if item not in self._count:
+            return False
+        self._count[item] -= 1
+        if not self._count[item]:
+            del self._count[item]                # keep the rule
+        return True
+
+    def __len__(self):
+        return len(self._count)
+
+shop = Inventory()
+shop.add("pen", 2)
+print(shop.take("pen"), shop.take("pen"), shop.take("pen"), len(shop))</code></pre><pre data-lang="out" data-file="Output"><code>True True False 0</code></pre></div>
+<p>One sentence about the rule, clear names, and a helper with <code>_</code> for everything that is used twice. That is enough. Do not build five classes.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Two structures that do not agree.</strong> Every change must touch both.</li>
+<li><strong>A list in the class body.</strong> All objects share it.</li>
+<li><strong>Hiding an O(n) step:</strong> <code>x in list</code>, <code>list.remove</code>, <code>min(dict)</code>, <code>list(set)</code>.</li>
+<li><strong>Starting to write before the methods are clear.</strong> Ask what <code>get</code> returns for a missing key.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="random_set">Insert, Delete, GetRandom in O(1)</a> <a class="solve" href="#problems" data-lab="min_stack">Min Stack</a> <a class="solve" href="#problems" data-lab="time_map">Time Based Key-Value Store</a></p>

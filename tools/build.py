@@ -299,6 +299,8 @@ def ladder(i):
     L=LABS[i];d=dict(id=i,t=L['t'],app=L['app'],why=L['why'])
     return f'<div class="lad" data-id="{i}"><script type="application/json">'+json.dumps(d,ensure_ascii=False).replace('</','<\\/')+'</script></div>'
 if __name__=='__main__':
+    import os
+    if os.environ.get('PYTHONHASHSEED')!='0':os.environ['PYTHONHASHSEED']='0';os.execv(sys.executable,[sys.executable,*sys.argv])      # the same order of sets in every build
     import tracer;exec(HELP,HNS);HNS.update(ListNode=tracer.ListNode,TreeNode=tracer.TreeNode);labs();approaches();drills();bestruns();heads={};links={};tot=0
     order=sorted(SRC.glob('*.md'),key=lambda p:p.stem=='cheat-sheet' or p.stem.endswith('-tricks') and p.stem not in('array-tricks','string-tricks'))
     for p in order:

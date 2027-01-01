@@ -1,0 +1,84 @@
+<header class="ph"><div class="eb">Design a data structure · Basics</div><h1>Which pattern do I use?</h1><p class="lead">Ask what has to be forgotten, and in which order. That decides the second structure.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Ask these questions, from top to bottom</h2>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>Is the space limited?</b><span>Somebody has to leave.</span></div><ul><li><a href="#de-cache"><b>LRU</b><span>The longest not used</span></a></li><li><a href="#de-cache"><b>LFU</b><span>The fewest uses</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>Does time matter?</b><span>The last 5 minutes, old entries.</span></div><ul><li><a href="#de-time"><b>Queue of times</b><span>Old ones leave at the front</span></a></li><li><a href="#de-time"><b>Counters in a ring</b><span>One number for each second</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>Are old versions needed?</b><span>The value at an earlier time.</span></div><ul><li><a href="#de-more"><b>Store the changes</b><span>Binary search by time</span></a></li></ul></section><section class="k3"><div class="ch-q"><b>Several sources?</b><span>The newest of many lists.</span></div><ul><li><a href="#de-more"><b>Heap with the fronts</b><span>Merge and stop early</span></a></li></ul></section><section class="k0"><div class="ch-q"><b>A random or similar item?</b><span>Not an exact key.</span></div><ul><li><a href="#de-basics"><b>Dict and list</b><span>Random in O(1)</span></a></li><li><a href="#de-ai"><b>Vectors</b><span>Similar questions</span></a></li></ul></section></figure>
+<h2>Clue words</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Words in the question</th>
+<th>Two structures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"least recently used"</td>
+<td>dict + <a href="#de-cache">doubly linked list</a></td>
+</tr>
+<tr>
+<td>"least frequently used"</td>
+<td>dict + <a href="#de-cache">one ordered group for each count</a></td>
+</tr>
+<tr>
+<td>"random in O(1)"</td>
+<td>dict + <a href="#de-basics">list</a></td>
+</tr>
+<tr>
+<td>"in the last n seconds"</td>
+<td>dict + <a href="#de-time">queue</a></td>
+</tr>
+<tr>
+<td>"minimum in O(1)"</td>
+<td>stack + <a href="#st-design">smallest so far</a></td>
+</tr>
+<tr>
+<td>"median at any time"</td>
+<td><a href="#hp-two">two heaps</a></td>
+</tr>
+<tr>
+<td>"value at time t", "snapshot"</td>
+<td>dict + <a href="#de-more">sorted list</a></td>
+</tr>
+<tr>
+<td>"newest posts of many people"</td>
+<td>dict + <a href="#de-more">heap</a></td>
+</tr>
+<tr>
+<td>"starts with"</td>
+<td><a href="#ti-basics">trie</a></td>
+</tr>
+</tbody>
+</table>
+<h2>Design in a coding round or in a system design round?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Coding round</th>
+<th>System design round</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One process, one class</td>
+<td>Many servers</td>
+</tr>
+<tr>
+<td>O(1) or O(log n) for each method</td>
+<td>Requests per second, memory, failures</td>
+</tr>
+<tr>
+<td>You write the code</td>
+<td>You draw boxes and explain</td>
+</tr>
+<tr>
+<td>At the end: "what if it does not fit on one machine?"</td>
+<td>That is the start</td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: Prepare the last question</h4><p>For each design, have two sentences ready for "and with many servers?". Mostly: split the keys over the servers by a hash, and keep shared counters in one place such as Redis.</p></div>
+<h2>Three tests for every solution</h2>
+<ol>
+<li>Every method on an <strong>empty</strong> object.</li>
+<li>The moment when it becomes <strong>full</strong>, and one more.</li>
+<li>The <strong>same key</strong> twice.</li>
+</ol>

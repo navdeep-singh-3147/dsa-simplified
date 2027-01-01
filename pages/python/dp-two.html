@@ -1,0 +1,92 @@
+<header class="ph"><div class="eb">Dynamic programming · Patterns</div><h1>Compare two texts</h1><p class="lead">A table with one text at the side and the other one at the top. Each cell asks the same question for two beginnings.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You want to compare two long letters. Take only the first few words of each, compare those, and then add one word at a time. Each cell of the table holds the answer for "the first i of a" and "the first j of b".</p>
+<pre data-lang="text" data-file="What the three neighbours mean for a cell"><code>diagonal   both texts without their last letter
+above      a without its last letter       (delete)
+left       b without its last letter       (insert)</code></pre>
+<h2>Worked example 1: what do they have in common?</h2>
+<div class="lad" data-id="lcs"><script type="application/json">{"id": "lcs", "t": "Longest Common Subsequence", "app": [{"n": "Brute force: recursion", "t": "O(2ᵐ⁺ⁿ)", "s": "O(m + n)", "i": "<p>Compare the last letters and call the function for shorter texts.<\/p>", "c": "def lcs(a, b):\n    def go(i, j):\n        if i == 0 or j == 0:\n            return 0\n        if a[i - 1] == b[j - 1]:\n            return 1 + go(i - 1, j - 1)\n        return max(go(i - 1, j), go(i, j - 1))\n    return go(len(a), len(b))\n", "k": ["If the letters are different, there are two calls: up to 2ᵐ⁺ⁿ.", "Space: m + n open calls."], "q": "How many different pairs (i, j) are there?"}, {"n": "Best: a table for two texts", "t": "O(m · n)", "s": "O(m · n)", "i": "<p><code>t[i][j]<\/code> is the answer for the first i letters of a and the first j letters of b.<\/p>", "c": "def lcs(a, b):\n    t = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]\n    for i in range(1, len(a) + 1):\n        for j in range(1, len(b) + 1):\n            if a[i - 1] == b[j - 1]:\n                t[i][j] = 1 + t[i - 1][j - 1]\n            else:\n                t[i][j] = max(t[i - 1][j], t[i][j - 1])\n    return t[-1][-1]\n", "k": ["One step for each pair: O(m · n).", "Space: the table. If you need only the length, two rows are enough: O(n)."], "q": ""}], "why": "<p>One more row and column for the empty text save all special cases at the border. The tool <code>diff<\/code> and the comparison of two versions of a file work like this, with lines in place of letters. ROUGE-L, a score for summaries, is based on it too.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Longest Common Subsequence<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Longest Common Subsequence","file":"lcs.py","code":"def lcs(a, b):\n    t = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]\n    for i in range(1, len(a) + 1):\n        for j in range(1, len(b) + 1):\n            if a[i - 1] == b[j - 1]:\n                t[i][j] = 1 + t[i - 1][j - 1]\n            else:\n                t[i][j] = max(t[i - 1][j], t[i][j - 1])\n    return t[-1][-1]","runs":[{"steps":[{"l":2,"n":"Row 0 and column 0 stand for the empty text. There the answer is 0.","v":[["t",{"g":[["0","0","0"],["0","0","0"],["0","0","0"],["0","0","0"]]}],["a",{"x":"'abc'"}],["b",{"x":"'ac'"}]]},{"l":6,"n":"`a` = `a`: 1 + the value diagonally above (0) = 1.","v":[["t",{"g":[["0","0","0"],["0","1","0"],["0","0","0"],["0","0","0"]]}],["i",{"x":"1"}],["j",{"x":"1"}],["a",{"x":"'abc'"}],["b",{"x":"'ac'"}]],"p":{"t":[["i",1],["j",1]]}},{"l":8,"n":"`a` and `c` are different: take the larger of above (0) and left (1).","v":[["t",{"g":[["0","0","0"],["0","1","1"],["0","0","0"],["0","0","0"]]}],["i",{"x":"1"}],["j",{"x":"2"}],["a",{"x":"'abc'"}],["b",{"x":"'ac'"}]],"p":{"t":[["i",1],["j",2]]}},{"l":8,"n":"`b` and `a` are different: take the larger of above (1) and left (0).","v":[["t",{"g":[["0","0","0"],["0","1","1"],["0","1","0"],["0","0","0"]]}],["i",{"x":"2"}],["j",{"x":"1"}],["a",{"x":"'abc'"}],["b",{"x":"'ac'"}]],"p":{"t":[["i",2],["j",1]]}},{"l":8,"n":"`b` and `c` are different: take the larger of above (1) and left (1).","v":[["t",{"g":[["0","0","0"],["0","1","1"],["0","1","1"],["0","0","0"]]}],["i",{"x":"2"}],["j",{"x":"2"}],["a",{"x":"'abc'"}],["b",{"x":"'ac'"}]],"p":{"t":[["i",2],["j",2]]}},{"l":8,"n":"`c` and `a` are different: take the larger of above (1) and left (0).","v":[["t",{"g":[["0","0","0"],["0","1","1"],["0","1","1"],["0","1","0"]]}],["i",{"x":"3"}],["j",{"x":"1"}],["a",{"x":"'abc'"}],["b",{"x":"'ac'"}]],"p":{"t":[["i",3],["j",1]]}},{"l":6,"n":"`c` = `c`: 1 + the value diagonally above (1) = 2.","v":[["t",{"g":[["0","0","0"],["0","1","1"],["0","1","1"],["0","1","2"]]}],["i",{"x":"3"}],["j",{"x":"2"}],["a",{"x":"'abc'"}],["b",{"x":"'ac'"}]],"p":{"t":[["i",3],["j",2]]}},{"l":9,"n":"The longest common subsequence has 2 letters.","v":[["t",{"g":[["0","0","0"],["0","1","1"],["0","1","1"],["0","1","2"]]}],["i",{"x":"3"}],["j",{"x":"2"}],["a",{"x":"'abc'"}],["b",{"x":"'ac'"}]],"p":{"t":[["i",3],["j",2]]}}],"res":"2","tab":null,"call":"lcs(\"abc\", \"ac\")","label":"Short texts"}]}</script></div>
+<div class="trick" ><h4>Trick: The extra row and column</h4><p>Row 0 and column 0 stand for the empty text. So the table has m + 1 rows, and the letter that belongs to row i is <code>a[i - 1]</code>.</p></div>
+<h2>Worked example 2: how many changes?</h2>
+<div class="lad" data-id="edit_distance"><script type="application/json">{"id": "edit_distance", "t": "Edit Distance", "app": [{"n": "Brute force: recursion", "t": "O(3ᵐ⁺ⁿ)", "s": "O(m + n)", "i": "<p>Try all three changes with recursion.<\/p>", "c": "def distance(a, b):\n    def go(i, j):\n        if i == 0 or j == 0:\n            return i + j\n        if a[i - 1] == b[j - 1]:\n            return go(i - 1, j - 1)\n        return 1 + min(go(i - 1, j), go(i, j - 1), go(i - 1, j - 1))\n    return go(len(a), len(b))\n", "k": ["Up to three calls for each pair of letters: exponential.", "Space: m + n open calls."], "q": "Again there are only m · n different pairs."}, {"n": "Best: a table for two texts", "t": "O(m · n)", "s": "O(m · n)", "i": "<p><code>t[i][j]<\/code> is the number of changes from the first i letters of a to the first j letters of b.<\/p>", "c": "def distance(a, b):\n    t = [[i + j for j in range(len(b) + 1)] for i in range(len(a) + 1)]\n    for i in range(1, len(a) + 1):\n        for j in range(1, len(b) + 1):\n            if a[i - 1] == b[j - 1]:\n                t[i][j] = t[i - 1][j - 1]\n            else:\n                t[i][j] = 1 + min(t[i - 1][j], t[i][j - 1], t[i - 1][j - 1])\n    return t[-1][-1]\n", "k": ["One step for each pair: O(m · n).", "Space: the table. With two rows it is O(n)."], "q": ""}], "why": "<p>Learn what the three neighbours mean: <strong>above<\/strong> is delete, <strong>left<\/strong> is insert, <strong>diagonal<\/strong> is replace. In AI work, the same table on words gives the word error rate of speech recognition. It is also used to find almost equal texts.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Edit Distance<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Edit Distance","file":"edit_distance.py","code":"def distance(a, b):\n    t = [[i + j for j in range(len(b) + 1)] for i in range(len(a) + 1)]\n    for i in range(1, len(a) + 1):\n        for j in range(1, len(b) + 1):\n            if a[i - 1] == b[j - 1]:\n                t[i][j] = t[i - 1][j - 1]\n            else:\n                t[i][j] = 1 + min(t[i - 1][j], t[i][j - 1], t[i - 1][j - 1])\n    return t[-1][-1]","runs":[{"steps":[{"l":2,"n":"Row 0: insert j letters. Column 0: delete i letters. The other cells are filled now.","v":[["t",{"g":[["0","1","2","3"],["1","2","3","4"],["2","3","4","5"],["3","4","5","6"]]}],["a",{"x":"'cat'"}],["b",{"x":"'cut'"}]]},{"l":6,"n":"`c` = `c`: nothing to do. Take the value diagonally above, 0.","v":[["i",{"x":"1"}],["j",{"x":"1"}],["t",{"g":[["0","1","2","3"],["1","0","3","4"],["2","3","4","5"],["3","4","5","6"]]}],["a",{"x":"'cat'"}],["b",{"x":"'cut'"}]],"p":{"t":[["i",1],["j",1]]}},{"l":8,"n":"`c` and `u`: delete (2), insert (0) or replace (1). 1 + the smallest = 1.","v":[["i",{"x":"1"}],["j",{"x":"2"}],["t",{"g":[["0","1","2","3"],["1","0","1","4"],["2","3","4","5"],["3","4","5","6"]]}],["a",{"x":"'cat'"}],["b",{"x":"'cut'"}]],"p":{"t":[["i",1],["j",2]]}},{"l":8,"n":"`c` and `t`: delete (3), insert (1) or replace (2). 1 + the smallest = 2.","v":[["i",{"x":"1"}],["j",{"x":"3"}],["t",{"g":[["0","1","2","3"],["1","0","1","2"],["2","3","4","5"],["3","4","5","6"]]}],["a",{"x":"'cat'"}],["b",{"x":"'cut'"}]],"p":{"t":[["i",1],["j",3]]}},{"l":8,"n":"`a` and `c`: delete (0), insert (2) or replace (1). 1 + the smallest = 1.","v":[["i",{"x":"2"}],["j",{"x":"1"}],["t",{"g":[["0","1","2","3"],["1","0","1","2"],["2","1","4","5"],["3","4","5","6"]]}],["a",{"x":"'cat'"}],["b",{"x":"'cut'"}]],"p":{"t":[["i",2],["j",1]]}},{"l":8,"n":"`a` and `u`: delete (1), insert (1) or replace (0). 1 + the smallest = 1.","v":[["i",{"x":"2"}],["j",{"x":"2"}],["t",{"g":[["0","1","2","3"],["1","0","1","2"],["2","1","1","5"],["3","4","5","6"]]}],["a",{"x":"'cat'"}],["b",{"x":"'cut'"}]],"p":{"t":[["i",2],["j",2]]}},{"l":8,"n":"`a` and `t`: delete (2), insert (1) or replace (1). 1 + the smallest = 2.","v":[["i",{"x":"2"}],["j",{"x":"3"}],["t",{"g":[["0","1","2","3"],["1","0","1","2"],["2","1","1","2"],["3","4","5","6"]]}],["a",{"x":"'cat'"}],["b",{"x":"'cut'"}]],"p":{"t":[["i",2],["j",3]]}},{"l":8,"n":"`t` and `c`: delete (1), insert (3) or replace (2). 1 + the smallest = 2.","v":[["i",{"x":"3"}],["j",{"x":"1"}],["t",{"g":[["0","1","2","3"],["1","0","1","2"],["2","1","1","2"],["3","2","5","6"]]}],["a",{"x":"'cat'"}],["b",{"x":"'cut'"}]],"p":{"t":[["i",3],["j",1]]}},{"l":8,"n":"`t` and `u`: delete (1), insert (2) or replace (1). 1 + the smallest = 2.","v":[["i",{"x":"3"}],["j",{"x":"2"}],["t",{"g":[["0","1","2","3"],["1","0","1","2"],["2","1","1","2"],["3","2","2","6"]]}],["a",{"x":"'cat'"}],["b",{"x":"'cut'"}]],"p":{"t":[["i",3],["j",2]]}},{"l":6,"n":"`t` = `t`: nothing to do. Take the value diagonally above, 1.","v":[["i",{"x":"3"}],["j",{"x":"3"}],["t",{"g":[["0","1","2","3"],["1","0","1","2"],["2","1","1","2"],["3","2","2","1"]]}],["a",{"x":"'cat'"}],["b",{"x":"'cut'"}]],"p":{"t":[["i",3],["j",3]]}},{"l":9,"n":"The smallest number of changes is 1.","v":[["i",{"x":"3"}],["j",{"x":"3"}],["t",{"g":[["0","1","2","3"],["1","0","1","2"],["2","1","1","2"],["3","2","2","1"]]}],["a",{"x":"'cat'"}],["b",{"x":"'cut'"}]],"p":{"t":[["i",3],["j",3]]}}],"res":"1","tab":null,"call":"distance(\"cat\", \"cut\")","label":"Replace one letter"},{"steps":[{"l":2,"n":"Row 0: insert j letters. Column 0: delete i letters. The other cells are filled now.","v":[["t",{"g":[["0","1"],["1","2"],["2","3"]]}],["a",{"x":"'ab'"}],["b",{"x":"'a'"}]]},{"l":6,"n":"`a` = `a`: nothing to do. Take the value diagonally above, 0.","v":[["i",{"x":"1"}],["j",{"x":"1"}],["t",{"g":[["0","1"],["1","0"],["2","3"]]}],["a",{"x":"'ab'"}],["b",{"x":"'a'"}]],"p":{"t":[["i",1],["j",1]]}},{"l":8,"n":"`b` and `a`: delete (0), insert (2) or replace (1). 1 + the smallest = 1.","v":[["i",{"x":"2"}],["j",{"x":"1"}],["t",{"g":[["0","1"],["1","0"],["2","1"]]}],["a",{"x":"'ab'"}],["b",{"x":"'a'"}]],"p":{"t":[["i",2],["j",1]]}},{"l":9,"n":"The smallest number of changes is 1.","v":[["i",{"x":"2"}],["j",{"x":"1"}],["t",{"g":[["0","1"],["1","0"],["2","1"]]}],["a",{"x":"'ab'"}],["b",{"x":"'a'"}]],"p":{"t":[["i",2],["j",1]]}}],"res":"1","tab":null,"call":"distance(\"ab\", \"a\")","label":"Delete one letter"}]}</script></div>
+<h2>Get the way, not only the number</h2>
+<p>Walk back from the last cell. At each step, ask which neighbour gave the value.</p>
+<div class="io"><pre data-lang="python" data-file="Which words are equal? A small diff"><code>def diff(a, b):
+    t = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            t[i][j] = t[i - 1][j - 1] + 1 if a[i - 1] == b[j - 1] else max(t[i - 1][j], t[i][j - 1])
+    out, i, j = [], len(a), len(b)
+    while i or j:
+        if i and j and a[i - 1] == b[j - 1]:
+            out.append("  " + a[i - 1]); i -= 1; j -= 1
+        elif j and (not i or t[i][j - 1] &gt;= t[i - 1][j]):
+            out.append("+ " + b[j - 1]); j -= 1
+        else:
+            out.append("- " + a[i - 1]); i -= 1
+    return out[::-1]
+
+print("\n".join(diff("the cat sat".split(), "the dog sat down".split())))</code></pre><pre data-lang="out" data-file="Output"><code>  the
+- cat
++ dog
+  sat
++ down</code></pre></div>
+<h2>Less space</h2>
+<p>For the number alone, you need only the last row. That is O(n) in place of O(m · n).</p>
+<div class="io"><pre data-lang="python" data-file="Edit distance with one row"><code>def distance(a, b):
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        diagonal, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            diagonal, row[j] = row[j], diagonal if x == y else 1 + min(row[j], row[j - 1], diagonal)
+    return row[-1]
+
+print(distance("horse", "ros"), distance("kitten", "sitting"))</code></pre><pre data-lang="out" data-file="Output"><code>3 3</code></pre></div>
+<div class="trick" ><h4>Trick: Offer it, do not start with it</h4><p>Write the full table first. It is easier to explain and to check. Then say: "I only read the last row, so I can reduce the space to O(n)."</p></div>
+<h2>More problems with the same table</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Problem</th>
+<th>If equal</th>
+<th>If different</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Longest common subsequence</td>
+<td>1 + diagonal</td>
+<td>max(above, left)</td>
+</tr>
+<tr>
+<td>Edit distance</td>
+<td>diagonal</td>
+<td>1 + min(all three)</td>
+</tr>
+<tr>
+<td>Longest common <strong>substring</strong></td>
+<td>1 + diagonal</td>
+<td>0, and keep the largest cell</td>
+</tr>
+<tr>
+<td>Longest palindrome by removing letters</td>
+<td>LCS of the text and its reverse</td>
+<td></td>
+</tr>
+<tr>
+<td>Is b hidden in a, how many times?</td>
+<td>diagonal + above</td>
+<td>above</td>
+</tr>
+</tbody>
+</table>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>a[i]</code> in place of <code>a[i - 1]</code>.</strong></li>
+<li><strong>Subsequence or substring?</strong> Ask. A substring has no gaps.</li>
+<li><strong>Wrong borders</strong> in the edit distance: row 0 is 0, 1, 2, 3 and not all 0.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="lcs">Longest Common Subsequence</a> <a class="solve" href="#problems" data-lab="edit_distance">Edit Distance</a></p>

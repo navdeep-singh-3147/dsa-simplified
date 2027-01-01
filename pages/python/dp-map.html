@@ -1,0 +1,103 @@
+<header class="ph"><div class="eb">Dynamic programming · Basics</div><h1>Which pattern do I use?</h1><p class="lead">The pattern follows from one thing: what do you have to know to ask the small question? One position, a position and a rest, or two positions?</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Ask these questions, from top to bottom</h2>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>One position</b><span>"The best up to item i."</span></div><ul><li><a href="#dp-line"><b>One line</b><span>Take it or leave it, cut a text</span></a></li><li><a href="#dp-seq"><b>A sequence</b><span>Ends here, or a state for each day</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>A position and a rest</b><span>Coins, weights, sums.</span></div><ul><li><a href="#dp-pick"><b>Pick items</b><span>One row for all sums</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>Two positions</b><span>A grid, or two texts.</span></div><ul><li><a href="#dp-grid"><b>Grid</b><span>From above or from the left</span></a></li><li><a href="#dp-two"><b>Two texts</b><span>Equal letters go diagonally</span></a></li></ul></section><section class="k3"><div class="ch-q"><b>Hidden states</b><span>Labels, tags, speech.</span></div><ul><li><a href="#dp-ai"><b>Viterbi</b><span>The best way into each state</span></a></li></ul></section></figure>
+<h2>Clue words</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Words in the question</th>
+<th>First idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"how many ways"</td>
+<td>DP. The start value is 1</td>
+</tr>
+<tr>
+<td>"the smallest number", "the largest sum"</td>
+<td>DP with min or max</td>
+</tr>
+<tr>
+<td>"is it possible"</td>
+<td>DP with True and False</td>
+</tr>
+<tr>
+<td>"not next to each other"</td>
+<td><a href="#dp-line">Take it or leave it</a></td>
+</tr>
+<tr>
+<td>"split into words"</td>
+<td><a href="#dp-line">One line</a></td>
+</tr>
+<tr>
+<td>"coins", "capacity", "two equal halves"</td>
+<td><a href="#dp-pick">Pick items</a></td>
+</tr>
+<tr>
+<td>"only right or down"</td>
+<td><a href="#dp-grid">Grid</a></td>
+</tr>
+<tr>
+<td>"change one text into another", "common"</td>
+<td><a href="#dp-two">Two texts</a></td>
+</tr>
+<tr>
+<td>"rising", "increasing"</td>
+<td><a href="#dp-seq">Ends here</a></td>
+</tr>
+<tr>
+<td>"buy and sell with a rule"</td>
+<td><a href="#dp-seq">States</a></td>
+</tr>
+<tr>
+<td>"most likely sequence"</td>
+<td><a href="#dp-ai">Viterbi</a></td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: Read the limits</h4><p>n ≤ 20: trying everything is fine. n ≤ 1,000: a table with two dimensions. n ≤ 100,000: one dimension, perhaps with binary search. The limits often tell you the pattern.</p></div>
+<h2>Ways, best, possible: one frame</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>The question</th>
+<th>Join with</th>
+<th>Start</th>
+<th>Not possible</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How many ways?</td>
+<td><code>+</code></td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Smallest?</td>
+<td><code>min(...) + cost</code></td>
+<td>0</td>
+<td>infinity</td>
+</tr>
+<tr>
+<td>Largest?</td>
+<td><code>max(...) + value</code></td>
+<td>0</td>
+<td>minus infinity</td>
+</tr>
+<tr>
+<td>Possible?</td>
+<td><code>or</code></td>
+<td>True</td>
+<td>False</td>
+</tr>
+</tbody>
+</table>
+<p>So "fewest coins" and "number of ways to pay" have almost the same code.</p>
+<h2>Three tests for every solution</h2>
+<ol>
+<li>The smallest input: an empty list, amount 0, one letter.</li>
+<li>A case where greedy is wrong, such as coins <code>[1, 3, 4]</code> with 6.</li>
+<li>Not possible: what do you return?</li>
+</ol>

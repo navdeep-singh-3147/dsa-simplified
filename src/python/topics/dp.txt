@@ -1,0 +1,1027 @@
+@topic Dynamic programming
+#### climb_stairs | Climbing Stairs | 70 | DP, one line | must | 10 | dp-basics
+You go up `n` stairs. Each time you take 1 or 2 steps. Return the number of different ways.
+
+```
+climb(4)  ->  5        1111, 112, 121, 211, 22
+```
+== hints
+Think about the **last** move. From which stairs can you come to stair n?
+So ways(n) = ways(n − 1) + ways(n − 2).
+Plain recursion computes the same numbers again and again. Where can you store them?
+== tests
+climb(4) -> 5
+climb(1) -> 1
+climb(2) -> 2
+climb(5) -> 8
+big: climb(90) -> 4660046610375530309
+== why
+These are the Fibonacci numbers. More important are the four stages: recursion, recursion with memory, a table, only the last two values. You can go through the same stages in almost every problem of this topic.
+== ask
+What is the answer for 0 stairs? | 1: doing nothing is one way.
+== way Brute force: plain recursion | O(2ⁿ) | O(n)
+The last move was 1 or 2 steps. Add the ways of both.
+---code
+def climb(n):
+    if n <= 1:
+        return 1
+    return climb(n - 1) + climb(n - 2)
+---count
+Each call makes two more calls: about 1.6ⁿ calls, at most 2ⁿ. For n = 90 it would take thousands of years.
+Space: n open calls.
+---next
+`climb(3)` is computed again and again. What changes if you write the result down?
+== way Better: remember the results | O(n) | O(n)
+The same function, but each result is stored in a dict. This is called memoization.
+---code
+def climb(n, memo=None):
+    memo = {} if memo is None else memo
+    if n <= 1:
+        return 1
+    if n not in memo:
+        memo[n] = climb(n - 1, memo) + climb(n - 2, memo)
+    return memo[n]
+---count
+There are only n different questions. Each one is computed once: O(n).
+Space: the dict and the open calls, O(n).
+---next
+To compute the next number, how many of the old ones do you need?
+== best O(n) | O(1) | Best: keep only two numbers
+Go up from the bottom. Each new number is the sum of the last two.
+---count
+n − 1 additions: O(n).
+Space: two numbers, O(1).
+== run
+hide: _
+run: climb(5) | Five stairs
+---
+def climb(n):
+    a, b = 1, 1                      #: One way to stand on stair 0, one way to reach stair 1.
+    for i in range(2, n + 1):
+        a, b = b, a + b              #: Stair {i}: {a_} ways from stair {i - 2} plus {b_} ways from stair {i - 1} = {b}.
+    return b                         #: There are {b} ways.
+#### house_robber | House Robber | 198 | DP, one line | must | 14 | dp-line
+Each house holds some money. You cannot take from two houses next to each other. Return the largest sum.
+
+```
+rob([2, 7, 9, 3, 1])  ->  12        2 + 9 + 1
+```
+== hints
+For the last house there are two options: take it, or leave it.
+If you take house i, which result do you add? If you leave it, which one do you keep?
+best(i) = max(best(i − 1), best(i − 2) + money[i]).
+== tests
+rob([2, 7, 9, 3, 1]) -> 12
+rob([1, 2, 3, 1]) -> 4
+rob([]) -> 0
+rob([5]) -> 5
+rob([2, 1, 1, 2]) -> 4
+big: rob([1] * 100000) -> 50000
+== why
+`[2, 1, 1, 2]` is the important test: the answer skips **two** houses, so "every second house" is wrong. For houses in a circle, solve it twice: once without the first house, once without the last.
+== ask
+Can amounts be 0? | Yes. Never negative.
+== way Brute force: take it or leave it | O(2ⁿ) | O(n)
+At each house try both options with recursion.
+---code
+def rob(money):
+    def go(i):
+        if i < 0:
+            return 0
+        return max(go(i - 1), go(i - 2) + money[i])
+    return go(len(money) - 1)
+---count
+Two calls for each house: about 1.6ⁿ calls.
+Space: n open calls.
+---next
+How many **different** calls are there? Only n. So store them.
+== way Better: a table | O(n) | O(n)
+`best[i]` is the largest sum with the first i houses.
+---code
+def rob(money):
+    best = [0, 0]
+    for m in money:
+        best.append(max(best[-1], best[-2] + m))
+    return best[-1]
+---count
+One step for each house: O(n).
+Space: the table, O(n).
+---next
+You only read the last two entries.
+== best O(n) | O(1) | Best: two values
+`skip` is the best sum without the last house. `take` is the best sum so far.
+---count
+One step for each house: O(n).
+Space: two numbers, O(1).
+== run
+ptr money: i
+run: rob([2, 7, 9, 3, 1]) | Normal case
+run: rob([2, 1, 1, 2]) | Skip two houses
+---
+def rob(money):
+    before, best = 0, 0              # best sum up to the house before the last one, and up to the last one
+    for i, m in enumerate(money):
+        before, best = best, max(best, before + m)       #: House {i} with {m}: leave it ({best_}) or take it ({before_} + {m} = {before_ + m}). The best is {best}.
+    return best                      #: The largest sum is {best}.
+#### word_break | Word Break | 139 | DP, one line | must | 20 | dp-line
+Can the text be split into words of the list? A word can be used several times.
+
+```
+can_split("leetcode", ["leet", "code"])            ->  True
+can_split("catsandog", ["cats", "dog", "sand", "and", "cat"])  ->  False
+```
+== hints
+Suppose the first i letters can be split. When can the first j letters be split too?
+`ok[j]` is True if some `ok[i]` is True and `s[i:j]` is a word.
+The empty text can be split: `ok[0] = True`.
+== tests
+can_split("leetcode", ["leet", "code"]) -> True
+can_split("catsandog", ["cats", "dog", "sand", "and", "cat"]) -> False
+can_split("applepenapple", ["apple", "pen"]) -> True
+can_split("", ["a"]) -> True
+can_split("aaaaab", ["a", "aa"]) -> False
+big: can_split("a" * 2000 + "b", ["a", "aa", "aaa"]) -> False
+== why
+Taking the longest word first is wrong: in `catsanddog`, "cats" works, but for other texts only the shorter word works. Trying only word lengths that exist makes the inner loop short. To list all ways, you need [backtracking with a memory](#bt-build).
+== ask
+Can a word be used more than once? | Yes.
+== way Brute force: try each first word | O(2ⁿ) | O(n)
+Cut off each word that fits at the front, and try the rest.
+---code
+def can_split(s, words):
+    if not s:
+        return True
+    return any(s.startswith(w) and can_split(s[len(w):], words) for w in words)
+---count
+For `aaaa...b` with the words `a` and `aa`, both options work at every place: exponential.
+Space: the open calls and the cut texts.
+---next
+The rest of the text depends only on the **position**. How many positions are there?
+== best O(n · L · L) | O(n) | Best: a table of positions
+`ok[j]` says whether the first j letters can be split. Look back by each length up to the longest word, L.
+---count
+n positions, up to L lengths, and each slice costs up to L. With short words this is almost O(n).
+Space: n + 1 values, and the set of words.
+== run
+ptr s: 
+cells: s
+hide: words, longest
+run: can_split("catsdog", ["cat", "cats", "dog"]) | Possible
+run: can_split("catsa", ["cat", "cats"]) | Not possible
+---
+def can_split(s, words):
+    words = set(words)
+    longest = max(map(len, words), default=0)
+    ok = [True] + [False] * len(s)                   #: The empty text can be split: `ok[0]` is True.
+    for j in range(1, len(s) + 1):
+        for i in range(j - 1, max(-1, j - longest - 1), -1):
+            if ok[i] and s[i:j] in words:
+                ok[j] = True                         #: The first {i} letters can be split, and `{s[i:j]}` is a word. So the first {j} letters can be split.
+                break
+    return ok[-1]                                    #: The whole text {"can" if ok[-1] else "cannot"} be split.
+#### decode_ways | Decode Ways | 91 | DP, one line | extra | 20 | dp-line
+`A` is 1, `B` is 2, ..., `Z` is 26. Return the number of ways to read a text of digits. A `0` alone has no letter.
+
+```
+ways("226")  ->  3        2 2 6,  22 6,  2 26
+ways("06")   ->  0
+```
+== hints
+It is Climbing Stairs with conditions: the last letter used one digit or two.
+One digit is allowed if it is not 0. Two digits are allowed from 10 to 26.
+What do `"10"`, `"27"` and `"100"` give?
+== tests
+ways("226") -> 3
+ways("06") -> 0
+ways("10") -> 1
+ways("27") -> 1
+ways("100") -> 0
+ways("11106") -> 2
+big: ways("1" * 80) -> 37889062373143906
+== why
+All the difficulty is in the zeros. `"10"` has one way (J), `"30"` has none. Write these tests down before you code.
+== ask
+Can the text begin with 0? | Yes. Then the answer is 0.
+== way Brute force: recursion | O(2ⁿ) | O(n)
+Read one digit or two, and count the ways of the rest.
+---code
+def ways(s):
+    def go(i):
+        if i == len(s):
+            return 1
+        if s[i] == "0":
+            return 0
+        total = go(i + 1)
+        if i + 1 < len(s) and int(s[i:i + 2]) <= 26:
+            total += go(i + 2)
+        return total
+    return go(0)
+---count
+Up to two calls at each position: exponential for `1111...`.
+Space: n open calls.
+---next
+`go(i)` depends only on i. There are n + 1 different questions.
+== best O(n) | O(1) | Best: two values, like the stairs
+`one` is the number of ways up to the last digit, `two` up to the one before.
+---count
+One step for each digit: O(n).
+Space: two numbers, O(1).
+== run
+cells: s
+ptr s: i
+hide: now
+show: ways so far=one
+run: ways("226") | Three ways
+run: ways("2106") | With a zero
+---
+def ways(s):
+    two, one = 0, 1                          # ways up to i - 2, ways up to i - 1
+    for i in range(len(s)):
+        now = 0
+        if s[i] != "0":
+            now += one                       #: `{s[i]}` alone is a letter: {one} ways.
+        if i and 10 <= int(s[i - 1:i + 1]) <= 26:
+            now += two                       #: `{s[i - 1:i + 1]}` together is a letter: {two} more ways. Together {now}.
+        two, one = one, now
+    return one                               #: There are {one} ways to read the text.
+#### coin_change | Coin Change | 322 | DP, pick items | must | 20 | dp-pick
+Return the smallest number of coins with the sum `amount`, or -1. You have as many coins of each kind as you want.
+
+```
+fewest([1, 2, 5], 11)  ->  3        5 + 5 + 1
+```
+== hints
+Taking the largest coin first is wrong. Try `[1, 3, 4]` with the amount 6.
+Think about the **last** coin. Which amount was there before it?
+fewest(a) = 1 + the smallest of fewest(a − coin).
+== tests
+fewest([1, 2, 5], 11) -> 3
+fewest([2], 3) -> -1
+fewest([1], 0) -> 0
+fewest([1, 3, 4], 6) -> 2
+fewest([5, 10], 3) -> -1
+big: fewest([1, 2, 5], 10000) -> 2000
+== why
+The counterexample `[1, 3, 4]` with 6 (3 + 3 beats 4 + 1 + 1) proves that greedy is wrong. Say it aloud, because interviewers often ask for it. The cost O(amount · coins) depends on the **value** of the amount. For an amount of a billion it is too slow.
+== ask
+Can I use a coin several times? | Yes.
+What if it is not possible? | Return -1.
+== way Brute force: try each last coin | O(kᵃ) | O(a)
+Take each coin once and solve the rest with recursion. `a` is the amount, `k` the number of coins.
+---code
+def fewest(coins, amount):
+    def go(a):
+        if a == 0:
+            return 0
+        return min((1 + go(a - c) for c in coins if c <= a), default=float("inf"))
+    best = go(amount)
+    return best if best < float("inf") else -1
+---count
+Up to k calls for each coin that is taken, and up to a coins: exponential.
+Space: a open calls.
+---next
+How many different amounts can appear? Only 0 to `amount`.
+== way Better: recursion with memory | O(a · k) | O(a)
+Store the result for each amount with `@cache`.
+---code
+from functools import cache
+
+def fewest(coins, amount):
+    @cache
+    def go(a):
+        if a == 0:
+            return 0
+        return min((1 + go(a - c) for c in coins if c <= a), default=float("inf"))
+    for a in range(0, amount, 400):          # fill the memory step by step, so the recursion stays short
+        go(a)
+    best = go(amount)
+    return best if best < float("inf") else -1
+---count
+Each of the a amounts is computed once, with k coins.
+Space: the memory and the open calls, O(a).
+---next
+Deep recursion is a problem in Python. Can you fill the values from small to large?
+== best O(a · k) | O(a) | Best: a table from 0 upwards
+`best[a]` is the smallest number of coins for the amount a. Fill it from 0 to the goal.
+---count
+a amounts, and for each one k coins: O(a · k).
+Space: one number for each amount, O(a).
+== run
+hide: coins, amount, options
+ptr best: a
+run: fewest([1, 3, 4], 6) | Greedy would fail
+run: fewest([2], 3) | Not possible
+---
+def fewest(coins, amount):
+    best = [0] + [float("inf")] * amount             #: The amount 0 needs 0 coins. All others are unknown.
+    for a in range(1, amount + 1):
+        options = [best[a - c] + 1 for c in coins if c <= a]
+        best[a] = min(options, default=float("inf"))     #: Amount {a}: the last coin can be {" or ".join(str(c) for c in coins if c <= a) or "none of them"}. That gives {options}. The smallest is {best[a]}.
+    return best[amount] if best[amount] < float("inf") else -1       #: {f"The amount {amount} needs {best[amount]} coins." if best[amount] < float("inf") else "It is not possible."}
+#### coin_ways | Coin Change II | 518 | DP, pick items | extra | 18 | dp-pick
+Return the **number of ways** to pay `amount`. The order of the coins does not matter.
+
+```
+pay(5, [1, 2, 5])  ->  4        5,  2+2+1,  2+1+1+1,  1+1+1+1+1
+```
+== hints
+`1 + 2` and `2 + 1` are the same way. How do you count it only once?
+Take the coins one kind after the other. First only 1s, then also 2s, then also 5s.
+Which loop must be outside: the coins or the amounts?
+== tests
+pay(5, [1, 2, 5]) -> 4
+pay(3, [2]) -> 0
+pay(0, [7]) -> 1
+pay(4, [1, 2]) -> 3
+big: pay(5000, [1, 2, 5]) -> 1252001
+== why
+The order of the loops decides what you count. Coins **outside**: combinations. Amounts outside: orders (that is "Combination Sum IV"). It is one of the most popular follow-up questions.
+== ask
+Does the order matter? | No.
+== way Brute force: take it or go on | exponential | O(a + k)
+For each coin: use it once more, or go on to the next kind.
+---code
+def pay(amount, coins):
+    def go(i, left):
+        if left == 0:
+            return 1
+        if left < 0 or i == len(coins):
+            return 0
+        return go(i, left - coins[i]) + go(i + 1, left)
+    return go(0, amount)
+---count
+Two calls at each step: exponential.
+Space: the open calls.
+---next
+There are only k · a different pairs of coin and rest. Fill them in a good order.
+== best O(a · k) | O(a) | Best: one coin after the other
+`ways[a]` is the number of ways with the coins so far. For each new coin, add the ways that use it.
+---count
+k coins times a amounts: O(a · k).
+Space: one row, O(a).
+== run
+hide: coins, amount
+ptr ways: a
+run: pay(5, [1, 2, 5]) | Three coins
+---
+def pay(amount, coins):
+    ways = [1] + [0] * amount                #: There is one way to pay 0: no coin.
+    for c in coins:
+        for a in range(c, amount + 1):
+            ways[a] += ways[a - c]           #: Coin {c}, amount {a}: add the {ways[a - c]} ways for {a - c}. Now {ways[a]}.
+    return ways[amount]                      #: There are {ways[amount]} ways.
+#### partition_equal | Partition Equal Subset Sum | 416 | DP, pick items | must | 20 | dp-pick
+Can you split the numbers into two groups with the same sum?
+
+```
+can_halve([1, 5, 11, 5])  ->  True        11  and  1 + 5 + 5
+```
+== hints
+Both groups have the sum total / 2. What if the total is odd?
+So the question is: is there a subset with the sum `half`?
+Keep the set of all sums that you can reach. What does one more number change?
+== tests
+can_halve([1, 5, 11, 5]) -> True
+can_halve([1, 2, 3, 5]) -> False
+can_halve([1, 1]) -> True
+can_halve([3]) -> False
+can_halve([2, 2, 3, 5]) -> False
+big: can_halve([1] * 199 + [3]) -> True
+== why
+This is the knapsack problem: each item is taken once or not at all. In a table with one row you must go through the sums **from high to low**. Otherwise a number is used twice. With a set of sums, this problem does not appear.
+== ask
+Are all numbers positive? | Yes.
+== way Brute force: take it or leave it | O(2ⁿ) | O(n)
+For each number, try both groups.
+---code
+def can_halve(nums):
+    total = sum(nums)
+    def go(i, left):
+        if left == 0:
+            return True
+        if left < 0 or i == len(nums):
+            return False
+        return go(i + 1, left - nums[i]) or go(i + 1, left)
+    return total % 2 == 0 and go(0, total // 2)
+---count
+Two calls for each number: O(2ⁿ).
+Space: n open calls.
+---next
+Different choices often give the same sum. What do you really have to remember?
+== best O(n · half) | O(half) | Best: the sums you can reach
+`can[s]` says whether some numbers add up to s. Each new number makes new sums possible.
+---count
+n numbers, and each one goes through up to half = total / 2 sums.
+Space: one row with half + 1 values.
+== run
+hide: nums, half
+ptr can: s
+show: half=half
+run: can_halve([1, 2, 3]) | Possible
+run: can_halve([1, 2, 5]) | Not possible
+---
+def can_halve(nums):
+    half, odd = divmod(sum(nums), 2)
+    if odd:                                  #: The total is odd. It cannot be split. || The total is even. Each group needs the sum {half}.
+        return False
+    can = [True] + [False] * half
+    for x in nums:
+        for s in range(half, x - 1, -1):     # from high to low: each number only once
+            if can[s - x]:
+                can[s] = True                #: {s - x} is possible. With {x}, the sum {s} is possible too.
+    return can[half]                         #: The sum {half} is {"possible" if can[half] else "not possible"}.
+#### unique_paths | Unique Paths | 62 | DP, grid | must | 12 | dp-grid
+You start at the top left of an R × C grid and can go only right or down. Return the number of ways to the bottom right.
+
+```
+paths(3, 3)  ->  6
+```
+== hints
+From which two cells can you come to a cell?
+So the ways to a cell are the ways to the cell above plus the ways to the cell on the left.
+What are the values in the first row and the first column?
+== tests
+paths(3, 3) -> 6
+paths(1, 5) -> 1
+paths(3, 7) -> 28
+paths(2, 2) -> 2
+big: paths(50, 50) -> 25477612258980856902730428600
+== why
+There is also a formula: choose which of the R + C − 2 steps go down: `math.comb(R + C - 2, R - 1)`. Mention it. But the table also works with walls: a cell with a wall has 0 ways.
+== ask
+Can I go up or left? | No.
+== way Brute force: recursion | O(2ᴿ⁺ꟲ) | O(R + C)
+Add the ways from above and from the left.
+---code
+def paths(R, C):
+    if R == 1 or C == 1:
+        return 1
+    return paths(R - 1, C) + paths(R, C - 1)
+---count
+Two calls at each of the R + C steps: exponential.
+Space: R + C open calls.
+---next
+There are only R · C different cells. Fill a table.
+== best O(R · C) | O(R · C) | Best: fill the table
+Every cell is the sum of the cell above and the cell on the left.
+---count
+One addition for each cell: O(R · C).
+Space: the table. With one row that you overwrite, it is O(C).
+== run
+ptr ways: r, c
+hide: R, C
+run: paths(3, 3) | 3 × 3
+---
+def paths(R, C):
+    ways = [[1] * C for _ in range(R)]       #: There is one way to each cell of the first row and column: straight on. So start with 1.
+    for r in range(1, R):
+        for c in range(1, C):
+            ways[r][c] = ways[r - 1][c] + ways[r][c - 1]     #: From above {ways[r - 1][c]}, from the left {ways[r][c - 1]}: {ways[r][c]} ways.
+    return ways[-1][-1]                      #: There are {ways[-1][-1]} ways to the last cell.
+#### min_path_sum | Minimum Path Sum | 64 | DP, grid | must | 12 | dp-grid
+Each cell has a cost. Go from the top left to the bottom right, only right or down. Return the lowest total cost.
+
+```
+1 3 1
+1 5 1   ->  7        right, right, down, down: 1 + 3 + 1 + 1 + 1
+4 2 1
+```
+== hints
+Always going to the cheaper neighbour is wrong. Why?
+You reach a cell from above or from the left. Which one is cheaper in total?
+The first row and column have only one way.
+== tests
+lowest([[1, 3, 1], [1, 5, 1], [4, 2, 1]]) -> 7
+lowest([[5]]) -> 5
+lowest([[1, 2, 3]]) -> 6
+lowest([[1], [2]]) -> 3
+lowest([[1, 2], [1, 1]]) -> 3
+big: lowest([[1] * 200 for _ in range(200)]) -> 399
+== why
+You can use the grid itself as the table, if you may change it. If all four directions are allowed, this does not work any more, because there is no fixed order. Then it is a shortest way with costs: [Dijkstra](#gr-weight).
+== ask
+Can I change the grid? | Yes.
+Are the costs never negative? | For this solution it does not matter.
+== way Brute force: recursion | O(2ᴿ⁺ꟲ) | O(R + C)
+The cost of a cell plus the cheaper way from above or from the left.
+---code
+def lowest(grid):
+    def go(r, c):
+        if r < 0 or c < 0:
+            return float("inf")
+        if r == c == 0:
+            return grid[0][0]
+        return grid[r][c] + min(go(r - 1, c), go(r, c - 1))
+    return go(len(grid) - 1, len(grid[0]) - 1)
+---count
+Two calls for each step: exponential.
+Space: the open calls.
+---next
+The best cost to a cell never changes. Compute it once.
+== best O(R · C) | O(1) | Best: use the grid as the table
+Go through the grid row by row. Add to each cell the cheaper of the two cells before it.
+---count
+One step for each cell: O(R · C).
+Space: no extra table, O(1).
+== run
+ptr cost: r, c
+hide: grid, up, left
+show: cost=grid
+run: lowest([[1, 3, 1], [1, 5, 1], [4, 2, 1]]) | 3 × 3
+---
+def lowest(grid):
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            up = grid[r - 1][c] if r else float("inf")
+            left = grid[r][c - 1] if c else float("inf")
+            if r or c:
+                grid[r][c] += min(up, left)      #: To ({r}, {c}): from above {up}, from the left {left}. The cheaper one plus the cell gives {grid[r][c]}.
+    return grid[-1][-1]                          #: The lowest cost is {grid[-1][-1]}.
+#### lcs | Longest Common Subsequence | 1143 | DP, two texts | must | 22 | dp-two
+Return the length of the longest text that you get from **both** texts by removing letters. The order stays.
+
+```
+lcs("abcde", "ace")  ->  3        ace
+```
+== hints
+Look at the last letters of both texts. What if they are equal? What if not?
+Equal: 1 + the result without both letters. Different: remove one letter from one of them, and take the better result.
+The table has one row for each length of the first text and one column for each length of the second.
+== tests
+lcs("abcde", "ace") -> 3
+lcs("abc", "def") -> 0
+lcs("", "a") -> 0
+lcs("abc", "abc") -> 3
+lcs("bl", "yby") -> 1
+big: lcs("ab" * 300, "ba" * 300) -> 599
+== why
+One more row and column for the empty text save all special cases at the border. The tool `diff` and the comparison of two versions of a file work like this, with lines in place of letters. ROUGE-L, a score for summaries, is based on it too.
+== ask
+Must the letters stand next to each other? | No. That would be a substring.
+== way Brute force: recursion | O(2ᵐ⁺ⁿ) | O(m + n)
+Compare the last letters and call the function for shorter texts.
+---code
+def lcs(a, b):
+    def go(i, j):
+        if i == 0 or j == 0:
+            return 0
+        if a[i - 1] == b[j - 1]:
+            return 1 + go(i - 1, j - 1)
+        return max(go(i - 1, j), go(i, j - 1))
+    return go(len(a), len(b))
+---count
+If the letters are different, there are two calls: up to 2ᵐ⁺ⁿ.
+Space: m + n open calls.
+---next
+How many different pairs (i, j) are there?
+== best O(m · n) | O(m · n) | Best: a table for two texts
+`t[i][j]` is the answer for the first i letters of a and the first j letters of b.
+---count
+One step for each pair: O(m · n).
+Space: the table. If you need only the length, two rows are enough: O(n).
+== run
+ptr t: i, j
+hide: a, b
+show: a=a ;; b=b
+run: lcs("abc", "ac") | Short texts
+---
+def lcs(a, b):
+    t = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]      #: Row 0 and column 0 stand for the empty text. There the answer is 0.
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                t[i][j] = 1 + t[i - 1][j - 1]                #: `{a[i - 1]}` = `{b[j - 1]}`: 1 + the value diagonally above ({t[i - 1][j - 1]}) = {t[i][j]}.
+            else:
+                t[i][j] = max(t[i - 1][j], t[i][j - 1])      #: `{a[i - 1]}` and `{b[j - 1]}` are different: take the larger of above ({t[i - 1][j]}) and left ({t[i][j - 1]}).
+    return t[-1][-1]                                         #: The longest common subsequence has {t[-1][-1]} letters.
+#### edit_distance | Edit Distance | 72 | DP, two texts | must | 26 | dp-two
+Return the smallest number of changes that turn `a` into `b`. A change inserts, deletes or replaces one letter.
+
+```
+distance("horse", "ros")  ->  3
+```
+== hints
+Look at the last letters. If they are equal, nothing has to be done for them.
+If not, there are three options. Which smaller problem belongs to each one?
+What does it cost to turn a text into the empty text?
+== tests
+distance("horse", "ros") -> 3
+distance("", "abc") -> 3
+distance("abc", "abc") -> 0
+distance("kitten", "sitting") -> 3
+distance("a", "b") -> 1
+big: distance("ab" * 250, "ba" * 250) -> 2
+== why
+Learn what the three neighbours mean: **above** is delete, **left** is insert, **diagonal** is replace. In AI work, the same table on words gives the word error rate of speech recognition. It is also used to find almost equal texts.
+== ask
+Do all changes cost the same? | Yes, 1 each.
+== way Brute force: recursion | O(3ᵐ⁺ⁿ) | O(m + n)
+Try all three changes with recursion.
+---code
+def distance(a, b):
+    def go(i, j):
+        if i == 0 or j == 0:
+            return i + j
+        if a[i - 1] == b[j - 1]:
+            return go(i - 1, j - 1)
+        return 1 + min(go(i - 1, j), go(i, j - 1), go(i - 1, j - 1))
+    return go(len(a), len(b))
+---count
+Up to three calls for each pair of letters: exponential.
+Space: m + n open calls.
+---next
+Again there are only m · n different pairs.
+== best O(m · n) | O(m · n) | Best: a table for two texts
+`t[i][j]` is the number of changes from the first i letters of a to the first j letters of b.
+---count
+One step for each pair: O(m · n).
+Space: the table. With two rows it is O(n).
+== run
+ptr t: i, j
+hide: a, b
+show: a=a ;; b=b
+run: distance("cat", "cut") | Replace one letter
+run: distance("ab", "a") | Delete one letter
+---
+def distance(a, b):
+    t = [[i + j for j in range(len(b) + 1)] for i in range(len(a) + 1)]      #: Row 0: insert j letters. Column 0: delete i letters. The other cells are filled now.
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                t[i][j] = t[i - 1][j - 1]            #: `{a[i - 1]}` = `{b[j - 1]}`: nothing to do. Take the value diagonally above, {t[i][j]}.
+            else:
+                t[i][j] = 1 + min(t[i - 1][j], t[i][j - 1], t[i - 1][j - 1])     #: `{a[i - 1]}` and `{b[j - 1]}`: delete ({t[i - 1][j]}), insert ({t[i][j - 1]}) or replace ({t[i - 1][j - 1]}). 1 + the smallest = {t[i][j]}.
+    return t[-1][-1]                                 #: The smallest number of changes is {t[-1][-1]}.
+#### lis | Longest Increasing Subsequence | 300 | DP, sequence | must | 24 | dp-seq
+Return the length of the longest rising subsequence. You may leave numbers out, but the order stays.
+
+```
+lis([10, 9, 2, 5, 3, 7, 101, 18])  ->  4        2, 3, 7, 18
+```
+== hints
+Ask for each number: how long is the longest one that **ends** here?
+It extends one that ends with a smaller number before it. That is O(n²).
+For O(n log n): of all rising sequences with length 3, which one is the best to continue? The one with the smallest end.
+== tests
+lis([10, 9, 2, 5, 3, 7, 101, 18]) -> 4
+lis([]) -> 0
+lis([7, 7, 7]) -> 1
+lis([1, 2, 3]) -> 3
+lis([4, 10, 4, 3, 8, 9]) -> 3
+big: lis(list(range(100000))) -> 100000
+== why
+`ends` is **not** a real subsequence. Only its length is correct. Say this, because interviewers ask. With `bisect_left`, equal numbers replace each other (strictly rising). With `bisect_right`, equal numbers may follow each other.
+== ask
+Strictly rising, or are equal numbers allowed? | Strictly.
+== way Brute force: take it or leave it | O(2ⁿ) | O(n)
+For each number: leave it, or take it if it is larger than the last one taken.
+---code
+def lis(nums):
+    def go(i, last):
+        if i == len(nums):
+            return 0
+        best = go(i + 1, last)
+        if nums[i] > last:
+            best = max(best, 1 + go(i + 1, nums[i]))
+        return best
+    return go(0, float("-inf"))
+---count
+Two options for each number: O(2ⁿ).
+Space: n open calls.
+---next
+What would help: the length of the longest one that ends at each position.
+== way Better: a table of ends | O(n²) | O(n)
+`best[i]` is the longest one that ends with number i. Look at all smaller numbers before it.
+---code
+def lis(nums):
+    best = []
+    for i, x in enumerate(nums):
+        best.append(1 + max((best[j] for j in range(i) if nums[j] < x), default=0))
+    return max(best, default=0)
+---count
+For each number you look at all numbers before it: n · n / 2 steps.
+Space: one value for each number, O(n).
+---next
+With n = 100,000 that is 5 billion steps. Can you find the right place faster than by looking at all of them?
+== best O(n log n) | O(n) | Best: the smallest end for each length
+`ends[k]` is the smallest last number of a rising sequence with length k + 1. This list is always sorted, so you can use binary search.
+---count
+One binary search for each number: O(n log n).
+Space: the list of ends, O(n).
+== run
+ptr nums: n
+hide: n
+run: lis([4, 10, 3, 8, 9]) | Normal case
+run: lis([5, 5]) | Equal numbers
+---
+from bisect import bisect_left
+
+def lis(nums):
+    ends = []                                # ends[k]: smallest end of a rising sequence with k + 1 numbers
+    for x in nums:
+        k = bisect_left(ends, x)
+        if k == len(ends):
+            ends.append(x)                   #: {x} is larger than all ends. It makes the longest sequence one longer: {len(ends)}.
+        else:
+            ends[k] = x                      #: {x} replaces {ends_[k]}: a sequence with {k + 1} numbers can now end with a smaller number.
+    return len(ends)                         #: The longest rising subsequence has {len(ends)} numbers.
+#### stock_cooldown | Buy and Sell Stock with Cooldown | 309 | DP, states | extra | 24 | dp-seq
+You may buy and sell several times, but hold only one share. After selling you must wait one day before you buy again. Return the largest profit.
+
+```
+profit([1, 2, 3, 0, 2])  ->  3        buy 1, sell 2, wait, buy 0, sell 2
+```
+== hints
+On each evening, in which **state** can you be? Holding a share, just sold, or free.
+From which states can you come to each of them?
+Keep the best money for each state.
+== tests
+profit([1, 2, 3, 0, 2]) -> 3
+profit([1]) -> 0
+profit([3, 2, 1]) -> 0
+profit([1, 2, 4]) -> 3
+profit([6, 1, 3, 2, 4, 7]) -> 6
+big: profit([1, 5] * 25000) -> 50000
+== why
+Draw the states as circles with arrows before you write code. This way solves all stock problems: a fee for each sale, at most two sales, at most k sales. Only the states change.
+== ask
+Can I sell and buy on the same day? | No. After selling, wait one day.
+== way Brute force: try everything | O(2ⁿ) | O(n)
+On each day: do nothing, or buy / sell if it is allowed.
+---code
+def profit(prices):
+    def go(day, holding):
+        if day >= len(prices):
+            return 0
+        wait = go(day + 1, holding)
+        if holding:
+            return max(wait, prices[day] + go(day + 2, False))
+        return max(wait, go(day + 1, True) - prices[day])
+    return go(0, False)
+---count
+Two options on each day: O(2ⁿ).
+Space: n open calls.
+---next
+The call depends only on the day and on whether you hold a share. That is 2n different questions.
+== best O(n) | O(1) | Best: three states
+`hold`, `sold` and `free` are the best money in each state after the day.
+---count
+Three updates for each day: O(n).
+Space: three numbers, O(1).
+== run
+ptr prices: i
+run: profit([1, 2, 3, 0, 2]) | Normal case
+---
+def profit(prices):
+    hold, sold, free = float("-inf"), 0, 0
+    for i, p in enumerate(prices):
+        hold, sold, free = max(hold, free - p), hold + p, max(free, sold)    #: Price {p}. Holding: keep or buy, {hold}. Just sold: {sold}. Free: {free}.
+    return max(sold, free)           #: At the end, do not hold a share. The profit is {max(sold, free)}.
+#### viterbi | Viterbi: Most Likely States | - | DP in ML | ml | 28 | dp-ai
+You see `seen`, a list of observations. Behind each one is a hidden state. Return the most likely list of states.
+
+- `start[s]`: probability that the first state is s
+- `move[a][b]`: probability to go from state a to state b
+- `show[s][x]`: probability that state s shows the observation x
+
+```
+start = {"well": 0.6, "ill": 0.4}
+move  = {"well": {"well": 0.7, "ill": 0.3}, "ill": {"well": 0.4, "ill": 0.6}}
+show  = {"well": {"ok": 0.5, "cold": 0.4, "dizzy": 0.1}, "ill": {"ok": 0.1, "cold": 0.3, "dizzy": 0.6}}
+viterbi(["ok", "cold", "dizzy"], start, move, show)  ->  ["well", "well", "ill"]
+```
+== hints
+For k states and n observations there are kⁿ lists. But what do you need to know about the past?
+For each state, keep only the **best way that ends in it**.
+Next observation: for each new state, try all old states and take the best one. Remember the way.
+== tests
+viterbi(["ok", "cold", "dizzy"], {"well": 0.6, "ill": 0.4}, {"well": {"well": 0.7, "ill": 0.3}, "ill": {"well": 0.4, "ill": 0.6}}, {"well": {"ok": 0.5, "cold": 0.4, "dizzy": 0.1}, "ill": {"ok": 0.1, "cold": 0.3, "dizzy": 0.6}}) -> ["well", "well", "ill"]
+viterbi(["dizzy"], {"well": 0.6, "ill": 0.4}, {}, {"well": {"ok": 0.5, "cold": 0.4, "dizzy": 0.1}, "ill": {"ok": 0.1, "cold": 0.3, "dizzy": 0.6}}) -> ["ill"]
+viterbi(["a", "b"], {"X": 0.5, "Y": 0.5}, {"X": {"X": 0.9, "Y": 0.1}, "Y": {"X": 0.1, "Y": 0.9}}, {"X": {"a": 0.9, "b": 0.5}, "Y": {"a": 0.1, "b": 0.5}}) -> ["X", "X"]
+== why
+Choosing the best state for each observation alone is wrong, because it ignores the moves. For long lists, add logarithms in place of multiplying, or the numbers become 0. [Beam search](#hp-beam) is the same idea, but it keeps only the k best ways. Viterbi keeps one for **each** state, so it always finds the best one.
+== ask
+Is the next state influenced only by the last one? | Yes. That is the Markov property.
+== way Brute force: all lists of states | O(kⁿ · n) | O(n)
+Compute the probability of every possible list and take the best one.
+---code
+from itertools import product
+
+def viterbi(seen, start, move, show):
+    def chance(states):
+        p = start[states[0]] * show[states[0]][seen[0]]
+        for a, b, x in zip(states, states[1:], seen[1:]):
+            p *= move[a][b] * show[b][x]
+        return p
+    return list(max(product(start, repeat=len(seen)), key=chance))
+---count
+With k states and n observations there are kⁿ lists. For 10 states and 20 observations that is 10²⁰.
+Space: one list at a time.
+---next
+Two lists that end in the same state have the same future. Which one can you forget?
+== best O(n · k²) | O(n · k) | Best: the best way into each state
+For each state, store the probability and the way of the best list that ends there.
+---count
+n observations, k new states, k old states: O(n · k²).
+Space: k ways with up to n states.
+== run
+hide: seen, start, move, show, s, p, way, new
+show: best ways=[(" ".join(w), round(q, 4)) for q, w in best.values()]
+run: viterbi(["ok", "cold", "dizzy"], {"well": 0.6, "ill": 0.4}, {"well": {"well": 0.7, "ill": 0.3}, "ill": {"well": 0.4, "ill": 0.6}}, {"well": {"ok": 0.5, "cold": 0.4, "dizzy": 0.1}, "ill": {"ok": 0.1, "cold": 0.3, "dizzy": 0.6}}) | Three days
+---
+def viterbi(seen, start, move, show):
+    best = {s: (start[s] * show[s][seen[0]], [s]) for s in start}        #: First observation `{seen[0]}`: {", ".join(f"{s} {round(q, 4)}" for s, (q, w) in best.items())}.
+    for x in seen[1:]:
+        new = {}
+        for s in start:
+            p, way = max((best[a][0] * move[a][s], best[a][1]) for a in start)
+            new[s] = (p * show[s][x], way + [s])     #: `{x}`, state {s}: the best way comes from {way[-1]}. The probability is {round(new[s][0], 4)}.
+        best = new
+    return max(best.values())[1]                     #: The most likely list ends in {max(best.values())[1][-1]}.
+==== DRILLS
+## predict | What is in the table?
+t = [1, 1]
+for i in range(2, 6):
+    t.append(t[i - 1] + t[i - 2])
+print(t)
+---why
+Each entry is the sum of the two before it: 1, 1, 2, 3, 5, 8.
+
+## predict | How often is it called?
+calls = 0
+def f(n):
+    global calls
+    calls += 1
+    return 1 if n < 2 else f(n - 1) + f(n - 2)
+f(5)
+print(calls)
+---why
+Without a memory, the same questions come again: f(3) twice, f(2) three times. Together 15 calls for only 6 different questions.
+
+## predict | High to low
+can = [True, False, False, False, False]
+for s in range(4, 1, -1):
+    if can[s - 2]:
+        can[s] = True
+print(can)
+---why
+The number 2 is used once. From high to low, `can[2]` is still False when `can[4]` is checked.
+
+## bug | Greedy coins
+def fewest(coins, amount):
+    count = 0
+    for c in sorted(coins, reverse=True):
+        count += amount // c
+        amount %= c
+    return count if amount == 0 else -1
+---tests
+fewest([1, 3, 4], 6) -> 2
+fewest([1, 2, 5], 11) -> 3
+fewest([2], 3) -> -1
+---fix
+def fewest(coins, amount):
+    best = [0] + [float("inf")] * amount
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a:
+                best[a] = min(best[a], best[a - c] + 1)
+    return best[amount] if best[amount] < float("inf") else -1
+---why
+The largest coin first gives 4 + 1 + 1 for the amount 6. But 3 + 3 needs only two coins. You must try every last coin.
+
+## bug | One number is used twice
+def can_reach(nums, target):
+    """Each number at most once."""
+    can = [True] + [False] * target
+    for x in nums:
+        for s in range(x, target + 1):
+            can[s] = can[s] or can[s - x]
+    return can[target]
+---tests
+can_reach([2, 3], 4) -> False
+can_reach([2, 3], 5) -> True
+can_reach([1], 1) -> True
+---fix
+def can_reach(nums, target):
+    """Each number at most once."""
+    can = [True] + [False] * target
+    for x in nums:
+        for s in range(target, x - 1, -1):
+            can[s] = can[s] or can[s - x]
+    return can[target]
+---why
+From low to high, `can[4]` reads `can[2]`, which the same number 2 has just set. Go from high to low, so that you read only old values.
+
+## bug | All rows are the same row
+def paths(R, C):
+    t = [[1] * C] * R
+    for r in range(1, R):
+        for c in range(1, C):
+            t[r][c] = t[r - 1][c] + t[r][c - 1]
+    t[0][0] = 0
+    return t[-1]
+---tests
+paths(2, 2) -> [1, 2]
+paths(3, 3) -> [1, 3, 6]
+---fix
+def paths(R, C):
+    t = [[1] * C for _ in range(R)]
+    for r in range(1, R):
+        for c in range(1, C):
+            t[r][c] = t[r - 1][c] + t[r][c - 1]
+    t[0][0] = 0
+    return t[-1]
+---why
+`[row] * R` repeats the same list R times. A change in one row changes all of them. Build a new list for each row.
+
+## fill | Take it or leave it
+def rob(money):
+    a, b = 0, 0
+    for m in money:
+        a, b = b, ____
+    return b
+---tests
+rob([2, 7, 9, 3, 1]) -> 12
+rob([2, 1, 1, 2]) -> 4
+rob([]) -> 0
+---answer
+max(b, a + m)
+---why
+Leave the house: the best sum stays `b`. Take it: add it to the best sum without the neighbour, `a`.
+
+## fill | Equal letters
+def lcs(a, b):
+    t = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                t[i][j] = ____
+            else:
+                t[i][j] = max(t[i - 1][j], t[i][j - 1])
+    return t[-1][-1]
+---tests
+lcs("abcde", "ace") -> 3
+lcs("aa", "a") -> 1
+lcs("x", "y") -> 0
+---answer
+t[i - 1][j - 1] + 1
+---why
+Both letters are used, so go to the value without both of them: diagonally above. `lcs("aa", "a")` shows why it must not be the value above.
+
+## fill | Memory in one line
+from functools import cache
+
+____
+def ways(n):
+    return 1 if n < 2 else ways(n - 1) + ways(n - 2)
+---tests
+ways(5) -> 8
+ways(200) -> 453973694165307953197296969697410619233826
+---answer
+@cache
+---why
+`@cache` stores the result for each argument. So every question is computed only once. The arguments must be hashable, so no lists.
+
+## cost | A table with two lengths
+def f(a, b):               # m and n letters
+    t = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            t[i][j] = max(t[i - 1][j], t[i][j - 1]) + (a[i - 1] == b[j - 1])
+    return t[-1][-1]
+---options
+O(m + n) ; O(m · n) ; O(2ᵐ⁺ⁿ) ; O((m + n)²)
+---answer
+O(m · n)
+---why
+Number of cells times the work for one cell: m · n cells with O(1) each.
+
+## cost | Cells times work
+def lis(nums):             # n numbers
+    best = []
+    for i, x in enumerate(nums):
+        best.append(1 + max((best[j] for j in range(i) if nums[j] < x), default=0))
+    return max(best, default=0)
+---options
+O(n) ; O(n log n) ; O(n²) ; O(2ⁿ)
+---answer
+O(n²)
+---why
+n cells, and each one reads all cells before it. Work for one cell is O(n), so together O(n²).
+
+## cost | With a memory
+from functools import cache
+
+def count(n, k):
+    @cache
+    def go(i, left):       # i from 0 to n, left from 0 to k
+        if i == n or left == 0:
+            return 1
+        return go(i + 1, left) + go(i + 1, left - 1)
+    return go(0, k)
+---options
+O(2ⁿ) ; O(n + k) ; O(n · k) ; O(n · 2ᵏ)
+---answer
+O(n · k)
+---why
+Count the different arguments: n values for `i` times k values for `left`. Each pair is computed once.

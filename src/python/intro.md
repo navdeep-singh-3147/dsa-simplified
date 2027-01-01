@@ -33,8 +33,8 @@ The third step matters most. Reading a solution feels like knowing it, but the i
 
 **A dry run** means that you play the computer: you follow the code with a small input and write down every variable after each step. The dry runs on this site come from the real code, recorded while it ran.
 
-## Weekly plan, 4 hours a week
-Follow the sidebar from top to bottom. Each topic uses only what came before it.
+## The plan: 16 weeks, 4 to 6 hours a week
+Follow the sidebar from top to bottom. Each topic uses only what came before it. With more hours a day, you can do two weeks in one.
 
 | Week | Learn | Solve |
 |---|---|---|
@@ -42,16 +42,41 @@ Follow the sidebar from top to bottom. Each topic uses only what came before it.
 | **2** | [Two pointers](#two-pointers), [sliding window](#sliding-window) | Two Sum sorted, Container, Move Zeroes, Merge Sorted, 3Sum, Minimum Size Subarray, Longest Ones, Window Maximum |
 | **3** | [Prefix sums](#prefix-sums), [running best](#kadane), [recursion](#recursion), [sorting](#sorting) | Subarray Sum K, Product Except Self, Maximum Subarray, Best Time to Buy, Write a sort, Kth Largest |
 | **4** | [Sort first](#sort-first), [intervals](#intervals), [in-place tricks](#in-place), [matrix](#matrix) | Merge Intervals, Insert Interval, Meeting Rooms, Rotate Array, Rotate Image, Spiral |
-| **5** | [Binary search](#binary-search), six lessons | Binary Search, First and Last, Rotated Search, Koko, Ship Packages, Weighted Pick, Time Map |
-| **6** | [Strings](#string-basics), nine lessons | Group Anagrams, Longest Palindrome, Longest Without Repeat, Minimum Window, atoi, Encode and Decode |
-| **7** | [Linked lists](#ll-basics) | Reverse a List, Middle, Cycle, Remove Nth, Merge Two Lists, Add Two Numbers |
+| **5** | [Binary search](#binary-search) | Binary Search, First and Last, Rotated Search, Koko, Ship Packages, Weighted Pick, Time Map, Median of Two Sorted Arrays |
+| **6** | [Strings](#string-basics) | Group Anagrams, Longest Palindrome, Longest Without Repeat, Minimum Window, atoi, Encode and Decode |
+| **7** | [Linked lists](#ll-basics) | Reverse, Middle, Cycle, Remove Nth, Merge Two Lists, Add Two Numbers |
 | **8** | [Stacks and queues](#st-basics) | Valid Parentheses, Min Stack, Decode String, RPN, Daily Temperatures, Queue with Stacks |
-| **9** | [Trees](#tr-basics), ten lessons | Maximum Depth, Invert, Diameter, Level Order, Common Ancestor, Validate BST, Kth Smallest, Serialize |
-| **10** | [Heaps](#hp-basics) | Kth Largest in a Stream, K Closest Points, Merge K Lists, Median of a Stream, Task Scheduler |
-| **11** | [Tries](#ti-basics) | Trie, Suggestions, Words with a Dot |
-| **12** and **13** | [Graphs](#gr-basics), ten lessons | Islands, Rotting Oranges, Course Schedule, Network Delay, Components, Accounts Merge |
-| **14** | [Backtracking](#bt-basics) | Subsets, Permutations, Combination Sum, Generate Parentheses, Word Search |
-| **Last** | [NumPy](#numpy), [practical coding](#practical), [text code for AI](#text-ai) | The @@N ml@@ AI and ML problems, and Median of Two Sorted Arrays |
+| **9** | [Trees](#tr-basics) | Maximum Depth, Invert, Diameter, Level Order, Common Ancestor, Validate BST, Kth Smallest, Serialize |
+| **10** | [Heaps](#hp-basics) and [tries](#ti-basics) | Kth Largest in a Stream, Closest Points, Merge K Lists, Median of a Stream, Trie, Suggestions |
+| **11** | [Graphs](#gr-basics): grids, fewest steps, order | Islands, Rotting Oranges, Course Schedule |
+| **12** | [Graphs](#gr-weight): costs, union-find | Network Delay, Components, Accounts Merge |
+| **13** | [Backtracking](#bt-basics) | Subsets, Permutations, Combination Sum, Generate Parentheses, Word Search |
+| **14** | [Dynamic programming](#dp-basics): one line, picking items | Climbing Stairs, House Robber, Word Break, Coin Change, Partition |
+| **15** | [Dynamic programming](#dp-grid): grids, two texts, sequences | Unique Paths, Minimum Path Sum, LCS, Edit Distance, LIS |
+| **16** | [Design](#de-basics), [NumPy](#numpy), [practical coding](#practical) | LRU Cache, Random Set, Rate Limiter, and the @@N ml@@ AI and ML problems |
+
+### Only four weeks left?
+Do only the "Must do" problems, and skip the parts called "Go deeper". Take the topics in this order of value for AI and ML roles:
+
+1. Hash map, two pointers, sliding window, and [NumPy](#numpy).
+2. Strings, binary search, stacks.
+3. Trees, heaps, graphs.
+4. Dynamic programming (the first two lessons), LRU Cache, and the ML pages.
+
+### Pages for AI and ML roles
+Each topic has one page with code that AI teams ask for:
+
+| Page | You write |
+|---|---|
+| [NumPy](#numpy), [practical coding](#practical) | Cosine search, softmax, chunks, metrics |
+| [Text code](#text-ai) | BPE, WordPiece, stop words in a stream |
+| [Close a cut-off JSON](#st-match) | A repair for streamed model answers |
+| [Decision tree](#tr-ai) | Gini, the best split, a small tree |
+| [Beam search and sampling](#hp-beam) | Beam search, top-k, top-p |
+| [Constrained decoding](#ti-ai) | Allow only valid answers |
+| [Backpropagation](#gr-ai) | A tiny autograd, PageRank |
+| [Viterbi and word error rate](#dp-ai) | Hidden states, WER, ROUGE-L |
+| [Semantic cache](#de-ai) | A cache by meaning, cutting a chat, batches |
 
 On the first pass, read each pattern up to its worked examples. The parts called "Go deeper" are for the second pass, or for companies that ask harder questions. [All data structures at a glance](#ds-map) is your map of the whole field: read it once now, and again before each new topic.
 
