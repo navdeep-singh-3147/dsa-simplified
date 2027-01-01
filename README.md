@@ -1,12 +1,82 @@
-# Coding interview docs
+# DSA Simplified
 
-Data structures, algorithms and practical coding for AI and ML interviews. The topics follow the order of learning; `tools/nav.py` lists the ones that are ready and the ones that come next.
+Data structures, algorithms and practical coding in Python, for **AI and ML interviews**. Every problem goes from brute force to the best solution in simple words, with code you can watch line by line.
 
-- `src/<language>/*.md` are the pages. `src/<language>/problems.txt` holds the problems, tests and solutions.
-- `src/<language>/runs.txt` holds the dry run of the best solution for every problem. The build fails if one is missing or shows other code.
-- `src/<language>/approaches.txt` holds brute force, better and best for each problem, and `drills.txt` the code drills. The build tests all of them.
-- `src/<language>/topics/*.txt` holds everything about the problems of one topic in one file, from linked lists on: task, tests, solutions, dry run and drills.
-- `tools/nav.py` is the sidebar: languages, topics and page order.
-- `python3 tools/build.py` builds `pages/<language>/` and `index.html`. It runs every example, records every dry run and checks every solution. It needs `markdown` and `numpy`. The builder handles Python only: a second language needs its own way to run examples.
-- To read it locally: `python3 -m http.server`, then open `http://localhost:8000`.
-- The editor loads Pyodide 0.27.7 from jsDelivr on the first run.
+**Read it:** https://navdeep-singh-3147.github.io/dsa-simplified/
+
+## What's inside
+
+| Topic | What it covers | Code for AI and ML roles |
+|---|---|---|
+| First steps | A method for 35 minutes, Big O, a map of all data structures, recursion | |
+| Arrays | Hash map, two pointers, sliding window, prefix sums, intervals, matrix, sorting | NumPy, cosine search, softmax, metrics |
+| Binary search | Two templates, `bisect`, rotated lists, search the answer | |
+| Strings | Counting, palindromes, windows, parsing, matching | BPE, WordPiece, stop text in a stream |
+| Linked lists | Reverse, slow and fast pointers, merge | |
+| Stacks and queues | Matching pairs, decoding, monotonic stack | Repair a cut-off JSON answer |
+| Trees | Depth first, level by level, paths, search trees, saving | Decision tree from scratch |
+| Heaps | The k best, merging, median, scheduling | Beam search, top-k and top-p |
+| Tries | Beginnings of words, suggestions, unknown letters | Constrained decoding |
+| Graphs | Grids, fewest steps, order, costs, union-find | Backpropagation, PageRank |
+| Backtracking | Subsets, orders, valid texts, boards | Grid search with a limit |
+| Dynamic programming | One line, picking items, grids, two texts, states | Viterbi, word error rate, ROUGE-L |
+| Design a data structure | LRU, LFU, rate limiter, snapshots, feed | Semantic cache, request batching |
+
+Each topic ends with code drills and a page with all its tricks.
+
+- **182 problems:** 96 "Must do", 68 "Extra" and 18 for AI and ML. Each one has hints, tests, solutions in stages with time and space worked out, and the questions an interviewer asks in between.
+- **Dry runs** of every best solution, recorded from the real code. They draw the lists, trees, heaps, tries and graphs as they change.
+- **An editor in the page** that runs your Python against the tests.
+- **190 drills:** predict the output, fix the bug, fill the gap, name the cost.
+- **Mock interviews** for any problem.
+
+## Where to start
+
+- **New to this:** open the Introduction and follow the 16-week plan. The sidebar is in learning order, and each topic uses only what came before it.
+- **About four weeks left:** the Introduction has a shorter order with only the "Must do" problems.
+- **Interview this week:** read the page "All tricks on one page" of each topic, then do a mock interview.
+
+## Run it locally
+
+The pages are separate files, so opening `index.html` with a double click does not work. Start a small server:
+
+```bash
+git clone https://github.com/navdeep-singh-3147/dsa-simplified.git
+cd dsa-simplified
+python3 -m http.server 8000   # then open http://localhost:8000
+```
+
+The editor downloads Python for the browser (Pyodide) from jsDelivr the first time you press Run, so it needs an internet connection. Your code and progress stay in your browser.
+
+## Layout
+
+```text
+index.html                the site: sidebar, routing, editor, dry runs
+pages/python/             built pages and data served by the site
+src/python/*.md           lessons
+src/python/topics/*.txt   problems and drills from linked lists on, one file for each topic
+src/python/*.txt          problems, solutions, dry runs and drills of arrays, binary search and strings
+tools/build.py            builds and tests everything
+tools/nav.py              sidebar: languages, topics and page order
+```
+
+## Change a page
+
+Edit a file in `src/`, then rebuild:
+
+```bash
+pip install markdown numpy
+python3 tools/build.py
+```
+
+The build runs every example, records every dry run, and tests every solution and drill. It stops if a solution fails its tests, or if a problem has no dry run.
+
+The site is ready for more languages in the menu, but only Python is written so far.
+
+## Corrections
+
+Found a mistake? Open an issue with the name of the page or problem and the line that looks wrong.
+
+## Credits
+
+Written with the help of Claude. Problem numbers and names refer to LeetCode; the explanations, code and tests here are written for this site.
