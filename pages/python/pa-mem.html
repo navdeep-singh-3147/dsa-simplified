@@ -1,0 +1,144 @@
+<header class="ph"><div class="eb">Advanced Python · Patterns</div><h1>Memory and speed</h1><p class="lead">How Python frees memory, why it is slow, and what you do about it, in the right order.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>How does Python free memory?</h2>
+<p>Every object has a counter: how many names and containers point to it? If the counter falls to 0, the object is freed at once. This is <strong>reference counting</strong>.</p>
+<div class="io"><pre data-lang="python" data-file="The object goes when its last name goes"><code>import weakref
+
+class Doc:
+    pass
+
+d = Doc()
+watch = weakref.ref(d)           # looks at the object, but does not count
+other = d
+del d
+print(watch() is not None)       # `other` still holds it
+del other
+print(watch() is None)           # freed at once</code></pre><pre data-lang="out" data-file="Output"><code>True
+True</code></pre></div>
+<p><strong>What about two objects that point to each other?</strong> Their counters never reach 0. For them there is a second helper, the <strong>garbage collector</strong>. From time to time it searches for groups that nobody outside can reach.</p>
+<div class="io"><pre data-lang="python" data-file="A circle"><code>import gc, weakref
+
+class Node:
+    pass
+
+a, b = Node(), Node()
+a.other, b.other = b, a          # a circle
+watch = weakref.ref(a)
+del a, b
+print("still there:", watch() is not None)
+gc.collect()
+print("after gc:   ", watch() is not None)</code></pre><pre data-lang="out" data-file="Output"><code>still there: True
+after gc:    False</code></pre></div>
+<p>(The automatic collector could also come earlier. In this short example, it does not.)</p>
+<h2>Why does my service need more and more memory?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Reason</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A cache without a limit</td>
+<td><code>lru_cache(maxsize=...)</code></td>
+</tr>
+<tr>
+<td>A global list that only grows</td>
+<td><code>deque(maxlen=...)</code></td>
+</tr>
+<tr>
+<td><code>loss</code> stored with its whole graph in PyTorch</td>
+<td><code>loss.item()</code></td>
+</tr>
+<tr>
+<td>A slice of a large array keeps the whole array</td>
+<td><code>part.copy()</code></td>
+</tr>
+<tr>
+<td>A <button type="button" class="tm" data-n="Closure" data-x="A function that remembers the variables of the function in which it was made, also after that one has ended.">closure</button> or a callback that holds a large object</td>
+<td>Delete it, or use <code>weakref</code></td>
+</tr>
+</tbody>
+</table>
+<p>To find the place, use <code>tracemalloc</code>:</p>
+<div class="io"><pre data-lang="python" data-file="Which line takes the memory?"><code>import tracemalloc
+tracemalloc.start()
+big = [str(i) for i in range(100_000)]
+small = [1, 2, 3]
+top = tracemalloc.take_snapshot().statistics("lineno")[0]
+print("more than 5 MB in one line:", top.size &gt; 5_000_000)
+tracemalloc.stop()</code></pre><pre data-lang="out" data-file="Output"><code>more than 5 MB in one line: True</code></pre></div>
+<h2>Small objects are expensive</h2>
+<div class="io"><pre data-lang="python" data-file="What does a number cost?"><code>import sys
+import numpy as np
+print(sys.getsizeof(1), "bytes for one int")
+a = np.arange(1000, dtype=np.int64)
+print(a.nbytes // 1000, "bytes for one number in NumPy")</code></pre><pre data-lang="out" data-file="Output"><code>28 bytes for one int
+8 bytes for one number in NumPy</code></pre></div>
+<p>In a list, there are 8 more bytes for the address. So a list with a million numbers needs about 36 MB, and the NumPy array 8 MB.</p>
+<h2>Why is Python slow?</h2>
+<p>For <code>a + b</code>, Python must look up both types, find the right method, and make a new object, for every single addition. NumPy does this check once for the whole array. That is why <a href="#np-loops">loops without Python</a> are so much faster.</p>
+<h2>Make it faster, in this order</h2>
+<ol class="walk">
+<li><strong>Measure.</strong> <code>python -m cProfile -s cumtime app.py</code> shows where the time goes. Your guess is mostly wrong.</li>
+<li><strong>A better algorithm.</strong> A set in place of a list, sorting in place of comparing all pairs.</li>
+<li><strong>Do not do it twice.</strong> A cache.</li>
+<li><strong>Built-in functions:</strong> <code>sum</code>, <code>sorted</code>, <code>"".join</code>, <code>Counter</code>. They run in C.</li>
+<li><strong>NumPy</strong> for numbers.</li>
+<li><strong>Several at the same time:</strong> <a href="#pa-conc">threads, processes, async</a>.</li>
+<li><strong>Another language</strong> for the last small part: Numba, Cython, Rust.</li>
+</ol>
+<div class="io"><pre data-lang="python" data-file="A list or a set"><code>import timeit
+xs = list(range(10_000))
+s = set(xs)
+slow = min(timeit.repeat(lambda: 9_999 in xs, number=200, repeat=3))
+fast = min(timeit.repeat(lambda: 9_999 in s, number=200, repeat=3))
+print("the set is more than 50 times faster:", slow &gt; 50 * fast)</code></pre><pre data-lang="out" data-file="Output"><code>the set is more than 50 times faster: True</code></pre></div>
+<div class="trick" ><h4>Trick: Measure, then change one thing</h4><p>Say "I would profile first" before you suggest anything. It is the answer that interviewers wait for, and it protects you from making the wrong line faster.</p></div>
+<h2>What costs what?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Operation</th>
+<th>List</th>
+<th>Dict, set</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x in c</code></td>
+<td>O(n)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Add at the end</td>
+<td>O(1)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Add or remove at the front</td>
+<td>O(n), <code>deque</code>: O(1)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>c[i]</code>, <code>d[k]</code></td>
+<td>O(1)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Slice with k items</td>
+<td>O(k)</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<div class="say"><h4>"How does a dict work inside?"</h4><p>"It computes the hash of the key, and the hash gives a place in a table. If this place is taken by another key, it looks at the next places, and <code>==</code> decides. So a lookup is O(1) on average. Keys must not change, otherwise their hash would no longer fit their place."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>del x</code> frees the object.</strong> No, it removes one name.</li>
+<li><strong><code>pop(0)</code> in a loop.</strong> Use a deque.</li>
+<li><strong>Making code faster without measuring.</strong></li>
+<li><strong>Text with <code>+=</code> in a loop.</strong> Use <code>"".join</code>.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="lru_cache">LRU Cache</a> <a class="solve" href="#problems" data-lab="memoize">Write a Cache Decorator</a> <a class="solve" href="#problems" data-lab="rate_limiter">API Rate Limiter</a></p>

@@ -129,7 +129,7 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
             f=f.f_back
         fs.reverse();d['.top']=[v for f in fs[:1] for v in f.f_locals.values() if ist(v) or isn(v)]
         d['.path']=[next((v for v in f.f_locals.values() if ist(v)),None) for f in fs]
-        d['.fn']={k:v for f in(fr,fr.f_back) if f and f.f_code.co_filename=='<t>' for k,v in f.f_locals.items() if getattr(v,'__name__','')=='<lambda>' or isinstance(v,type)}
+        d['.fn']={k:v for f in(fr,fr.f_back) if f and f.f_code.co_filename=='<t>' for k,v in f.f_locals.items() if callable(v)}
         f=fr;out=[]
         while f:
             if f.f_code.co_filename=='<t>' and not mine(f.f_code) and f.f_code.co_name!='<module>':out.append(raw(f))
@@ -141,7 +141,7 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
                 try:cs.append(str(eval(stack,{**ns,**f.f_locals})))
                 except Exception:pass
             d['.stack']=cs
-        return copy.deepcopy(d)
+        return copy.deepcopy(d,{id(v):v for v in ns.values() if type(v) is object})       # marks such as EMPTY = object() stay themselves
     def tr(fr,e,a):
         if not mine(fr.f_code):return None
         fid=len(ev);up=fr.f_back;base=raw(up) if up and mine(up.f_code) and up.f_code is not fr.f_code else {}

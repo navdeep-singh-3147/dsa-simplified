@@ -1,0 +1,133 @@
+<header class="ph"><div class="eb">Advanced Python · Revise</div><h1>All advanced Python tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Code in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Job</th>
+<th>The line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#pa-iter">Is it used up after one loop?</a></td>
+<td><code>iter(x) is x</code></td>
+</tr>
+<tr>
+<td><a href="#pa-iter">Next item, or a default</a></td>
+<td><code>next(it, END)</code></td>
+</tr>
+<tr>
+<td><a href="#pa-gen">Window over a stream</a></td>
+<td><code>deque(maxlen=n)</code> and <code>yield tuple(last)</code></td>
+</tr>
+<tr>
+<td><a href="#pa-gen">Pass on all items</a></td>
+<td><code>yield from other</code></td>
+</tr>
+<tr>
+<td><a href="#pa-itools">Parts of a stream</a></td>
+<td><code>while part := list(islice(it, n))</code></td>
+</tr>
+<tr>
+<td><a href="#pa-itools">All neighbours</a></td>
+<td><code>pairwise(xs)</code>, or <code>zip(a, a[1:])</code></td>
+</tr>
+<tr>
+<td><a href="#pa-deco">Decorator</a></td>
+<td><code>wraps(f)</code>, <code>*args, **kwargs</code>, <code>return</code></td>
+</tr>
+<tr>
+<td><a href="#pa-deco">Decorator with settings</a></td>
+<td>Settings, function, arguments</td>
+</tr>
+<tr>
+<td><a href="#pa-ctx">Context manager</a></td>
+<td><code>try: yield</code>, <code>finally: ...</code></td>
+</tr>
+<tr>
+<td><a href="#pa-conc">Many API calls</a></td>
+<td><code>Semaphore(n)</code> and <code>gather</code></td>
+</tr>
+<tr>
+<td><a href="#pa-conc">Old library in async code</a></td>
+<td><code>await asyncio.to_thread(f)</code></td>
+</tr>
+<tr>
+<td><a href="#pa-itools">Cache</a></td>
+<td><code>@lru_cache(maxsize=1000)</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>Iterators</h3>
+<ul>
+<li><strong>Is it an iterator? Ask iter(x) is x.</strong> If it is true, you can go through it only once. So never loop twice over an argument before you know this. If you must, write <code>items = list(items)</code> first. <a href="#pa-iter">Open</a></li>
+<li><strong>An object of your own as a mark.</strong> <code>EMPTY = object()</code> and <code>x is EMPTY</code>. Use it when <code>None</code> can be a real value: in caches, for default arguments, and as the end mark of a queue. <a href="#pa-iter">Open</a></li>
+</ul>
+<h3>Generators</h3>
+<ul>
+<li><strong>deque(maxlen=n) is a window that cleans itself.</strong> A new item comes in on the right, and the oldest one falls out on the left. With a list, you would need <code>pop(0)</code>, which moves all the others. <a href="#pa-gen">Open</a></li>
+</ul>
+<h3>itertools and functools</h3>
+<ul>
+<li><strong>Sort before you group.</strong> <code>groupby</code> only joins neighbours. For real groups, sort by the <strong>same</strong> key first, or use <code>defaultdict(list)</code>, which needs no sorting. <a href="#pa-itools">Open</a></li>
+<li><strong>accumulate with max or min.</strong> <code>accumulate(xs, max)</code> gives the largest value so far for every place. That is half of <a href="#two-pointers">Trapping Rain Water</a> and of the best time to sell a stock. <a href="#pa-itools">Open</a></li>
+<li><strong>next(it, END) needs no try.</strong> With a default value, <code>next</code> never raises <code>StopIteration</code>. Use an object of your own as the default, so that no real item can be mixed up with it. <a href="#pa-itools">Open</a></li>
+</ul>
+<h3>Decorators</h3>
+<ul>
+<li><strong>Three words: wraps, args, return.</strong> Most broken decorators miss one of them: <code>wraps(f)</code>, <code>*args, **kwargs</code>, or the <code>return</code> in the wrapper. Check them aloud before you say "done". <a href="#pa-deco">Open</a></li>
+<li><strong>Settings, function, arguments.</strong> Say these three words while you write the three <code>def</code> lines. Then the order is always right. <a href="#pa-deco">Open</a></li>
+</ul>
+<h3>Context managers</h3>
+<ul>
+<li><strong>try, yield, finally.</strong> These three lines are the whole pattern. Without <code>try</code> and <code>finally</code>, an error in the block jumps over your clean-up. This is the point that interviewers check. <a href="#pa-ctx">Open</a></li>
+</ul>
+<h3>Threads, processes, async</h3>
+<ul>
+<li><strong>One question: waiting or computing?</strong> "Does the program wait, or does it compute?" Waiting: async or threads. Computing: processes or NumPy. With this question you can answer every variant. <a href="#pa-conc">Open</a></li>
+<li><strong>Lock the data, not the work.</strong> Hold a lock only for the few lines that read and write the shared value. Never call an API while you hold it. Better still, use a <code>queue.Queue</code>, or give each thread its own data and join the results at the end. <a href="#pa-conc">Open</a></li>
+</ul>
+<h3>Memory and speed</h3>
+<ul>
+<li><strong>Measure, then change one thing.</strong> Say "I would profile first" before you suggest anything. It is the answer that interviewers wait for, and it protects you from making the wrong line faster. <a href="#pa-mem">Open</a></li>
+</ul>
+<h2>Questions with a short answer</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Question</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Iterable or iterator?</td>
+<td>Can give an iterator, or holds the place itself</td>
+</tr>
+<tr>
+<td>Generator or iterator?</td>
+<td>Every generator is an iterator, written with <code>yield</code></td>
+</tr>
+<tr>
+<td><code>yield</code> or <code>return</code>?</td>
+<td>Gives a value and waits, or ends the function</td>
+</tr>
+<tr>
+<td>What is the GIL?</td>
+<td>Only one thread runs Python code at a time</td>
+</tr>
+<tr>
+<td>Threads or processes?</td>
+<td>For waiting, or for computing</td>
+</tr>
+<tr>
+<td>What is a coroutine?</td>
+<td>A function that can wait without blocking the others</td>
+</tr>
+<tr>
+<td>How is memory freed?</td>
+<td>By counting references, plus a collector for circles</td>
+</tr>
+</tbody>
+</table>

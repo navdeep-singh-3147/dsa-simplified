@@ -1,0 +1,145 @@
+<header class="ph"><div class="eb">Advanced Python · Patterns</div><h1>itertools and functools</h1><p class="lead">Ready-made tools for loops and functions. You do not have to know all of them, but these ten save time in every coding round.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>itertools</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>chain(a, b)</code>, <code>chain.from_iterable(lists)</code></td>
+<td>One after the other, as one stream</td>
+</tr>
+<tr>
+<td><code>islice(it, 5)</code></td>
+<td>The first five of any iterator</td>
+</tr>
+<tr>
+<td><code>accumulate(xs)</code></td>
+<td>Running sums, or running anything</td>
+</tr>
+<tr>
+<td><code>pairwise(xs)</code></td>
+<td>Neighbours: (a, b), (b, c)</td>
+</tr>
+<tr>
+<td><code>groupby(xs, key)</code></td>
+<td>Groups of <strong>neighbours</strong> with the same key</td>
+</tr>
+<tr>
+<td><code>product</code>, <code>permutations</code>, <code>combinations</code></td>
+<td>All choices</td>
+</tr>
+<tr>
+<td><code>zip_longest(a, b)</code></td>
+<td>Like <code>zip</code>, but to the end of the longest</td>
+</tr>
+<tr>
+<td><code>count()</code>, <code>cycle(xs)</code>, <code>repeat(x)</code></td>
+<td>Endless streams</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="All in action"><code>from itertools import accumulate, chain, combinations, count, groupby, islice, pairwise, permutations, product
+
+print(list(chain.from_iterable([[1, 2], [3]])))
+print(list(islice(count(10, 5), 3)))                       # 10, 15, 20, ... but only three
+print(list(accumulate([1, 2, 3, 4])), list(accumulate([3, 1, 4], max)))
+print([b - a for a, b in pairwise([1, 4, 9, 16])])
+print([(k, len(list(g))) for k, g in groupby("aaabca")])   # a appears twice
+print(len(list(permutations("abc"))), list(combinations("abc", 2)))
+print(list(product([0.1, 0.01], [16, 32])))                # a small grid of settings</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2, 3]
+[10, 15, 20]
+[1, 3, 6, 10] [3, 3, 4]
+[3, 5, 7]
+[('a', 3), ('b', 1), ('c', 1), ('a', 1)]
+6 [('a', 'b'), ('a', 'c'), ('b', 'c')]
+[(0.1, 16), (0.1, 32), (0.01, 16), (0.01, 32)]</code></pre></div>
+<div class="trick" ><h4>Trick: Sort before you group</h4><p><code>groupby</code> only joins neighbours. For real groups, sort by the <strong>same</strong> key first, or use <code>defaultdict(list)</code>, which needs no sorting.</p></div>
+<div class="trick" ><h4>Trick: accumulate with max or min</h4><p><code>accumulate(xs, max)</code> gives the largest value so far for every place. That is half of <a href="#two-pointers">Trapping Rain Water</a> and of the best time to sell a stock.</p></div>
+<h3>Know what they cost</h3>
+<p><code>permutations</code> of n items are n!, and <code>product</code> of k lists with n items is n to the power of k. They are made one by one, so the <strong>memory</strong> is small, but the time is not. Interviewers often ask you to write them yourself. See <a href="#bt-basics">backtracking</a>.</p>
+<h2>Worked example</h2>
+<div class="lad" data-id="round_robin"><script type="application/json">{"id": "round_robin", "t": "One from Each, in Turn", "app": [{"n": "Brute force: lists and an index", "t": "O(k · longest)", "s": "O(all items)", "i": "<p>Read all inputs into lists. In round i, take the item i of every list that is long enough.<\/p>", "c": "def round_robin(*inputs):\n    lists = [list(x) for x in inputs]\n    longest = max(map(len, lists), default=0)\n    return iter([x[i] for i in range(longest) for x in lists if i < len(x)])\n", "k": ["In each round, all k lists are checked, also the finished ones.", "Space: all items."], "q": "Good for short lists. Now one input never ends."}, {"n": "Best: a queue of iterators", "t": "O(all items)", "s": "O(k)", "i": "<p>Each iterator goes to the end of the queue after it gave one item. An empty one does not come back.<\/p>", "c": "from collections import deque\n\ndef round_robin(*inputs):\n    END = object()\n    queue = deque(iter(x) for x in inputs)\n    while queue:\n        it = queue.popleft()\n        x = next(it, END)\n        if x is not END:\n            yield x\n            queue.append(it)\n", "k": ["Each item comes out once, and each input is found empty once.", "Space: k iterators."], "q": ""}], "why": "<p>This is how you mix training data from several sources, or serve several users fairly. Inside a generator, never let <code>StopIteration<\/code> come out of <code>next(it)<\/code>: Python turns it into a <code>RuntimeError<\/code>. Catch it, or give <code>next<\/code> a default value.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>One from Each, in Turn<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"One from Each, in Turn","file":"round_robin.py","code":"from collections import deque\n\ndef round_robin(*inputs):\n    END = object()\n    queue = deque(iter(x) for x in inputs)\n    while queue:\n        it = queue.popleft()\n        x = next(it, END)\n        if x is not END:\n            yield x\n            queue.append(it)","runs":[{"steps":[{"l":8,"n":"Ask the first input in the queue for one item.","v":[["inputs in the queue",{"x":"2"}]]},{"l":9,"n":"It gives \"A\".","v":[["inputs in the queue",{"x":"2"}]]},{"l":10,"n":"Give out \"A\".","v":[["inputs in the queue",{"x":"2"}]]},{"l":11,"n":"Then this input goes to the end of the queue.","v":[["inputs in the queue",{"x":"3"}]]},{"l":8,"n":"Ask the first input in the queue for one item.","v":[["inputs in the queue",{"x":"2"}]]},{"l":9,"n":"It gives \"D\".","v":[["inputs in the queue",{"x":"2"}]]},{"l":10,"n":"Give out \"D\".","v":[["inputs in the queue",{"x":"2"}]]},{"l":11,"n":"Then this input goes to the end of the queue.","v":[["inputs in the queue",{"x":"3"}]]},{"l":8,"n":"Ask the first input in the queue for one item.","v":[["inputs in the queue",{"x":"2"}]]},{"l":9,"n":"It gives \"E\".","v":[["inputs in the queue",{"x":"2"}]]},{"l":10,"n":"Give out \"E\".","v":[["inputs in the queue",{"x":"2"}]]},{"l":11,"n":"Then this input goes to the end of the queue.","v":[["inputs in the queue",{"x":"3"}]]},{"l":8,"n":"Ask the first input in the queue for one item.","v":[["inputs in the queue",{"x":"2"}]]},{"l":9,"n":"It gives \"B\".","v":[["inputs in the queue",{"x":"2"}]]},{"l":10,"n":"Give out \"B\".","v":[["inputs in the queue",{"x":"2"}]]},{"l":11,"n":"Then this input goes to the end of the queue.","v":[["inputs in the queue",{"x":"3"}]]},{"l":8,"n":"Ask the first input in the queue for one item.","v":[["inputs in the queue",{"x":"2"}]]},{"l":9,"n":"It is empty. It does not go back into the queue.","v":[["inputs in the queue",{"x":"2"}]]},{"l":8,"n":"Ask the first input in the queue for one item.","v":[["inputs in the queue",{"x":"1"}]]},{"l":9,"n":"It gives \"F\".","v":[["inputs in the queue",{"x":"1"}]]},{"l":10,"n":"Give out \"F\".","v":[["inputs in the queue",{"x":"1"}]]},{"l":11,"n":"Then this input goes to the end of the queue.","v":[["inputs in the queue",{"x":"2"}]]},{"l":8,"n":"Ask the first input in the queue for one item.","v":[["inputs in the queue",{"x":"1"}]]},{"l":9,"n":"It is empty. It does not go back into the queue.","v":[["inputs in the queue",{"x":"1"}]]},{"l":8,"n":"Ask the first input in the queue for one item.","v":[["inputs in the queue",{"x":"0"}]]},{"l":9,"n":"It is empty. It does not go back into the queue.","v":[["inputs in the queue",{"x":"0"}]]}],"res":"['A', 'D', 'E', 'B', 'F']","tab":null,"call":"list(round_robin(\"AB\", \"D\", \"EF\"))","label":"Three inputs"}]}</script></div>
+<div class="trick" ><h4>Trick: next(it, END) needs no try</h4><p>With a default value, <code>next</code> never raises <code>StopIteration</code>. Use an object of your own as the default, so that no real item can be mixed up with it.</p></div>
+<h2>functools</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Tool</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lru_cache(maxsize=1000)</code>, <code>cache</code></td>
+<td>Store results. <code>cache</code> has no limit</td>
+</tr>
+<tr>
+<td><code>cached_property</code></td>
+<td>Compute a value of an object once</td>
+</tr>
+<tr>
+<td><code>partial(f, x=1)</code></td>
+<td>Fix some arguments</td>
+</tr>
+<tr>
+<td><code>reduce(f, xs, start)</code></td>
+<td>One value from many</td>
+</tr>
+<tr>
+<td><code>wraps(f)</code></td>
+<td>Inside <a href="#pa-deco">decorators</a></td>
+</tr>
+<tr>
+<td><code>singledispatch</code></td>
+<td>One name, another function for each type</td>
+</tr>
+<tr>
+<td><code>total_ordering</code>, <code>cmp_to_key</code></td>
+<td>Comparing</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="Three of them"><code>from functools import cached_property, lru_cache, singledispatch
+
+@lru_cache(maxsize=None)
+def ways(n):                                 # climb n stairs with steps of 1 or 2
+    return 1 if n &lt; 2 else ways(n - 1) + ways(n - 2)
+print(ways(80), ways.cache_info().misses)
+
+class Doc:
+    def __init__(self, text):
+        self.text = text
+    @cached_property
+    def words(self):
+        print("(split)", end=" ")
+        return self.text.split()
+d = Doc("a b c")
+print(len(d.words), len(d.words))            # split only once
+
+@singledispatch
+def show(x):
+    return str(x)
+@show.register
+def _(x: float):
+    return f"{x:.2f}"
+@show.register
+def _(x: list):
+    return ", ".join(map(show, x))
+print(show([1, 2.5, "a"]))</code></pre><pre data-lang="out" data-file="Output"><code>37889062373143906 81
+(split) 3 3
+1, 2.50, a</code></pre></div>
+<div class="say"><h4>If you forget a name in the interview</h4><p>"There is a function in itertools for pairs of neighbours. I do not remember if it is called pairwise, so I write <code>zip(a, a[1:])</code>." Nobody takes points away for a forgotten name.</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Saving the groups of <code>groupby</code></strong> for later. Each group is empty as soon as you go to the next one. Write <code>list(g)</code> at once.</li>
+<li><strong><code>lru_cache</code> on a function with lists.</strong> Lists cannot be keys. Give a tuple.</li>
+<li><strong><code>lru_cache</code> on a method.</strong> The cache keeps every object alive.</li>
+<li><strong><code>list(count())</code>.</strong> It never ends.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="round_robin">One from Each, in Turn</a> <a class="solve" href="#problems" data-lab="memoize">Write a Cache Decorator</a> <a class="solve" href="#problems" data-lab="sliding_windows">Windows over a Stream</a></p>

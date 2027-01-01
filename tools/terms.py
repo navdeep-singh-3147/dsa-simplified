@@ -21,4 +21,6 @@ T=[
 (r'logits','Logits','Raw scores of a model, before softmax. They can be negative and do not add up to 1.'),
 (r'one-hot','One-hot','A list of zeros with a single 1 at the place of the right class, such as [0, 0, 1, 0].'),
 (r'overfitting','Overfitting','The model learned the training rows by heart. It is good on them and bad on new ones.'),
+(r'closures?','Closure','A function that remembers the variables of the function in which it was made, also after that one has ended.'),
+(r'sentinels?','Sentinel','An object of your own that only marks something, such as "nothing stored here". No real value can be equal to it.'),
 ]

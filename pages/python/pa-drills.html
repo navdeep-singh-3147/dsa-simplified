@@ -1,0 +1,38 @@
+<header class="ph"><div class="eb">Advanced Python · Revise</div><h1>Code drills for advanced Python</h1><p class="lead">Twelve short exercises on generators, decorators, context managers and doing things at the same time.</p><div class="meta"><span>Code in Python</span></div></header>
+<div id="drillUI" data-topic="Advanced Python"></div>
+
+<h2>What to look for</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>In the code</th>
+<th>Ask yourself</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>yield</code></td>
+<td>When does the code before it run?</td>
+</tr>
+<tr>
+<td>A generator in a variable</td>
+<td>Is it used twice?</td>
+</tr>
+<tr>
+<td>A wrapper</td>
+<td><code>wraps</code>? <code>*args, **kwargs</code>? <code>return</code>?</td>
+</tr>
+<tr>
+<td><code>yield</code> in a context manager</td>
+<td>Is there a <code>finally</code>?</td>
+</tr>
+<tr>
+<td>Threads</td>
+<td>Waiting or computing?</td>
+</tr>
+<tr>
+<td><code>async def</code></td>
+<td>Is there a line that blocks?</td>
+</tr>
+</tbody>
+</table>

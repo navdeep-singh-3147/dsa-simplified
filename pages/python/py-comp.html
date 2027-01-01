@@ -1,0 +1,106 @@
+<header class="ph"><div class="eb">Core Python · Patterns</div><h1>Comprehensions and collections</h1><p class="lead">Shorter code for building lists, dicts and sets, and the four containers that save you ten lines in an interview.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Comprehensions</h2>
+<p>Read them from the middle: <strong>for</strong> each item, <strong>if</strong> the test holds, put in the <strong>first part</strong>.</p>
+<div class="io"><pre data-lang="python" data-file="Four kinds"><code>words = ["tea", "milk", "tea", "coffee"]
+print([w.upper() for w in words if len(w) &gt; 3])      # list
+print({w: len(w) for w in words})                    # dict: a key appears only once
+print({len(w) for w in words} == {3, 4, 6})          # set
+print(sum(len(w) for w in words))                    # generator: no list in memory</code></pre><pre data-lang="out" data-file="Output"><code>['MILK', 'COFFEE']
+{'tea': 3, 'milk': 4, 'coffee': 6}
+True
+16</code></pre></div>
+<h3>Two places for <code>if</code></h3>
+<div class="io"><pre data-lang="python" data-file="Filter, or choose"><code>nums = [1, -2, 3]
+print([x for x in nums if x &gt; 0])               # at the end: leave items out
+print([x if x &gt; 0 else 0 for x in nums])        # at the front: every item stays, its value changes</code></pre><pre data-lang="out" data-file="Output"><code>[1, 3]
+[1, 0, 3]</code></pre></div>
+<h3>Two loops</h3>
+<p>Write them in the same order as normal loops: the outer one first.</p>
+<div class="io"><pre data-lang="python" data-file="Flatten, and a grid"><code>rows = [[1, 2], [3]]
+print([x for row in rows for x in row])                    # for row ...: for x in row: ...
+print([[r * c for c in range(1, 4)] for r in range(1, 3)]) # a list of lists</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2, 3]
+[[1, 2, 3], [2, 4, 6]]</code></pre></div>
+<div class="trick" ><h4>Trick: Stop at two</h4><p>More than two <code>for</code> or a long condition: write a normal loop. Interviewers like short code only as long as they can read it.</p></div>
+<p><code>:=</code> gives a name to a value in the middle of an expression. So an expensive function runs only once:</p>
+<div class="io"><pre data-lang="python" data-file="The walrus"><code>slow = lambda x: x * x - 4
+print([y for x in range(5) if (y := slow(x)) &gt; 0])</code></pre><pre data-lang="out" data-file="Output"><code>[5, 12]</code></pre></div>
+<h2>The <code>collections</code> module</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Container</th>
+<th>For</th>
+<th>In one line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Counter</code></td>
+<td>Counting</td>
+<td><code>Counter(words).most_common(2)</code></td>
+</tr>
+<tr>
+<td><code>defaultdict</code></td>
+<td>Groups</td>
+<td><code>groups[key].append(x)</code> without a check</td>
+</tr>
+<tr>
+<td><code>deque</code></td>
+<td>Both ends in one step</td>
+<td><code>queue.popleft()</code>, <code>deque(maxlen=n)</code></td>
+</tr>
+<tr>
+<td><code>namedtuple</code></td>
+<td>Small records</td>
+<td><code>p.x</code> in place of <code>p[0]</code></td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="All four"><code>from collections import Counter, defaultdict, deque, namedtuple
+
+c = Counter("banana")
+print(c.most_common(2), c["z"])                          # a missing key counts as 0
+print(Counter("aab") - Counter("ab"), Counter("ab") &amp; Counter("bc"))
+
+groups = defaultdict(list)
+for w in ["tea", "toy", "cup"]:
+    groups[w[0]].append(w)
+print(dict(groups))
+
+last = deque(maxlen=2)
+for x in range(4):
+    last.append(x)                                       # the oldest one falls out
+print(list(last))
+
+Point = namedtuple("Point", "x y")
+p = Point(1, y=2)
+print(p.x + p.y, p)</code></pre><pre data-lang="out" data-file="Output"><code>[('a', 3), ('n', 2)] 0
+Counter({'a': 1}) Counter({'b': 1})
+{'t': ['tea', 'toy'], 'c': ['cup']}
+[2, 3]
+3 Point(x=1, y=2)</code></pre></div>
+<div class="trick" ><h4>Trick: defaultdict also creates keys when you only look</h4><p><code>if d["x"]:</code> makes the key "x". To look without creating it, write <code>d.get("x")</code> or <code>"x" in d</code>.</p></div>
+<h2>Dict tricks</h2>
+<div class="io"><pre data-lang="python" data-file="Small things that save time"><code>d = {"a": 1}
+print(d.get("b", 0), d.setdefault("b", []), d)          # setdefault also stores the value
+print({**d, "a": 2}, d | {"c": 3})                      # join two dicts, the right one wins
+print({v: k for k, v in {"x": 1, "y": 2}.items()})      # turn it around
+(first, *middle, last) = [1, 2, 3, 4]
+print(first, middle, last)</code></pre><pre data-lang="out" data-file="Output"><code>0 [] {'a': 1, 'b': []}
+{'a': 2, 'b': []} {'a': 1, 'b': [], 'c': 3}
+{1: 'x', 2: 'y'}
+1 [2, 3] 4</code></pre></div>
+<p>Since Python 3.7, a dict keeps the order in which the keys were added. So <code>list(dict.fromkeys(xs))</code> removes duplicates and keeps the order.</p>
+<h2>Worked example</h2>
+<div class="lad" data-id="flatten_dict"><script type="application/json">{"id": "flatten_dict", "t": "Flatten a Nested Config", "app": [{"n": "Brute force: merge the results of each level", "t": "O(n · depth)", "s": "O(n · depth)", "i": "<p>Flatten each inner dict by itself. Then put the key of this level in front of every result.<\/p>", "c": "def flatten_dict(d, sep=\".\"):\n    out = {}\n    for k, v in d.items():\n        if isinstance(v, dict) and v:\n            for k2, v2 in flatten_dict(v, sep).items():\n                out[k + sep + k2] = v2\n        else:\n            out[k] = v\n    return out\n", "k": ["A value at depth 5 is put into five dicts, one after the other.", "Space: the dicts of all open levels."], "q": "Short and right. But deep values are copied again and again. Can everybody write into the same dict?"}, {"n": "Best: one shared dict", "t": "O(n)", "s": "O(depth) + the result", "i": "<p>An inner function knows the path so far and writes directly into the result.<\/p>", "c": "def flatten_dict(d, sep=\".\"):\n    out = {}\n    def walk(node, path):\n        for k, v in node.items():\n            key = path + k\n            if isinstance(v, dict) and v:\n                walk(v, key + sep)\n            else:\n                out[key] = v\n    walk(d, \"\")\n    return out\n", "k": ["Each entry is visited once and written once.", "Space: the result, and one call for each open level."], "q": ""}], "why": "<p>This is a very common practical task: configs, JSON from an API, settings of an experiment. Follow-ups: go into lists too (<code>b.0<\/code>, <code>b.1.c<\/code>), and the way back. For the way back, split each key and use <code>setdefault<\/code>: <code>node = node.setdefault(part, {})<\/code>.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Flatten a Nested Config<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Flatten a Nested Config","file":"flatten_dict.py","code":"def flatten_dict(d, sep=\".\"):\n    out = {}\n    def walk(node, path):\n        for k, v in node.items():\n            key = path + k\n            if isinstance(v, dict) and v:\n                walk(v, key + sep)\n            else:\n                out[key] = v\n    walk(d, \"\")\n    return out","runs":[{"steps":[{"l":5,"n":"The full key is \"db\".","v":[["path",{"x":"''"}],["key",{"x":"'db'"}],["out",{"d":[]}],["sep",{"x":"'.'"}]]},{"l":6,"n":"Its value is a dict. Go into it with the path \"db.\".","v":[["path",{"x":"''"}],["key",{"x":"'db'"}],["out",{"d":[]}],["sep",{"x":"'.'"}]]},{"l":5,"n":"The full key is \"db.host\".","v":[["path",{"x":"'db.'"}],["key",{"x":"'db.host'"}],["out",{"d":[]}],["sep",{"x":"'.'"}]]},{"l":6,"n":"Its value is not a dict to go into.","v":[["path",{"x":"'db.'"}],["key",{"x":"'db.host'"}],["out",{"d":[]}],["sep",{"x":"'.'"}]]},{"l":9,"n":"Write 'x' into the shared result.","v":[["path",{"x":"'db.'"}],["key",{"x":"'db.host'"}],["out",{"d":[["db.host","x"]]}],["sep",{"x":"'.'"}]]},{"l":5,"n":"The full key is \"db.port\".","v":[["path",{"x":"'db.'"}],["key",{"x":"'db.port'"}],["out",{"d":[["db.host","x"]]}],["sep",{"x":"'.'"}]]},{"l":6,"n":"Its value is not a dict to go into.","v":[["path",{"x":"'db.'"}],["key",{"x":"'db.port'"}],["out",{"d":[["db.host","x"]]}],["sep",{"x":"'.'"}]]},{"l":9,"n":"Write 1 into the shared result.","v":[["path",{"x":"'db.'"}],["key",{"x":"'db.port'"}],["out",{"d":[["db.host","x"],["db.port","1"]]}],["sep",{"x":"'.'"}]]},{"l":5,"n":"The full key is \"debug\".","v":[["path",{"x":"''"}],["key",{"x":"'debug'"}],["out",{"d":[["db.host","x"],["db.port","1"]]}],["sep",{"x":"'.'"}]]},{"l":6,"n":"Its value is not a dict to go into.","v":[["path",{"x":"''"}],["key",{"x":"'debug'"}],["out",{"d":[["db.host","x"],["db.port","1"]]}],["sep",{"x":"'.'"}]]},{"l":9,"n":"Write True into the shared result.","v":[["path",{"x":"''"}],["key",{"x":"'debug'"}],["out",{"d":[["db.host","x"],["db.port","1"],["debug","True"]]}],["sep",{"x":"'.'"}]]}],"res":"{'db.host': 'x', 'db.port': 1, 'debug': True}","tab":null,"call":"flatten_dict({\"db\": {\"host\": \"x\", \"port\": 1}, \"debug\": True})","label":"One level deep"}]}</script></div>
+<div class="say"><h4>"List comprehension or generator?"</h4><p>"With round brackets, nothing is stored, each value is made when it is needed. I use it inside <code>sum</code>, <code>any</code> or <code>max</code>. I use a list when I need the values twice, or need the length."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>{}</code> is an empty dict.</strong> An empty set is <code>set()</code>.</li>
+<li><strong>A comprehension only for its side effect:</strong> <code>[print(x) for x in xs]</code>. Write a loop.</li>
+<li><strong>Changing a dict while looping over it:</strong> <code>RuntimeError</code>. Loop over <code>list(d)</code>.</li>
+<li><strong><code>x in list</code></strong> inside a loop. Make a set first.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="flatten_dict">Flatten a Nested Config</a> <a class="solve" href="#problems" data-lab="rank_rows">Sort by Two Keys and Rank</a></p>

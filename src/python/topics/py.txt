@@ -1,0 +1,501 @@
+@topic Core Python
+#### deep_copy | Write Your Own deepcopy | - | Names and copies | must | 20 | py-names
+`x` is built from lists, dicts and simple values, nested as deep as you like. Return a full copy: changing the copy must never change the original. Do not use `copy.deepcopy`.
+
+Two rules make it a real interview question:
+
+1. If the **same** inner list is used in two places, the copy also uses **one** list in both places.
+2. A list can contain itself. Your function must still end.
+== hints
+Simple values such as numbers and texts cannot be changed. Do they need a copy?
+How do you find out that you have copied this exact object before? Two equal lists are not the same list.
+Keep a dictionary `id(object) -> copy`. Put the new list into it **before** you fill it.
+== tests
+deep_copy([1, [2, 3], {"a": [4]}]) -> [1, [2, 3], {"a": [4]}]
+(lambda a: (deep_copy(a)[0].append(9), a)[1])([[1], [2]]) -> [[1], [2]]
+(lambda s: (lambda c: c[0] is c[1] and c[0] is not s)(deep_copy([s, s])))([1]) -> True
+(lambda a: (a.append(a), (lambda c: c[1] is c and c is not a)(deep_copy(a)))[1])([1]) -> True
+deep_copy("text") -> "text"
+deep_copy({}) -> {}
+== why
+The order matters: store the new list in `seen` first, and fill it afterwards. If you store it at the end, a list that contains itself never stops. The real `copy.deepcopy` works the same way and calls its dictionary `memo`. In daily work, ask first whether you need a deep copy at all. It is slow for large data, and often a new list with one changed row is enough.
+== ask
+Which types can appear? | Lists, dicts and simple values. No own classes.
+Are the keys of a dict copied? | No. A key cannot be changed anyway.
+== way First version: save and load | O(n) | O(n)
+`pickle` turns an object into bytes, and bytes into a new object. It also remembers shared objects.
+---code
+import pickle
+
+def deep_copy(x):
+    return pickle.loads(pickle.dumps(x))
+---count
+Each value is written once and read once.
+Space: all the bytes, and the copy.
+---next
+A nice trick, and it is right. But it is slow, and it fails for a lambda or an open file. Show me how it works inside.
+== best O(n) | O(n) | Best: recursion with a memory
+Copy the container, and go into each item. A dictionary remembers what is already copied.
+---count
+Each container is visited once, each item is looked at once.
+Space: the copy, and one entry in `seen` for each container.
+== run
+trace: walk
+hide: seen
+show: copied so far=list(seen.values())
+run: deep_copy([1, [2, 3], {"a": [4]}]) | Three containers inside
+---
+def deep_copy(x):
+    seen = {}                                    # id of the original -> its copy
+    def walk(v):
+        if id(v) in seen:                        #: {v} was copied before. Use the same copy again. || {v} is new.
+            return seen[id(v)]
+        if isinstance(v, list):
+            new = seen[id(v)] = []               #: It is a list. Make an empty one, and remember it before it is filled.
+            new.extend(walk(i) for i in v)       #: Now copy each item of {v} and add it to this list.
+        elif isinstance(v, dict):
+            new = seen[id(v)] = {}               #: It is a dict. Make an empty one, and remember it.
+            new.update((k, walk(i)) for k, i in v.items())       #: Now copy each value of {v}.
+        else:
+            return v                             #: A simple value cannot be changed. Use it as it is.
+        return new
+    return walk(x)
+#### rank_rows | Sort by Two Keys and Rank | - | Functions as values | must | 15 | py-lambda
+`rows` is a list of pairs `(name, score)`. Sort by score, highest first. With equal scores, sort by name from A to Z. Return a list of `(rank, name)`. Equal scores get the **same** rank, and the next rank is then left out: 1, 2, 2, 4.
+== hints
+Two directions in one sort: one key goes down, the other one up.
+A key function can return a tuple. What happens if you put a minus in front of the number?
+The rank changes only when the score is different from the one before.
+== tests
+rank_rows([("Ann", 5), ("Bob", 9), ("Cat", 5), ("Dan", 1)]) -> [(1, "Bob"), (2, "Ann"), (2, "Cat"), (4, "Dan")]
+rank_rows([("B", 1), ("A", 1)]) -> [(1, "A"), (1, "B")]
+rank_rows([]) -> []
+rank_rows([("x", 2)]) -> [(1, "x")]
+big: rank_rows([(str(i), i % 1000) for i in range(20000)])[0] -> (1, "10999")
+== why
+`key=lambda r: (-r[1], r[0])` is the line to remember. The minus works only for numbers. For two texts in different directions, sort twice, and start with the **less** important key. That works because Python's sort is stable: equal items keep their order. In SQL, this ranking is `RANK()`, and the one without gaps is `DENSE_RANK()`.
+== ask
+Same score, same rank? | Yes, and the next rank is left out.
+Is the input allowed to change? | Better not. `sorted` makes a new list.
+== way Brute force: count the better ones | O(n²) | O(n)
+The rank of a row is 1 plus the number of rows with a higher score.
+---code
+def rank_rows(rows):
+    out = []
+    for name, score in rows:
+        rank = 1 + sum(s > score for _, s in rows)
+        out.append((rank, name))
+    return sorted(out)
+---count
+n rows, and for each of them n comparisons.
+Space: the result.
+---next
+Nice: the definition is the code. Now for 20,000 rows.
+== best O(n log n) | O(n) | Best: one sort with a tuple as key
+Sort once. Then go through the list and take a new rank only when the score changes.
+---count
+The sort needs n log n steps, the loop n.
+Space: the sorted list.
+== run
+hide: rows
+run: rank_rows([("Ann", 5), ("Bob", 9), ("Cat", 5), ("Dan", 1)]) | Two rows with the same score
+---
+def rank_rows(rows):
+    out, rank, last = [], 0, None
+    ordered = sorted(rows, key=lambda r: (-r[1], r[0]))      #: The key of ("Ann", 5) is (-5, "Ann"). So high scores come first, and names go from A to Z.
+    for place, (name, score) in enumerate(ordered, 1):
+        if score != last:                                    #: {score} is a new score. The rank is the place: {place}. || {score} is the same score as before. The rank stays {rank}.
+            rank, last = place, score
+        out.append((rank, name))                             #: {name} gets the rank {rank}.
+    return out
+#### flatten_dict | Flatten a Nested Config | - | Collections | must | 15 | py-comp
+A config is a dict of dicts. Return one flat dict, where the keys are the path, joined with `sep`. An **empty** dict stays as a value.
+
+```
+flatten_dict({"db": {"host": "x", "port": 1}, "debug": True})
+    ->  {"db.host": "x", "db.port": 1, "debug": True}
+```
+== hints
+What changes when you go one level deeper? Only the beginning of the key.
+Write an inner function `walk(node, path)` that puts its results into **one** shared dict.
+Which values do you go into? Dicts that are not empty.
+== tests
+flatten_dict({"db": {"host": "x", "port": 1}, "debug": True}) -> {"db.host": "x", "db.port": 1, "debug": True}
+flatten_dict({"a": {"b": {"c": 1}}}, sep="/") -> {"a/b/c": 1}
+flatten_dict({"a": {}, "b": [1, {"c": 2}]}) -> {"a": {}, "b": [1, {"c": 2}]}
+flatten_dict({}) -> {}
+list(flatten_dict({"z": {"y": 1}, "a": 2})) -> ["z.y", "a"]
+== why
+This is a very common practical task: configs, JSON from an API, settings of an experiment. Follow-ups: go into lists too (`b.0`, `b.1.c`), and the way back. For the way back, split each key and use `setdefault`: `node = node.setdefault(part, {})`.
+== ask
+Do I go into lists? | No, a list is a value.
+Can a key already contain the separator? | Assume not. Otherwise two different inputs could give the same key.
+== way Brute force: merge the results of each level | O(n · depth) | O(n · depth)
+Flatten each inner dict by itself. Then put the key of this level in front of every result.
+---code
+def flatten_dict(d, sep="."):
+    out = {}
+    for k, v in d.items():
+        if isinstance(v, dict) and v:
+            for k2, v2 in flatten_dict(v, sep).items():
+                out[k + sep + k2] = v2
+        else:
+            out[k] = v
+    return out
+---count
+A value at depth 5 is put into five dicts, one after the other.
+Space: the dicts of all open levels.
+---next
+Short and right. But deep values are copied again and again. Can everybody write into the same dict?
+== best O(n) | O(depth) + the result | Best: one shared dict
+An inner function knows the path so far and writes directly into the result.
+---count
+Each entry is visited once and written once.
+Space: the result, and one call for each open level.
+== run
+trace: walk
+hide: node, k, v
+run: flatten_dict({"db": {"host": "x", "port": 1}, "debug": True}) | One level deep
+---
+def flatten_dict(d, sep="."):
+    out = {}
+    def walk(node, path):
+        for k, v in node.items():
+            key = path + k                           #: The full key is "{key}".
+            if isinstance(v, dict) and v:            #: Its value is a dict. Go into it with the path "{path + k + sep}". || Its value is not a dict to go into.
+                walk(v, key + sep)
+            else:
+                out[key] = v                         #: Write {v!r} into the shared result.
+    walk(d, "")
+    return out
+#### pipeline | Chain Functions | - | Functions as values | extra | 12 | py-func
+`pipeline(f, g, h)` returns **one** new function. It gives its argument to `f`, the result to `g`, and that result to `h`. Without any function, it returns its argument unchanged.
+
+```
+clean = pipeline(str.strip, str.lower)
+clean("  Hi ")  ->  "hi"
+```
+== hints
+A function can return a function. What must the inner function remember?
+`*steps` collects all functions in a tuple.
+The inner one goes through the tuple, and each result is the input of the next step.
+== tests
+pipeline(str.strip, str.lower)("  Hi ") -> "hi"
+pipeline()(5) -> 5
+pipeline(lambda x: x + 1, lambda x: x * 10)(2) -> 30
+(lambda p: [p(1), p(2)])(pipeline(lambda x: x + 1)) -> [2, 3]
+big: pipeline(*[lambda x: x + 1] * 5000)(0) -> 5000
+== why
+The inner function is a **closure**: it remembers `steps`, although `pipeline` has already ended. This is the whole idea behind decorators, `sklearn` pipelines and the chains of LLM frameworks. If you build it with a generator `(f for f in fs)` in place of the tuple, the second call finds it empty. The fourth test checks that.
+== ask
+In which order are they called? | From left to right.
+How many arguments does each one take? | One.
+== way First version: reduce | O(k) per call | O(k) calls deep
+Join the first two functions to one, join this one with the third, and so on.
+---code
+from functools import reduce
+
+def pipeline(*steps):
+    return reduce(lambda f, g: lambda x: g(f(x)), steps, lambda x: x)
+---count
+k functions are called, one for each step.
+Space: each joined function calls the one before, so the calls are k deep.
+---next
+Elegant. What happens with 5,000 steps? Each one waits inside the next one, until Python stops with a RecursionError.
+== best O(k) per call | O(1) | Best: a closure with a loop
+Return an inner function that goes through the steps in a loop.
+---count
+k functions are called, one after the other.
+Space: one value. No call waits for another one.
+== run
+trace: run
+hide: steps, f
+run: pipeline(str.strip, str.lower, len)("  Hi ") | Three steps
+---
+def pipeline(*steps):
+    def run(x):
+        for f in steps:
+            x = f(x)                     #: The next function is `{f.__name__}`. Its result is {x!r}, and that is the input of the next one.
+        return x                         #: All functions are done.
+    return run                           # the function itself, not its result
+#### vector_class | A Vector Class | - | Classes | must | 25 | py-class
+Write a class `Vec`, so that this works:
+
+- `Vec(1, 2)` takes any number of numbers, and `repr` gives `"Vec(1, 2)"`
+- `==` compares the numbers. Equal vectors count as one in a `set`
+- `+` adds two vectors, `3 * v` and `v * 3` multiply with a number
+- `len(v)`, `v[0]`, and `for x in v`
+- With a wrong type, `+` and `==` return `NotImplemented`
+== hints
+Each operator belongs to a special method. `+` is `__add__`. What is `3 * v`, when `3` does not know your class?
+Store the numbers in a tuple. Then it cannot change, and `hash` is one line.
+If you write `__eq__`, Python removes the normal `__hash__`. Write both.
+== tests
+repr(Vec(1, 2) + Vec(3, 4)) -> "Vec(4, 6)"
+(Vec(1, 2) == Vec(1, 2), Vec(1, 2) == Vec(2, 1), Vec(1) == 1) -> (True, False, False)
+(repr(3 * Vec(1, 2)), repr(Vec(1, 2) * 3)) -> ("Vec(3, 6)", "Vec(3, 6)")
+len({Vec(1, 2), Vec(1, 2), Vec(3)}) -> 2
+(len(Vec(5, 6, 7)), Vec(5, 6, 7)[0], list(Vec(5, 6, 7))) -> (3, 5, [5, 6, 7])
+Vec(1).__add__(5) is NotImplemented -> True
+== why
+Returning `NotImplemented` is not the same as raising an error. It tells Python: "I cannot do this, ask the other object." Only if both say no, you get a `TypeError`. That is also how `3 * v` finds your `__rmul__`. With `__getitem__` or `__iter__`, the loop works. With `__len__`, an empty vector counts as false in an `if`.
+== ask
+Can a vector change after it is made? | No. Then it can be a key in a dict.
+What if the lengths are different? | I would raise a ValueError. Here `zip(..., strict=True)` does that.
+== best O(n) per operation | O(n) | Best: special methods on a tuple
+Each operator calls one short method. `__rmul__` is the same as `__mul__`.
+---count
+Every operation touches each number once.
+Space: one tuple for each vector.
+== run
+trace: __init__, __add__, __mul__
+hide: self, other, k
+show: self.v=list(self.v) if hasattr(self, "v") else None
+run: 3 * Vec(1, 2) + Vec(3, 4) | Which method is called when?
+---
+class Vec:
+    def __init__(self, *v):
+        self.v = v                                   #: Make a vector with {list(v)}. The star collects all arguments in a tuple.
+
+    def __repr__(self):
+        return f"Vec({', '.join(map(str, self.v))})"
+
+    def __eq__(self, other):
+        return self.v == other.v if isinstance(other, Vec) else NotImplemented
+
+    def __hash__(self):
+        return hash(self.v)                          # equal vectors must have equal hashes
+
+    def __add__(self, other):
+        if not isinstance(other, Vec):               #: The other side is no vector. Say that you cannot do it. || `+` calls `__add__`. Both sides are vectors.
+            return NotImplemented
+        return Vec(*(a + b for a, b in zip(self.v, other.v, strict=True)))
+
+    def __mul__(self, k):
+        return Vec(*(a * k for a in self.v))         #: `3 * v`: the number 3 does not know vectors, so Python asks the right side. `__rmul__` is the same method.
+    __rmul__ = __mul__
+
+    def __len__(self):
+        return len(self.v)
+
+    def __getitem__(self, i):
+        return self.v[i]                             # also makes `for x in v` work
+#### fix_python | Find Five Python Traps | - | Debugging | must | 25 | py-names
+Each of these five short functions has **one** bug. None of them raises an error for a normal input. Fix all five.
+
+- `add_tag(tag, tags)`: adds a tag and returns the list. Without `tags`, it starts with a new list
+- `make_scalers(factors)`: returns one function for each factor
+- `drop_empty(rows)`: returns the rows that are not empty, and does **not** change the input
+- `by_length(words)`: a dict from the length to the words with this length
+- `limit_of(config)`: the value of `"limit"`, or 10 if it is missing. 0 is a real value
+== hints
+Call each function twice. Does the second call know something of the first?
+When does a lambda look up the value of `f`? When it is made, or when it is called?
+What happens to a `for` loop if you remove the item that it stands on?
+`dict.fromkeys(keys, [])`: how many lists are there?
+`x or 10`: what does it give for 0?
+== start
+def add_tag(tag, tags=[]):
+    tags.append(tag)
+    return tags
+
+def make_scalers(factors):
+    return [lambda x: x * f for f in factors]
+
+def drop_empty(rows):
+    for r in rows:
+        if not r:
+            rows.remove(r)
+    return rows
+
+def by_length(words):
+    groups = dict.fromkeys(map(len, words), [])
+    for w in words:
+        groups[len(w)].append(w)
+    return groups
+
+def limit_of(config):
+    return config.get("limit") or 10
+== tests
+(add_tag("a"), add_tag("b"), add_tag("c", ["x"])) -> (["a"], ["b"], ["x", "c"])
+[f(10) for f in make_scalers([1, 2, 3])] -> [10, 20, 30]
+(lambda rows: (drop_empty(rows), rows))(["", "", "a", ""]) -> (["a"], ["", "", "a", ""])
+by_length(["a", "bb", "c"]) -> {1: ["a", "c"], 2: ["bb"]}
+(limit_of({"limit": 0}), limit_of({}), limit_of({"limit": 3})) -> (0, 10, 3)
+== why
+These five are classic "what does this print?" questions. Four of them have the same reason: **two names point to one object**, or one name is looked up later than you think. So for every strange result ask: "Is this a new object, or the same one again?"
+== ask
+May I change the input list? | No, except for `tags`, which is given on purpose.
+== best O(n) each | O(n) | Fixed: the five traps
+1. **A default value is made only once,** when `def` runs. All calls share the list. Use `None` and make the list inside.
+2. **A lambda looks up `f` when it is called.** By then the loop is over, and `f` is the last factor. `f=f` stores the value now.
+3. **Removing while looping** moves the next item to the place that the loop has just left. So it is skipped. Build a new list.
+4. **`fromkeys` uses one list for all keys.** Make a new list for each key with `setdefault` or `defaultdict(list)`.
+5. **`or` also replaces 0, "" and [].** Use the second argument of `get`.
+---count
+Each function goes through its input once.
+Space: the new lists.
+== run
+trace: by_length
+run: by_length(["a", "bb", "c"]) | Each length gets its own list
+---
+def add_tag(tag, tags=None):
+    tags = [] if tags is None else tags              # a new list for each call
+    tags.append(tag)
+    return tags
+
+def make_scalers(factors):
+    return [lambda x, f=f: x * f for f in factors]   # store the value of f now
+
+def drop_empty(rows):
+    return [r for r in rows if r]                    # a new list, the input stays
+
+def by_length(words):
+    groups = {}
+    for w in words:
+        groups.setdefault(len(w), []).append(w)      #: "{w}" has {len(w)} letters. If this key is new, `setdefault` makes a new list for it. Then add the word.
+    return groups
+
+def limit_of(config):
+    return config.get("limit", 10)                   # 0 stays 0
+==== DRILLS
+## predict | One list with two labels
+a = [1, 2]
+b = a
+c = a[:]
+b.append(3)
+print(a, c, a is b, a == c)
+---why
+`b = a` copies nothing. It gives the same list a second name. `a[:]` makes a new list, so `c` does not change.
+
+## predict | When is the default made?
+def add(x, out=[]):
+    out.append(x)
+    return out
+print(add(1), add(2))
+---why
+The default list is made once, when `def` runs. Both calls return the **same** list, and it holds both numbers when it is printed.
+
+## predict | Lambdas in a loop
+fs = [lambda: i for i in range(3)]
+print([f() for f in fs])
+---why
+The lambdas do not store the value of `i`. They look it up when they are called, and then the loop is over. `lambda i=i: i` would give 0, 1, 2.
+
+## predict | map is lazy
+m = map(str, [1, 2])
+print(list(m), list(m))
+---why
+`map` returns an iterator, not a list. After the first `list`, it is empty.
+
+## bug | The row that appears three times
+def grid(rows, cols):
+    return [[0] * cols] * rows
+---tests
+(lambda g: (g[0].__setitem__(0, 1), g)[1])(grid(2, 2)) -> [[1, 0], [0, 0]]
+grid(1, 3) -> [[0, 0, 0]]
+---fix
+def grid(rows, cols):
+    return [[0] * cols for _ in range(rows)]
+---why
+`[row] * 3` repeats the **address** of one row. A change in one row shows up in all of them. The comprehension makes a new row each time.
+
+## bug | The counter that cannot count
+def counter():
+    n = 0
+    def step():
+        n += 1
+        return n
+    return step
+---tests
+(lambda c: [c(), c(), c()])(counter()) -> [1, 2, 3]
+---fix
+def counter():
+    n = 0
+    def step():
+        nonlocal n
+        n += 1
+        return n
+    return step
+---why
+An assignment makes `n` a local variable of `step`, and it has no value yet: `UnboundLocalError`. `nonlocal` says: use the `n` of the function around it.
+
+## bug | All dogs share their tricks
+class Dog:
+    tricks = []
+    def learn(self, t):
+        self.tricks.append(t)
+        return self.tricks
+---tests
+(lambda a, b: (a.learn("sit"), b.learn("roll")))(Dog(), Dog()) -> (["sit"], ["roll"])
+---fix
+class Dog:
+    def __init__(self):
+        self.tricks = []
+    def learn(self, t):
+        self.tricks.append(t)
+        return self.tricks
+---why
+A list in the class body belongs to the **class**, so all dogs share it. What belongs to one object is made in `__init__`.
+
+## fill | Sort down, then up
+def by_score(rows):
+    """Highest score first, equal scores by name."""
+    return sorted(rows, key=lambda r: ____)
+---tests
+by_score([("b", 1), ("a", 1), ("c", 2)]) -> [("c", 2), ("a", 1), ("b", 1)]
+by_score([]) -> []
+---answer
+(-r[1], r[0])
+---why
+Python compares tuples from left to right. The minus turns the order of the numbers around.
+
+## fill | Turn a table around
+def columns(rows):
+    return [list(c) for c in ____]
+---tests
+columns([[1, 2], [3, 4], [5, 6]]) -> [[1, 3, 5], [2, 4, 6]]
+columns([]) -> []
+---answer
+zip(*rows)
+---why
+The star gives each row as its own argument. `zip` then takes the first item of each, then the second, and so on.
+
+## fill | Catch only what you expect
+def to_int(text):
+    try:
+        return int(text)
+    except ____:
+        return None
+---tests
+to_int("12") -> 12
+to_int("x") -> None
+to_int(None) -> None
+---answer
+(ValueError, TypeError)
+---why
+"x" gives a `ValueError`, `None` a `TypeError`. A plain `except:` would also hide a typing mistake in your own code, and even Ctrl + C.
+
+## cost | Look up in a list or a set
+def common(a, b):      # two lists with n items
+    b = set(b)
+    return [x for x in a if x in b]
+---options
+O(n) ; O(n log n) ; O(n²) ; O(1)
+---answer
+O(n)
+---why
+Making the set costs n steps, and each lookup about one. Without the `set` line, each `in` reads the whole list, and it would be O(n²).
+
+## cost | Join texts with +
+def join(parts):       # n parts of the same length
+    out = ""
+    for p in parts:
+        out = out + p
+    return out
+---options
+O(n) ; O(n log n) ; O(n²) ; O(2^n)
+---answer
+O(n²)
+---why
+A text cannot change, so each `+` copies everything that is there so far. CPython can sometimes avoid it, but do not count on that. `"".join(parts)` copies each part once.

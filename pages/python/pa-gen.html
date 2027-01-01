@@ -1,0 +1,82 @@
+<header class="ph"><div class="eb">Advanced Python · Basics</div><h1>Generators</h1><p class="lead">A function that can stop in the middle, give out a value, and go on later. It is the easiest way to work with data that does not fit into memory.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A baker can bake 1,000 rolls in the morning and store them. Or she bakes one roll when a customer asks. The second way needs no storage, and if only ten customers come, she bakes only ten.</p>
+<p><code>return</code> is the first baker, <code>yield</code> is the second.</p>
+<div class="io"><pre data-lang="python" data-file="Watch when the code runs"><code>def bake(n):
+    for i in range(1, n + 1):
+        print(f"(bake {i})", end=" ")
+        yield i
+
+rolls = bake(1000)                 # nothing is baked yet
+print("open", end=" ")
+print(next(rolls), next(rolls))    # only two are baked</code></pre><pre data-lang="out" data-file="Output"><code>open (bake 1) (bake 2) 1 2</code></pre></div>
+<ol class="walk">
+<li>Calling the function runs <strong>nothing</strong>. You only get a generator.</li>
+<li><code>next</code> runs the code to the first <code>yield</code>, gives out the value, and <strong>freezes</strong> the function with all its variables.</li>
+<li>The next <code>next</code> goes on right after the <code>yield</code>.</li>
+<li>At the end of the function, <code>StopIteration</code> comes by itself.</li>
+</ol>
+<h2>How much memory does it save?</h2>
+<div class="io"><pre data-lang="python" data-file="One million squares"><code>import sys
+as_list = [x * x for x in range(1_000_000)]
+as_generator = (x * x for x in range(1_000_000))
+print(sys.getsizeof(as_list) // 1_000_000, "MB for the list alone,", sys.getsizeof(as_generator) &lt; 300)
+print(sum(as_list) == sum(as_generator))</code></pre><pre data-lang="out" data-file="Output"><code>8 MB for the list alone, True
+True</code></pre></div>
+<p>The list needs about 8 MB for the addresses, and the numbers come on top. The generator needs less than 300 bytes, no matter how many numbers there are.</p>
+<h2>Worked example 1: windows</h2>
+<div class="lad" data-id="sliding_windows"><script type="application/json">{"id": "sliding_windows", "t": "Windows over a Stream", "app": [{"n": "Brute force: read everything, then slice", "t": "O(L · n)", "s": "O(L)", "i": "<p>Turn the input into a list and cut out each window.<\/p>", "c": "def windows(items, n):\n    items = list(items)\n    return iter([tuple(items[i:i + n]) for i in range(len(items) - n + 1)])\n", "k": ["<code>L<\/code> is the number of items. About L windows with n items each.", "Space: all items, and all windows."], "q": "Fine for a small list. Now the input is a log file with 50 GB, or it never ends."}, {"n": "Best: a generator with a deque", "t": "O(L · n)", "s": "O(n)", "i": "<p>Keep only the last n items. Each time the deque is full, give it out with <code>yield<\/code>.<\/p>", "c": "from collections import deque\n\ndef windows(items, n):\n    last = deque(maxlen=n)\n    for x in items:\n        last.append(x)\n        if len(last) == n:\n            yield tuple(last)\n", "k": ["Each item goes in and out once, and each window is copied to a tuple with n items.", "Space: n items, no matter how long the stream is."], "q": ""}], "why": "<p>The last test uses an endless stream: <code>iter(int, 1)<\/code> gives zeros for ever. A function with <code>return<\/code> can never finish it, a generator can. Give out <code>tuple(last)<\/code> and not the deque itself. Otherwise all your windows are the same object, and it changes with every step.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Windows over a Stream<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Windows over a Stream","file":"sliding_windows.py","code":"from collections import deque\n\ndef windows(items, n):\n    last = deque(maxlen=n)\n    for x in items:\n        last.append(x)\n        if len(last) == n:\n            yield tuple(last)","runs":[{"steps":[{"l":6,"n":"Read \"a\". A full deque drops its oldest item by itself: ['a'].","v":[["items",{"x":"'abcd'"}],["n",{"x":"2"}],["last",{"a":["a"]}],["x",{"x":"'a'"}]]},{"l":7,"n":"Not enough items yet. Read the next one.","v":[["items",{"x":"'abcd'"}],["n",{"x":"2"}],["last",{"a":["a"]}],["x",{"x":"'a'"}]]},{"l":6,"n":"Read \"b\". A full deque drops its oldest item by itself: ['a', 'b'].","v":[["items",{"x":"'abcd'"}],["n",{"x":"2"}],["last",{"a":["a","b"]}],["x",{"x":"'b'"}]]},{"l":7,"n":"The window is full.","v":[["items",{"x":"'abcd'"}],["n",{"x":"2"}],["last",{"a":["a","b"]}],["x",{"x":"'b'"}]]},{"l":8,"n":"Give out ('a', 'b'). The function stops here, until somebody asks for the next one.","v":[["items",{"x":"'abcd'"}],["n",{"x":"2"}],["last",{"a":["a","b"]}],["x",{"x":"'b'"}]]},{"l":6,"n":"Read \"c\". A full deque drops its oldest item by itself: ['b', 'c'].","v":[["items",{"x":"'abcd'"}],["n",{"x":"2"}],["last",{"a":["b","c"]}],["x",{"x":"'c'"}]]},{"l":7,"n":"The window is full.","v":[["items",{"x":"'abcd'"}],["n",{"x":"2"}],["last",{"a":["b","c"]}],["x",{"x":"'c'"}]]},{"l":8,"n":"Give out ('b', 'c'). The function stops here, until somebody asks for the next one.","v":[["items",{"x":"'abcd'"}],["n",{"x":"2"}],["last",{"a":["b","c"]}],["x",{"x":"'c'"}]]},{"l":6,"n":"Read \"d\". A full deque drops its oldest item by itself: ['c', 'd'].","v":[["items",{"x":"'abcd'"}],["n",{"x":"2"}],["last",{"a":["c","d"]}],["x",{"x":"'d'"}]]},{"l":7,"n":"The window is full.","v":[["items",{"x":"'abcd'"}],["n",{"x":"2"}],["last",{"a":["c","d"]}],["x",{"x":"'d'"}]]},{"l":8,"n":"Give out ('c', 'd'). The function stops here, until somebody asks for the next one.","v":[["items",{"x":"'abcd'"}],["n",{"x":"2"}],["last",{"a":["c","d"]}],["x",{"x":"'d'"}]]}],"res":"[('a', 'b'), ('b', 'c'), ('c', 'd')]","tab":null,"call":"list(windows(\"abcd\", 2))","label":"Four letters"}]}</script></div>
+<div class="trick" ><h4>Trick: deque(maxlen=n) is a window that cleans itself</h4><p>A new item comes in on the right, and the oldest one falls out on the left. With a list, you would need <code>pop(0)</code>, which moves all the others.</p></div>
+<h2>A pipeline of generators</h2>
+<p>This is the use that interviewers want to hear: clean a large file in several steps, with one line in memory at a time.</p>
+<div class="io"><pre data-lang="python" data-file="Each step asks the one before"><code>def read(lines):
+    for line in lines:                       # an open file works the same way
+        yield line.strip()
+
+def parse(rows):
+    for row in rows:
+        name, _, score = row.partition(",")
+        if score:                            # leave out broken lines
+            yield name, float(score)
+
+def batches(items, size):
+    part = []
+    for x in items:
+        part.append(x)
+        if len(part) == size:
+            yield part
+            part = []
+    if part:                                 # do not forget the rest
+        yield part
+
+raw = ["ann,0.9\n", "broken\n", "bob,0.4\n", "cat,0.7\n"]
+for b in batches(parse(read(raw)), 2):
+    print(b)</code></pre><pre data-lang="out" data-file="Output"><code>[('ann', 0.9), ('bob', 0.4)]
+[('cat', 0.7)]</code></pre></div>
+<p>Nothing runs until the last loop asks for a batch. Then the request goes back through all steps, and one line comes forward.</p>
+<h2>yield from, and a generator that listens</h2>
+<p><code>yield from x</code> gives out all items of <code>x</code>. It is the short form of <code>for i in x: yield i</code>.</p>
+<div class="lad" data-id="flat_items"><script type="application/json">{"id": "flat_items", "t": "Flatten Nested Lists, One at a Time", "app": [{"n": "First version: yield from", "t": "O(n · depth)", "s": "O(depth)", "i": "<p>For each list inside, call yourself and pass on everything that comes.<\/p>", "c": "def flat(x):\n    for item in x:\n        if isinstance(item, list):\n            yield from flat(item)\n        else:\n            yield item\n", "k": ["Each value is passed up through all open levels.", "Space: one open generator for each level. At about 1,000 levels, Python stops."], "q": "Five lines, and most people stop here. What if the nesting is 5,000 levels deep?"}, {"n": "Best: a stack of iterators", "t": "O(n)", "s": "O(depth)", "i": "<p>Look at the iterator on top of the stack. It gives a value, or a list that goes on top, or it is finished and is removed.<\/p>", "c": "def flat(x):\n    END = object()\n    stack = [iter(x)]\n    while stack:\n        item = next(stack[-1], END)\n        if item is END:\n            stack.pop()\n        elif isinstance(item, list):\n            stack.append(iter(item))\n        else:\n            yield item\n", "k": ["Each list goes onto the stack once, each value comes out directly.", "Space: one iterator for each open list."], "q": ""}], "why": "<p>An iterator remembers its place. So when an inner list is finished, the outer one goes on exactly where it was, without an index. The same idea walks through a tree of folders or through JSON. With <code>yield from<\/code>, each item also passes through all levels above it, so very deep data costs more.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Flatten Nested Lists, One at a Time<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Flatten Nested Lists, One at a Time","file":"flat_items.py","code":"def flat(x):\n    END = object()\n    stack = [iter(x)]\n    while stack:\n        item = next(stack[-1], END)\n        if item is END:\n            stack.pop()\n        elif isinstance(item, list):\n            stack.append(iter(item))\n        else:\n            yield item","runs":[{"steps":[{"l":5,"n":"Ask the top list for its next item.","v":[["open lists",{"x":"1"}]]},{"l":6,"n":"It gives 1.","v":[["open lists",{"x":"1"}]]},{"l":8,"n":"That is a value.","v":[["open lists",{"x":"1"}]]},{"l":11,"n":"Give out 1.","v":[["open lists",{"x":"1"}]]},{"l":5,"n":"Ask the top list for its next item.","v":[["open lists",{"x":"1"}]]},{"l":6,"n":"It gives [2, [3]].","v":[["open lists",{"x":"1"}]]},{"l":8,"n":"That is a list. Put it on top, and go on inside it.","v":[["open lists",{"x":"1"}]]},{"l":5,"n":"Ask the top list for its next item.","v":[["open lists",{"x":"2"}]]},{"l":6,"n":"It gives 2.","v":[["open lists",{"x":"2"}]]},{"l":8,"n":"That is a value.","v":[["open lists",{"x":"2"}]]},{"l":11,"n":"Give out 2.","v":[["open lists",{"x":"2"}]]},{"l":5,"n":"Ask the top list for its next item.","v":[["open lists",{"x":"2"}]]},{"l":6,"n":"It gives [3].","v":[["open lists",{"x":"2"}]]},{"l":8,"n":"That is a list. Put it on top, and go on inside it.","v":[["open lists",{"x":"2"}]]},{"l":5,"n":"Ask the top list for its next item.","v":[["open lists",{"x":"3"}]]},{"l":6,"n":"It gives 3.","v":[["open lists",{"x":"3"}]]},{"l":8,"n":"That is a value.","v":[["open lists",{"x":"3"}]]},{"l":11,"n":"Give out 3.","v":[["open lists",{"x":"3"}]]},{"l":5,"n":"Ask the top list for its next item.","v":[["open lists",{"x":"3"}]]},{"l":6,"n":"The top list is finished. Go back to the one below.","v":[["open lists",{"x":"3"}]]},{"l":5,"n":"Ask the top list for its next item.","v":[["open lists",{"x":"2"}]]},{"l":6,"n":"The top list is finished. Go back to the one below.","v":[["open lists",{"x":"2"}]]},{"l":5,"n":"Ask the top list for its next item.","v":[["open lists",{"x":"1"}]]},{"l":6,"n":"It gives 4.","v":[["open lists",{"x":"1"}]]},{"l":8,"n":"That is a value.","v":[["open lists",{"x":"1"}]]},{"l":11,"n":"Give out 4.","v":[["open lists",{"x":"1"}]]},{"l":5,"n":"Ask the top list for its next item.","v":[["open lists",{"x":"1"}]]},{"l":6,"n":"The top list is finished. Go back to the one below.","v":[["open lists",{"x":"1"}]]}],"res":"[1, 2, 3, 4]","tab":null,"call":"list(flat([1, [2, [3]], 4]))","label":"Three levels"}]}</script></div>
+<p>A generator can also <strong>receive</strong> values with <code>send</code>. You rarely write this, but it is the root of <code>async</code>:</p>
+<div class="io"><pre data-lang="python" data-file="A running average"><code>def average():
+    total, n, mean = 0, 0, None
+    while True:
+        x = yield mean                       # give out the mean, then wait for a number
+        total, n = total + x, n + 1
+        mean = total / n
+
+a = average()
+next(a)                                      # run to the first yield
+print(a.send(10), a.send(20), a.send(60))</code></pre><pre data-lang="out" data-file="Output"><code>10.0 15.0 30.0</code></pre></div>
+<div class="say"><h4>"When would you not use a generator?"</h4><p>"When I need the data twice, when I need its length or an index, or when it is small and a list is simpler. A generator is also harder to debug, because the error comes later, when somebody uses it."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Using it twice.</strong> The second time it is empty, without an error.</li>
+<li><strong><code>return [..]</code> in a generator.</strong> The list is not given out, it is lost inside <code>StopIteration</code>.</li>
+<li><strong>A file that is already closed:</strong> <code>with open(p) as f: return (l for l in f)</code>. The block is over before the first line is read. Put the <code>yield</code> <strong>inside</strong> the <code>with</code>.</li>
+<li><strong>Checking the arguments inside.</strong> The check runs only at the first <code>next</code>. Check in a normal function that returns the generator.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="sliding_windows">Windows over a Stream</a> <a class="solve" href="#problems" data-lab="flat_items">Flatten Nested Lists, One at a Time</a> <a class="solve" href="#problems" data-lab="stop_stream">Stop Text in a Stream</a></p>

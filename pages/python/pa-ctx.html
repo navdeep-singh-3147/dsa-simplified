@@ -1,0 +1,132 @@
+<header class="ph"><div class="eb">Advanced Python · Patterns</div><h1>Context managers</h1><p class="lead">with makes sure that something is closed, released or restored, whatever happens in between.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A hotel room: you check in, you use it, you check out. The check-out must happen also if there was a problem during the stay. <code>with</code> is the front desk that never forgets it.</p>
+<div class="io"><pre data-lang="python" data-file="Without and with"><code>import io
+
+f = io.StringIO("data")          # like an open file
+try:
+    text = f.read()
+finally:
+    f.close()                    # you must remember this every time
+
+with io.StringIO("data") as f:   # the same, and nobody can forget it
+    text = f.read()
+print(text, f.closed)</code></pre><pre data-lang="out" data-file="Output"><code>data True</code></pre></div>
+<h2>How it works</h2>
+<div class="io"><pre data-lang="python" data-file="The two methods"><code>class Room:
+    def __enter__(self):
+        print("check in")
+        return "room 7"                  # this is what `as` gets
+
+    def __exit__(self, kind, error, trace):
+        print("check out, error:", kind.__name__ if kind else None)
+        return False                     # False: the error goes on. True: it is swallowed
+
+with Room() as r:
+    print("sleep in", r)
+
+try:
+    with Room():
+        1 / 0
+except ZeroDivisionError:
+    print("the error still came out")</code></pre><pre data-lang="out" data-file="Output"><code>check in
+sleep in room 7
+check out, error: None
+check in
+check out, error: ZeroDivisionError
+the error still came out</code></pre></div>
+<ol class="walk">
+<li><code>with</code> calls <code>__enter__</code>. Its result goes to the name after <code>as</code>.</li>
+<li>The block runs.</li>
+<li><code>__exit__</code> runs in <strong>every</strong> case: at the normal end, after an error, and after <code>return</code> or <code>break</code>.</li>
+<li>If there was an error and <code>__exit__</code> returns something true, the error is swallowed.</li>
+</ol>
+<h2>The short form with yield</h2>
+<div class="io"><pre data-lang="python" data-file="A timer"><code>from contextlib import contextmanager
+import time
+
+@contextmanager
+def timer(name, log):
+    start = time.perf_counter()          # before the block
+    try:
+        yield                            # the block runs here
+    finally:                             # after the block, in every case
+        log[name] = time.perf_counter() - start
+
+log = {}
+with timer("sum", log):
+    sum(range(10000))
+print(list(log), log["sum"] &gt; 0)</code></pre><pre data-lang="out" data-file="Output"><code>['sum'] True</code></pre></div>
+<div class="trick" ><h4>Trick: try, yield, finally</h4><p>These three lines are the whole pattern. Without <code>try</code> and <code>finally</code>, an error in the block jumps over your clean-up. This is the point that interviewers check.</p></div>
+<h2>Worked example</h2>
+<div class="lad" data-id="override"><script type="application/json">{"id": "override", "t": "Change Settings for a Moment", "app": [{"n": "First version: a class", "t": "O(n)", "s": "O(n)", "i": "<p><code>__enter__<\/code> runs at the start of the block, <code>__exit__<\/code> at the end, also after an error.<\/p>", "c": "def try_it(settings, fail=False, **changes):\n    inside = None\n    try:\n        with override(settings, **changes):\n            inside = dict(settings)\n            if fail:\n                raise ValueError\n    except ValueError:\n        pass\n    return inside, settings\n\nclass override:\n    def __init__(self, settings, **changes):\n        self.settings, self.changes = settings, changes\n\n    def __enter__(self):\n        self.old = dict(self.settings)\n        self.settings.update(self.changes)\n        return self.settings\n\n    def __exit__(self, kind, error, trace):\n        self.settings.clear()\n        self.settings.update(self.old)\n        return False                     # False: the error goes on\n", "k": ["One copy of the settings at the start, and one back at the end.", "Space: the copy."], "q": "Right. Python has a shorter form with a generator. Do you know it?"}, {"n": "Best: one function with yield", "t": "O(n)", "s": "O(n)", "i": "<p>Everything before the <code>yield<\/code> is the start, everything in <code>finally<\/code> is the end.<\/p>", "c": "from contextlib import contextmanager\n\ndef try_it(settings, fail=False, **changes):\n    inside = None\n    try:\n        with override(settings, **changes):\n            inside = dict(settings)\n            if fail:\n                raise ValueError\n    except ValueError:\n        pass\n    return inside, settings\n\n@contextmanager\ndef override(settings, **changes):\n    old = dict(settings)\n    settings.update(changes)\n    try:\n        yield settings\n    finally:\n        settings.clear()\n        settings.update(old)\n", "k": ["One copy of the settings at the start, and one back at the end.", "Space: the copy."], "q": ""}], "why": "<p>The <code>try<\/code> ... <code>finally<\/code> around the <code>yield<\/code> is the point of this question. Without it, an error in the block jumps over the end part, and the settings stay changed. You know such blocks from <code>torch.no_grad()<\/code>, <code>np.errstate(...)<\/code>, database transactions and <code>unittest.mock.patch<\/code>.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Change Settings for a Moment<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Change Settings for a Moment","file":"override.py","code":"from contextlib import contextmanager\n\ndef try_it(settings, fail=False, **changes):\n    inside = None\n    try:\n        with override(settings, **changes):\n            inside = dict(settings)\n            if fail:\n                raise ValueError\n    except ValueError:\n        pass\n    return inside, settings\n\n@contextmanager\ndef override(settings, **changes):\n    old = dict(settings)\n    settings.update(changes)\n    try:\n        yield settings\n    finally:\n        settings.clear()\n        settings.update(old)","runs":[{"steps":[{"l":16,"n":"Before the block: keep a copy of the old settings.","v":[["settings",{"d":[["lr","1"],["n","5"]]}],["changes",{"d":[["lr","9"]]}],["old",{"d":[["lr","1"],["n","5"]]}]]},{"l":17,"n":"Change them: {'lr': 9, 'n': 5}.","v":[["settings",{"d":[["lr","9"],["n","5"]]}],["changes",{"d":[["lr","9"]]}],["old",{"d":[["lr","1"],["n","5"]]}]]},{"l":19,"n":"Now the block runs. This function waits here.","v":[["settings",{"d":[["lr","9"],["n","5"]]}],["changes",{"d":[["lr","9"]]}],["old",{"d":[["lr","1"],["n","5"]]}]]},{"l":21,"n":"The block is over, with or without an error.","v":[["settings",{"d":[]}],["changes",{"d":[["lr","9"]]}],["old",{"d":[["lr","1"],["n","5"]]}]]},{"l":22,"n":"Everything is as before: {'lr': 1, 'n': 5}.","v":[["settings",{"d":[["lr","1"],["n","5"]]}],["changes",{"d":[["lr","9"]]}],["old",{"d":[["lr","1"],["n","5"]]}]]}],"res":"({'lr': 9, 'n': 5}, {'lr': 1, 'n': 5})","tab":null,"call":"try_it({\"lr\": 1, \"n\": 5}, lr=9)","label":"A normal block"},{"steps":[{"l":16,"n":"Before the block: keep a copy of the old settings.","v":[["settings",{"d":[["lr","1"]]}],["changes",{"d":[["lr","9"]]}],["old",{"d":[["lr","1"]]}]]},{"l":17,"n":"Change them: {'lr': 9}.","v":[["settings",{"d":[["lr","9"]]}],["changes",{"d":[["lr","9"]]}],["old",{"d":[["lr","1"]]}]]},{"l":19,"n":"Now the block runs. This function waits here.","v":[["settings",{"d":[["lr","9"]]}],["changes",{"d":[["lr","9"]]}],["old",{"d":[["lr","1"]]}]]},{"l":21,"n":"The block is over, with or without an error.","v":[["settings",{"d":[]}],["changes",{"d":[["lr","9"]]}],["old",{"d":[["lr","1"]]}]]},{"l":22,"n":"Everything is as before: {'lr': 1}.","v":[["settings",{"d":[["lr","1"]]}],["changes",{"d":[["lr","9"]]}],["old",{"d":[["lr","1"]]}]]}],"res":"({'lr': 9}, {'lr': 1})","tab":null,"call":"try_it({\"lr\": 1}, fail=True, lr=9)","label":"The block raises an error"}]}</script></div>
+<h2>Where you meet them</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Code</th>
+<th>What it makes sure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>with open(path) as f</code></td>
+<td>The file is closed</td>
+</tr>
+<tr>
+<td><code>with lock:</code></td>
+<td>The lock is given back. See <a href="#pa-conc">threads</a></td>
+</tr>
+<tr>
+<td><code>with torch.no_grad():</code></td>
+<td>Gradients are on again afterwards</td>
+</tr>
+<tr>
+<td><code>with db.begin():</code></td>
+<td>Saved if all is fine, undone after an error</td>
+</tr>
+<tr>
+<td><code>with ThreadPoolExecutor() as pool:</code></td>
+<td>All jobs are finished</td>
+</tr>
+<tr>
+<td><code>with pytest.raises(ValueError):</code></td>
+<td>The error <strong>must</strong> come</td>
+</tr>
+<tr>
+<td><code>with suppress(FileNotFoundError):</code></td>
+<td>This one error is ignored</td>
+</tr>
+</tbody>
+</table>
+<p>Several at once: <code>with open(a) as x, open(b, "w") as y:</code>. For async code, there is <code>async with</code>, with <code>__aenter__</code> and <code>__aexit__</code>.</p>
+<div class="io"><pre data-lang="python" data-file="A transaction"><code>from contextlib import contextmanager
+
+@contextmanager
+def transaction(rows):
+    copy = list(rows)
+    try:
+        yield rows
+    except Exception:
+        rows[:] = copy                   # undo everything
+        raise                            # and do not hide the error
+
+rows = [1, 2]
+try:
+    with transaction(rows) as r:
+        r.append(3)
+        raise RuntimeError
+except RuntimeError:
+    pass
+print(rows)</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2]</code></pre></div>
+<div class="say"><h4>"Class or contextmanager?"</h4><p>"For one simple start and end, I use <code>@contextmanager</code>. I write a class if the object has more methods, or if it must be used several times."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>No <code>try</code> and <code>finally</code> around <code>yield</code>.</strong></li>
+<li><strong><code>return True</code> in <code>__exit__</code></strong> without thinking. All errors disappear.</li>
+<li><strong>Two <code>yield</code></strong> in one context manager. Exactly one is allowed.</li>
+<li><strong>Using the file after the block.</strong> It is closed.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="override">Change Settings for a Moment</a> <a class="solve" href="#problems" data-lab="retry_on">A Decorator with Arguments</a></p>

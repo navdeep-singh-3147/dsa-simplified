@@ -1,0 +1,105 @@
+<header class="ph"><div class="eb">Core Python · Patterns</div><h1>lambda, map, filter and sort keys</h1><p class="lead">Small functions without a name, and the tools that take a function as an argument. The sort key is the one you need in almost every interview.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>lambda</h2>
+<p>A <code>lambda</code> is a function with one expression and no name. It returns the value of this expression.</p>
+<div class="io"><pre data-lang="python" data-file="The same function twice"><code>def double(x):
+    return 2 * x
+
+also_double = lambda x: 2 * x
+print(double(4), also_double(4), (lambda a, b=10: a + b)(1))</code></pre><pre data-lang="out" data-file="Output"><code>8 8 11</code></pre></div>
+<p>Use it where a short function is needed <strong>once</strong>, mostly as a <code>key</code>. If it needs a name, write <code>def</code>. There can be no <code>return</code>, no loop and no assignment with <code>=</code> inside.</p>
+<h2>The five tools</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Gives</th>
+<th>Comprehension</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>map(f, xs)</code></td>
+<td><code>f(x)</code> for each item</td>
+<td><code>[f(x) for x in xs]</code></td>
+</tr>
+<tr>
+<td><code>filter(f, xs)</code></td>
+<td>the items where <code>f(x)</code> is true</td>
+<td><code>[x for x in xs if f(x)]</code></td>
+</tr>
+<tr>
+<td><code>zip(a, b)</code></td>
+<td>pairs from both</td>
+<td></td>
+</tr>
+<tr>
+<td><code>enumerate(xs, 1)</code></td>
+<td>pairs of number and item</td>
+<td></td>
+</tr>
+<tr>
+<td><code>reduce(f, xs, start)</code></td>
+<td>one value from all items</td>
+<td>mostly <code>sum</code>, <code>max</code>, <code>any</code> are better</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="One job, two styles"><code>words = ["tea", "", "milk", "coffee"]
+print(list(map(len, filter(None, words))))          # filter(None, ...) drops everything that counts as false
+print([len(w) for w in words if w])
+
+from functools import reduce
+print(reduce(lambda total, x: total * x, [1, 2, 3, 4], 1))     # ((((1 * 1) * 2) * 3) * 4)
+print(list(map(lambda a, b: a + b, [1, 2], [10, 20])))         # map can take two lists</code></pre><pre data-lang="out" data-file="Output"><code>[3, 4, 6]
+[3, 4, 6]
+24
+[11, 22]</code></pre></div>
+<div class="trick" ><h4>Trick: map for a function that exists, comprehension for the rest</h4><p><code>list(map(int, line.split()))</code> is short and clear. <code>map(lambda x: x * 2, xs)</code> is longer than the comprehension. Say this rule when they ask which one is better.</p></div>
+<h3>They are lazy</h3>
+<p><code>map</code>, <code>filter</code>, <code>zip</code> and <code>enumerate</code> compute nothing until you ask. They return an <a href="#pa-iter">iterator</a>, which is empty after one pass.</p>
+<div class="io"><pre data-lang="python" data-file="Used up"><code>m = map(str.upper, ["a", "b"])
+print(list(m), list(m))
+
+def check(x):
+    print("check", x, end="  ")
+    return x &gt; 1
+print(any(map(check, [1, 2, 3])))             # stops at 2: nobody asked for 3</code></pre><pre data-lang="out" data-file="Output"><code>['A', 'B'] []
+check 1  check 2  True</code></pre></div>
+<h2>Sort keys</h2>
+<p><code>key</code> takes a function. It is called <strong>once</strong> for each item, and the results are compared.</p>
+<div class="io"><pre data-lang="python" data-file="Keys you need all the time"><code>people = [("Ann", 31), ("bob", 25), ("Cat", 31)]
+print(sorted(people, key=lambda p: p[1]))                     # by age
+print(sorted(people, key=lambda p: (-p[1], p[0])))            # oldest first, then by name
+print(sorted(["b", "A", "c"], key=str.lower))                 # ignore upper case
+print(max(people, key=lambda p: p[1]))                        # the first of the oldest
+counts = {"x": 3, "y": 7}
+print(max(counts, key=counts.get))                            # the key with the largest value</code></pre><pre data-lang="out" data-file="Output"><code>[('bob', 25), ('Ann', 31), ('Cat', 31)]
+[('Ann', 31), ('Cat', 31), ('bob', 25)]
+['A', 'b', 'c']
+('Ann', 31)
+y</code></pre></div>
+<div class="trick" ><h4>Trick: A tuple as key, and a minus for "down"</h4><p>Python compares tuples from left to right. So the most important thing comes first. The minus works only for numbers.</p></div>
+<p><strong>Two texts in different directions?</strong> Sort twice, and begin with the less important one. Equal items keep their order, because the sort is <button type="button" class="tm" data-n="Stable sort" data-x="Items that compare as equal keep their original order.">stable</button>.</p>
+<div class="io"><pre data-lang="python" data-file="City up, name down"><code>rows = [("Rome", "Ann"), ("Oslo", "Bob"), ("Rome", "Cat")]
+rows.sort(key=lambda r: r[1], reverse=True)      # first the less important key
+rows.sort(key=lambda r: r[0])                    # then the more important one
+print(rows)</code></pre><pre data-lang="out" data-file="Output"><code>[('Oslo', 'Bob'), ('Rome', 'Cat'), ('Rome', 'Ann')]</code></pre></div>
+<p><strong>Your own comparison of two items?</strong> <code>functools.cmp_to_key</code> makes a key from a function that returns a negative number, 0, or a positive number. The classic is "join the numbers to the largest one":</p>
+<div class="io"><pre data-lang="python" data-file="cmp_to_key"><code>from functools import cmp_to_key
+nums = ["3", "30", "34", "5", "9"]
+nums.sort(key=cmp_to_key(lambda a, b: int(b + a) - int(a + b)))       # should b stand before a?
+print("".join(nums))</code></pre><pre data-lang="out" data-file="Output"><code>9534330</code></pre></div>
+<h2>Worked example</h2>
+<div class="lad" data-id="rank_rows"><script type="application/json">{"id": "rank_rows", "t": "Sort by Two Keys and Rank", "app": [{"n": "Brute force: count the better ones", "t": "O(n²)", "s": "O(n)", "i": "<p>The rank of a row is 1 plus the number of rows with a higher score.<\/p>", "c": "def rank_rows(rows):\n    out = []\n    for name, score in rows:\n        rank = 1 + sum(s > score for _, s in rows)\n        out.append((rank, name))\n    return sorted(out)\n", "k": ["n rows, and for each of them n comparisons.", "Space: the result."], "q": "Nice: the definition is the code. Now for 20,000 rows."}, {"n": "Best: one sort with a tuple as key", "t": "O(n log n)", "s": "O(n)", "i": "<p>Sort once. Then go through the list and take a new rank only when the score changes.<\/p>", "c": "def rank_rows(rows):\n    out, rank, last = [], 0, None\n    ordered = sorted(rows, key=lambda r: (-r[1], r[0]))\n    for place, (name, score) in enumerate(ordered, 1):\n        if score != last:\n            rank, last = place, score\n        out.append((rank, name))\n    return out\n", "k": ["The sort needs n log n steps, the loop n.", "Space: the sorted list."], "q": ""}], "why": "<p><code>key=lambda r: (-r[1], r[0])<\/code> is the line to remember. The minus works only for numbers. For two texts in different directions, sort twice, and start with the <strong>less<\/strong> important key. That works because Python's sort is stable: equal items keep their order. In SQL, this ranking is <code>RANK()<\/code>, and the one without gaps is <code>DENSE_RANK()<\/code>.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Sort by Two Keys and Rank<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Sort by Two Keys and Rank","file":"rank_rows.py","code":"def rank_rows(rows):\n    out, rank, last = [], 0, None\n    ordered = sorted(rows, key=lambda r: (-r[1], r[0]))\n    for place, (name, score) in enumerate(ordered, 1):\n        if score != last:\n            rank, last = place, score\n        out.append((rank, name))\n    return out","runs":[{"steps":[{"l":3,"n":"The key of (\"Ann\", 5) is (-5, \"Ann\"). So high scores come first, and names go from A to Z.","v":[["out",{"a":[]}],["rank",{"x":"0"}],["last",{"x":"None"}],["ordered",{"a":["('Bob', 9)","('Ann', 5)","('Cat', 5)","('Dan', 1)"]}]]},{"l":5,"n":"9 is a new score. The rank is the place: 1.","v":[["out",{"a":[]}],["rank",{"x":"0"}],["last",{"x":"None"}],["ordered",{"a":["('Bob', 9)","('Ann', 5)","('Cat', 5)","('Dan', 1)"]}],["place",{"x":"1"}],["name",{"x":"'Bob'"}],["score",{"x":"9"}]]},{"l":7,"n":"Bob gets the rank 1.","v":[["out",{"a":["(1, 'Bob')"]}],["rank",{"x":"1"}],["last",{"x":"9"}],["ordered",{"a":["('Bob', 9)","('Ann', 5)","('Cat', 5)","('Dan', 1)"]}],["place",{"x":"1"}],["name",{"x":"'Bob'"}],["score",{"x":"9"}]]},{"l":5,"n":"5 is a new score. The rank is the place: 2.","v":[["out",{"a":["(1, 'Bob')"]}],["rank",{"x":"1"}],["last",{"x":"9"}],["ordered",{"a":["('Bob', 9)","('Ann', 5)","('Cat', 5)","('Dan', 1)"]}],["place",{"x":"2"}],["name",{"x":"'Ann'"}],["score",{"x":"5"}]]},{"l":7,"n":"Ann gets the rank 2.","v":[["out",{"a":["(1, 'Bob')","(2, 'Ann')"]}],["rank",{"x":"2"}],["last",{"x":"5"}],["ordered",{"a":["('Bob', 9)","('Ann', 5)","('Cat', 5)","('Dan', 1)"]}],["place",{"x":"2"}],["name",{"x":"'Ann'"}],["score",{"x":"5"}]]},{"l":5,"n":"5 is the same score as before. The rank stays 2.","v":[["out",{"a":["(1, 'Bob')","(2, 'Ann')"]}],["rank",{"x":"2"}],["last",{"x":"5"}],["ordered",{"a":["('Bob', 9)","('Ann', 5)","('Cat', 5)","('Dan', 1)"]}],["place",{"x":"3"}],["name",{"x":"'Cat'"}],["score",{"x":"5"}]]},{"l":7,"n":"Cat gets the rank 2.","v":[["out",{"a":["(1, 'Bob')","(2, 'Ann')","(2, 'Cat')"]}],["rank",{"x":"2"}],["last",{"x":"5"}],["ordered",{"a":["('Bob', 9)","('Ann', 5)","('Cat', 5)","('Dan', 1)"]}],["place",{"x":"3"}],["name",{"x":"'Cat'"}],["score",{"x":"5"}]]},{"l":5,"n":"1 is a new score. The rank is the place: 4.","v":[["out",{"a":["(1, 'Bob')","(2, 'Ann')","(2, 'Cat')"]}],["rank",{"x":"2"}],["last",{"x":"5"}],["ordered",{"a":["('Bob', 9)","('Ann', 5)","('Cat', 5)","('Dan', 1)"]}],["place",{"x":"4"}],["name",{"x":"'Dan'"}],["score",{"x":"1"}]]},{"l":7,"n":"Dan gets the rank 4.","v":[["out",{"a":["(1, 'Bob')","(2, 'Ann')","(2, 'Cat')","(4, 'Dan')"]}],["rank",{"x":"4"}],["last",{"x":"1"}],["ordered",{"a":["('Bob', 9)","('Ann', 5)","('Cat', 5)","('Dan', 1)"]}],["place",{"x":"4"}],["name",{"x":"'Dan'"}],["score",{"x":"1"}]]}],"res":"[(1, 'Bob'), (2, 'Ann'), (2, 'Cat'), (4, 'Dan')]","tab":null,"call":"rank_rows([(\"Ann\", 5), (\"Bob\", 9), (\"Cat\", 5), (\"Dan\", 1)])","label":"Two rows with the same score"}]}</script></div>
+<div class="say"><h4>"Why not always lambda?"</h4><p>"A lambda has no name in an error message, and it cannot be documented or tested alone. For a sort key it is perfect. For more than one short expression, I write a function."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>list.sort()</code> returns <code>None</code>.</strong> <code>sorted(x)</code> returns a new list.</li>
+<li><strong><code>len(map(...))</code>.</strong> An iterator has no length.</li>
+<li><strong><code>key=-score</code>.</strong> The key must be a function.</li>
+<li><strong>A lambda in a loop</strong> that uses the loop variable. See <a href="#py-func">closures</a>.</li>
+<li><strong>Pickling a lambda.</strong> <code>multiprocessing</code> cannot send it to another process.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="rank_rows">Sort by Two Keys and Rank</a> <a class="solve" href="#problems" data-lab="pipeline">Chain Functions</a></p>

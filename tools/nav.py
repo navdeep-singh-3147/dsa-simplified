@@ -8,6 +8,15 @@ NAVS={'python':{
  'pins':[['intro','Introduction','home'],['problems','Problems','code'],['mock','Mock interview','chat']],
  'sections':[
   {'t':'First steps','p':[['how-to-solve','Solve a problem in 35 minutes'],['complexity','Big O in simple words'],['ds-map','All data structures at a glance'],['recursion','Recursion, step by step']]},
+  {'t':'Python language','topics':[
+    {'t':'Core Python','g':[
+      ['Basics', [['py-names', 'Names, objects and copies'], ['py-func', 'Functions, arguments, closures']]],
+      ['Patterns', [['py-lambda', 'lambda, map, filter, sort keys'], ['py-comp', 'Comprehensions, collections'], ['py-class', 'Classes and special methods'], ['py-errors', 'Errors, types and tests']]],
+      ['Revise', [['py-drills', 'Code drills'], ['py-tricks', 'All tricks on one page']]]]},
+    {'t':'Advanced Python','g':[
+      ['Basics', [['pa-iter', 'Iterators'], ['pa-gen', 'Generators']]],
+      ['Patterns', [['pa-itools', 'itertools and functools'], ['pa-deco', 'Decorators'], ['pa-ctx', 'Context managers'], ['pa-conc', 'Threads, processes, async'], ['pa-mem', 'Memory and speed']]],
+      ['Revise', [['pa-drills', 'Code drills'], ['pa-tricks', 'All tricks on one page']]]]}]},
   {'t':'Data structures and algorithms','topics':[
     {'t':'Arrays','g':[
       ['Basics',[['array-basics','How Python lists work'],['array-tricks','Python tricks for arrays'],['sorting','Sorting algorithms'],['pattern-map','Which pattern do I use?']]],

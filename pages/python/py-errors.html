@@ -1,0 +1,86 @@
+<header class="ph"><div class="eb">Core Python · Patterns</div><h1>Errors, types and tests</h1><p class="lead">These three separate a script from code that a team can use. In a practical round, they often decide the result.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>try, except, else, finally</h2>
+<div class="io"><pre data-lang="python" data-file="What runs when?"><code>def load(text):
+    try:
+        x = int(text)              # only the line that can fail
+    except ValueError:
+        print("no number", end=", ")
+        return None
+    else:
+        print("fine", end=", ")    # only if there was no error
+        return x
+    finally:
+        print("done")              # always, even after return
+
+load("5")
+load("x")</code></pre><pre data-lang="out" data-file="Output"><code>fine, done
+no number, done</code></pre></div>
+<div class="trick" ><h4>Trick: Catch little, and catch it late</h4><p>Put only the line that can fail into <code>try</code>, and name the error. Catch it where you can <strong>do</strong> something about it. If you cannot, let it go up.</p></div>
+<h2>Your own errors</h2>
+<div class="io"><pre data-lang="python" data-file="A cause that is not lost"><code>class ConfigError(Exception):
+    """The settings are wrong."""
+
+def read_port(config):
+    try:
+        return int(config["port"])
+    except (KeyError, ValueError) as e:
+        raise ConfigError("port is missing or not a number") from e     # keeps the first error
+
+try:
+    read_port({"port": "abc"})
+except ConfigError as e:
+    print(type(e).__name__, "|", e, "|", type(e.__cause__).__name__)</code></pre><pre data-lang="out" data-file="Output"><code>ConfigError | port is missing or not a number | ValueError</code></pre></div>
+<p>Good habit: one base class for all errors of your package. Then the caller can catch all of them with one line.</p>
+<h3>Ask first, or try first?</h3>
+<p>Python people like <strong>try first</strong>: <code>try: return d[k]</code>, in place of <code>if k in d</code>. With files and networks it is also safer: the file can disappear between your check and your use.</p>
+<h2>Type hints</h2>
+<p>They do <strong>not</strong> change how the code runs. They help the reader, the editor, and a checker such as <code>mypy</code>.</p>
+<div class="io"><pre data-lang="python" data-file="The forms you need"><code>from typing import Callable, Iterable, Protocol
+
+def top(scores: dict[str, float], k: int = 3) -&gt; list[tuple[str, float]]:
+    return sorted(scores.items(), key=lambda p: -p[1])[:k]
+
+def find(names: Iterable[str], test: Callable[[str], bool]) -&gt; str | None:
+    return next((n for n in names if test(n)), None)
+
+class Embedder(Protocol):                       # anything that has this method fits
+    def embed(self, text: str) -&gt; list[float]: ...
+
+print(top({"a": 0.2, "b": 0.9}, 1), find(["x", "yy"], lambda n: len(n) &gt; 1))
+print(top.__annotations__["k"])</code></pre><pre data-lang="out" data-file="Output"><code>[('b', 0.9)] yy
+&lt;class 'int'&gt;</code></pre></div>
+<div class="trick" ><h4>Trick: Take the general, return the exact</h4><p>Accept <code>Iterable</code> or <code>Sequence</code>, so that lists, tuples and generators fit. Return <code>list</code> or <code>dict</code>, so that the caller knows what to expect.</p></div>
+<p>Python does not check the types while running. For data from outside, such as the answer of a model, use Pydantic or <a href="#pt-agent">check it yourself</a>.</p>
+<h2>Tests</h2>
+<p>In an interview, three <code>assert</code> lines are enough. In a project, use <code>pytest</code>:</p>
+<pre data-lang="python" data-file="test_top.py"><code>import pytest
+
+@pytest.mark.parametrize("scores, k, want", [
+    ({"a": 1, "b": 2}, 1, [("b", 2)]),      # the normal case
+    ({}, 3, []),                            # empty
+    ({"a": 1}, 9, [("a", 1)]),              # k is too large
+])
+def test_top(scores, k, want):
+    assert top(scores, k) == want
+
+def test_bad_port():
+    with pytest.raises(ConfigError):
+        read_port({})</code></pre>
+<div class="io"><pre data-lang="python" data-file="The same in an interview"><code>def top(scores, k):
+    return sorted(scores.items(), key=lambda p: -p[1])[:k]
+
+for scores, k, want in [({"a": 1, "b": 2}, 1, [("b", 2)]), ({}, 3, []), ({"a": 1}, 9, [("a", 1)])]:
+    got = top(scores, k)
+    assert got == want, f"{scores}, {k}: got {got}, want {want}"
+print("all fine")</code></pre><pre data-lang="out" data-file="Output"><code>all fine</code></pre></div>
+<p><strong>How do you test code that calls a model or the clock?</strong> Give them as arguments: <code>ask(prompt, model)</code>, <code>retry(f, sleep=time.sleep)</code>. In the test you pass a fake. This is called dependency injection, and it is easier than patching.</p>
+<div class="say"><h4>When they ask "how would you make this ready for production?"</h4><p>"Check the input at the border, raise clear errors, add type hints, write tests for the normal case and the edges, log what happens, and give every call to the outside a time limit."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>except:</code> or <code>except Exception: pass</code>.</strong> Your own mistakes disappear.</li>
+<li><strong><code>return</code> in <code>finally</code>.</strong> It swallows the error.</li>
+<li><strong><code>raise e</code> in place of <code>raise</code>.</strong> It adds noise to the traceback.</li>
+<li><strong><code>assert</code> for checking user input.</strong> With <code>python -O</code>, all asserts are removed.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="parse_tool_call">Read and Check a Tool Call</a> <a class="solve" href="#problems" data-lab="retry">Retry with Backoff</a> <a class="solve" href="#problems" data-lab="fix_python">Find Five Python Traps</a></p>

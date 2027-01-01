@@ -1,0 +1,160 @@
+<header class="ph"><div class="eb">Advanced Python · Patterns</div><h1>Threads, processes and async</h1><p class="lead">&quot;What is the GIL?&quot; is a classic question. The good answer is not a definition, but a decision: which of the three do you use for which job?</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A kitchen with one cook.</p>
+<ul>
+<li><strong>Async:</strong> one cook, many pots. While the water heats up, he cuts onions. Nobody waits for a pot.</li>
+<li><strong>Threads:</strong> several cooks, but only <strong>one knife</strong>. They take turns. It helps if most of the time they wait for an oven.</li>
+<li><strong>Processes:</strong> several kitchens, each with its own cook and its own knife. They really cook at the same time, but carrying the food between them takes time.</li>
+</ul>
+<p>The one knife is the <strong>GIL</strong> (global interpreter lock): in normal Python, only one thread runs Python code at any moment.</p>
+<h2>Which one?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>The job</th>
+<th>Use</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hundreds of calls to an API</td>
+<td><code>asyncio</code></td>
+<td>Waiting costs almost nothing</td>
+</tr>
+<tr>
+<td>A few calls, library without async</td>
+<td><code>ThreadPoolExecutor</code></td>
+<td>The GIL is free while a thread waits</td>
+</tr>
+<tr>
+<td>Heavy computing in pure Python</td>
+<td><code>ProcessPoolExecutor</code></td>
+<td>Each process has its own GIL</td>
+</tr>
+<tr>
+<td>Heavy computing with NumPy or PyTorch</td>
+<td>Nothing, or threads</td>
+<td>They leave the GIL in their inner loops, and use several cores themselves</td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: One question: waiting or computing?</h4><p>"Does the program wait, or does it compute?" Waiting: async or threads. Computing: processes or NumPy. With this question you can answer every variant.</p></div>
+<h3>And the new Python without the GIL?</h3>
+<p>Since version 3.13 there is a second build of Python without the GIL, and in 3.14 it is officially supported. It is not the normal one, and single threads run a bit slower in it. In an interview: "I know it, and until our libraries support it, I plan with the GIL."</p>
+<h2>Threads</h2>
+<div class="io"><pre data-lang="python" data-file="Four downloads, each waits 0.1 seconds"><code>from concurrent.futures import ThreadPoolExecutor
+import time
+
+def load(name):
+    time.sleep(0.1)                          # like waiting for a server
+    return name.upper()
+
+start = time.perf_counter()
+with ThreadPoolExecutor(max_workers=4) as pool:
+    print(list(pool.map(load, ["a", "b", "c", "d"])))       # in the order of the input
+print("all together in", round(time.perf_counter() - start, 1), "seconds")</code></pre><pre data-lang="out" data-file="Output"><code>['A', 'B', 'C', 'D']
+all together in 0.1 seconds</code></pre></div>
+<h3>Does the GIL make my code safe?</h3>
+<p>No. <code>n += 1</code> is three steps: read, add, write. Another thread can come in between. Here the break is forced, so that you can see it:</p>
+<div class="io"><pre data-lang="python" data-file="A lost update, and the lock"><code>import threading, time
+
+class Counter:
+    def __init__(self):
+        self.n, self.lock = 0, threading.Lock()
+    def unsafe(self):
+        old = self.n
+        time.sleep(0.001)                    # another thread comes in here
+        self.n = old + 1
+    def safe(self):
+        with self.lock:                      # only one thread at a time
+            self.unsafe()
+
+for name in ("unsafe", "safe"):
+    c = Counter()
+    threads = [threading.Thread(target=getattr(c, name)) for _ in range(10)]
+    for t in threads: t.start()
+    for t in threads: t.join()
+    print(name, "counted all 10:", c.n == 10)</code></pre><pre data-lang="out" data-file="Output"><code>unsafe counted all 10: False
+safe counted all 10: True</code></pre></div>
+<div class="trick" ><h4>Trick: Lock the data, not the work</h4><p>Hold a lock only for the few lines that read and write the shared value. Never call an API while you hold it. Better still, use a <code>queue.Queue</code>, or give each thread its own data and join the results at the end.</p></div>
+<p>A <strong>deadlock</strong>: thread 1 has lock A and waits for B, thread 2 has B and waits for A. The cure: always take the locks in the same order.</p>
+<h2>Async</h2>
+<p><code>async def</code> makes a coroutine. <code>await</code> says: "I wait here, others may run."</p>
+<div class="io"><pre data-lang="python" data-file="One after the other, or together"><code>import asyncio, time
+
+async def ask(q):
+    await asyncio.sleep(0.1)                 # like waiting for a model
+    return q.upper()
+
+async def main():
+    start = time.perf_counter()
+    for q in "abc":
+        await ask(q)                         # waits for each one
+    one = time.perf_counter() - start
+    start = time.perf_counter()
+    out = await asyncio.gather(*(ask(q) for q in "abc"))     # all at once
+    two = time.perf_counter() - start
+    print(out, f"{one:.1f} against {two:.1f} seconds")
+
+asyncio.run(main())</code></pre><pre data-lang="out" data-file="Output"><code>['A', 'B', 'C'] 0.3 against 0.1 seconds</code></pre></div>
+<p>Three rules:</p>
+<ol class="walk">
+<li>Calling <code>ask("a")</code> runs nothing. It must be awaited, or given to <code>gather</code> or <code>create_task</code>.</li>
+<li><strong>Never block.</strong> <code>time.sleep</code>, <code>requests.get</code> or a long computation stops <strong>everything</strong>, because there is only one thread. Use <code>await asyncio.sleep</code>, <code>httpx</code>, or <code>await asyncio.to_thread(f)</code>.</li>
+<li>Limit how many run at the same time, with a <a href="#pt-reliable">semaphore</a>.</li>
+</ol>
+<div class="io"><pre data-lang="python" data-file="One call that blocks, moved to a thread"><code>import asyncio, time
+
+def old_library():
+    time.sleep(0.1)
+    return "done"
+
+async def main():
+    start = time.perf_counter()
+    print(await asyncio.gather(*(asyncio.to_thread(old_library) for _ in range(3))))
+    print(round(time.perf_counter() - start, 1), "seconds")
+
+asyncio.run(main())</code></pre><pre data-lang="out" data-file="Output"><code>['done', 'done', 'done']
+0.1 seconds</code></pre></div>
+<h3>A queue with workers</h3>
+<div class="io"><pre data-lang="python" data-file="Three workers, one queue"><code>import asyncio
+
+async def worker(queue, out):
+    while True:
+        q = await queue.get()
+        out.append(q * q)
+        queue.task_done()
+
+async def main():
+    queue, out = asyncio.Queue(maxsize=10), []       # maxsize: the producer waits if it is full
+    workers = [asyncio.create_task(worker(queue, out)) for _ in range(3)]
+    for i in range(6):
+        await queue.put(i)
+    await queue.join()                               # until everything is done
+    for w in workers:
+        w.cancel()
+    print(sorted(out))
+
+asyncio.run(main())</code></pre><pre data-lang="out" data-file="Output"><code>[0, 1, 4, 9, 16, 25]</code></pre></div>
+<h2>Processes</h2>
+<pre data-lang="python" data-file="heavy.py"><code>from concurrent.futures import ProcessPoolExecutor
+
+def count_primes(limit):
+    return sum(all(n % d for d in range(2, int(n ** 0.5) + 1)) for n in range(2, limit))
+
+if __name__ == "__main__":                   # needed: each process loads this file again
+    with ProcessPoolExecutor() as pool:
+        print(sum(pool.map(count_primes, [200_000] * 8)))</code></pre>
+<p>Arguments and results are sent as bytes (pickle). So a lambda cannot be sent, and large arrays cost time. Send a file name or an index, and not the data.</p>
+<div class="say"><h4>"Explain the GIL in one minute"</h4><p>"In CPython, a lock lets only one thread run Python code at a time. It protects the counters that Python uses to free memory. So threads do not speed up computing, but they help with waiting, because the lock is released there. For computing I use processes or NumPy. And it does not replace my own locks, because one line of Python can be several steps."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>requests</code> inside an <code>async</code> function.</strong> The most common bug in FastAPI services.</li>
+<li><strong>Threads for pure Python computing.</strong> It gets slower, not faster.</li>
+<li><strong>Forgetting <code>await</code>.</strong> You get a coroutine object in place of the result.</li>
+<li><strong><code>gather</code> with 10,000 calls</strong> and no limit.</li>
+<li><strong>No <code>if __name__ == "__main__":</code></strong> with processes.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="rate_limiter">API Rate Limiter</a> <a class="solve" href="#problems" data-lab="retry">Retry with Backoff</a></p>

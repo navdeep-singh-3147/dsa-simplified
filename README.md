@@ -9,6 +9,8 @@ Data structures, algorithms and machine learning code in Python, for **AI and ML
 | Topic | What it covers | Code for AI and ML roles |
 |---|---|---|
 | First steps | A method for 35 minutes, Big O, a map of all data structures, recursion | |
+| Core Python | Names and copies, arguments, closures, `lambda`, `map`, sort keys, collections, classes, errors, type hints, tests | |
+| Advanced Python | Iterators, generators, `itertools`, decorators, context managers, threads, processes, async, memory | Batches from a stream, retry and cache decorators |
 | Arrays | Hash map, two pointers, sliding window, prefix sums, intervals, matrix, sorting | |
 | Binary search | Two templates, `bisect`, rotated lists, search the answer | |
 | Strings | Counting, palindromes, windows, parsing, matching | BPE, WordPiece, stop text in a stream |
@@ -36,15 +38,15 @@ Written from scratch with NumPy. Most of it was compared with PyTorch and scikit
 
 Each topic ends with code drills and a page with all its tricks.
 
-- **216 problems:** 96 "Must do", 68 "Extra" and 52 for AI and ML. Each one has hints, tests, solutions in stages with time and space worked out, and the questions an interviewer asks in between.
+- **229 problems:** 105 "Must do", 72 "Extra" and 52 for AI and ML. Each one has hints, tests, solutions in stages with time and space worked out, and the questions an interviewer asks in between.
 - **Dry runs** of every best solution, recorded from the real code. They draw the lists, trees, heaps, tries and graphs as they change, and show the shape of every array.
 - **An editor in the page** that runs your Python against the tests.
-- **250 drills:** predict the output, fix the bug, fill the gap, name the cost.
+- **274 drills:** predict the output, fix the bug, fill the gap, name the cost.
 - **Mock interviews** for any problem.
 
 ## Where to start
 
-- **New to this:** open the Introduction and follow the 20-week plan. The sidebar is in learning order, and each topic uses only what came before it.
+- **New to this:** open the Introduction and follow the 22-week plan. The sidebar is in learning order, and each topic uses only what came before it.
 - **About four weeks left:** the Introduction has a shorter order with only the "Must do" problems.
 - **An ML or LLM coding round:** open *Classic ML from scratch*, "The ML coding round". It lists the twelve tasks to do first.
 - **Interview this week:** read the page "All tricks on one page" of each topic, then do a mock interview.

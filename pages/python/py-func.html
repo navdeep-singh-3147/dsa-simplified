@@ -1,0 +1,95 @@
+<header class="ph"><div class="eb">Core Python · Basics</div><h1>Functions, arguments and closures</h1><p class="lead">A function is a value, like a number or a list. You can store it, pass it on, and return it. Decorators are built only from this.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Arguments: all the forms</h2>
+<div class="io"><pre data-lang="python" data-file="Every kind in one function"><code>def train(data, lr=0.1, *extra, epochs=1, **other):
+    print(data, lr, extra, epochs, other)
+
+train("x")
+train("x", 0.5, "a", "b", epochs=3, seed=7)</code></pre><pre data-lang="out" data-file="Output"><code>x 0.1 () 1 {}
+x 0.5 ('a', 'b') 3 {'seed': 7}</code></pre></div>
+<table class="stack">
+<thead>
+<tr>
+<th>You write</th>
+<th>It means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lr=0.1</code></td>
+<td>A default value</td>
+</tr>
+<tr>
+<td><code>*extra</code></td>
+<td>All other arguments by position, in a tuple</td>
+</tr>
+<tr>
+<td><code>epochs</code> after the star</td>
+<td>It can only be given by name</td>
+</tr>
+<tr>
+<td><code>**other</code></td>
+<td>All other arguments by name, in a dict</td>
+</tr>
+</tbody>
+</table>
+<p>In a <strong>call</strong>, the stars do the opposite: they unpack.</p>
+<div class="io"><pre data-lang="python" data-file="Unpack a list and a dict"><code>def add(a, b, c):
+    return a + b + c
+print(add(*[1, 2, 3]), add(**{"a": 1, "b": 2, "c": 3}))</code></pre><pre data-lang="out" data-file="Output"><code>6 6</code></pre></div>
+<div class="trick" ><h4>Trick: Pass everything on</h4><p><code>def wrapper(*args, **kwargs): return f(*args, **kwargs)</code> takes any arguments and gives them to <code>f</code> unchanged. This line is in every <a href="#pa-deco">decorator</a>.</p></div>
+<p><code>def f(a, /, b, *, c)</code>: everything before <code>/</code> only by position, everything after <code>*</code> only by name. You see it in library code.</p>
+<h2>Where does Python look for a name?</h2>
+<p>In four places, in this order. The short form is <strong>LEGB</strong>:</p>
+<ol class="walk">
+<li><strong>Local:</strong> inside the function.</li>
+<li><strong>Enclosing:</strong> in the function around it.</li>
+<li><strong>Global:</strong> in the file.</li>
+<li><strong>Built-in:</strong> names such as <code>len</code>.</li>
+</ol>
+<p>One rule surprises people: if a function <strong>assigns</strong> to a name anywhere, this name is local in the <strong>whole</strong> function.</p>
+<div class="io"><pre data-lang="python" data-file="The error that nobody expects"><code>n = 5
+def show():
+    print(n)        # n is local here, because of the next line, and has no value yet
+    n = 6
+try:
+    show()
+except UnboundLocalError as e:
+    print("UnboundLocalError")</code></pre><pre data-lang="out" data-file="Output"><code>UnboundLocalError</code></pre></div>
+<p><code>global n</code> uses the name of the file, <code>nonlocal n</code> the name of the function around it.</p>
+<h2>Closures: a function with a backpack</h2>
+<p>A function that is made inside another one takes the outer variables with it, like in a backpack. The outer function can be finished long ago.</p>
+<div class="io"><pre data-lang="python" data-file="A counter without a class"><code>def counter():
+    n = 0                       # goes into the backpack
+    def step():
+        nonlocal n              # change the one in the backpack, do not make a new one
+        n += 1
+        return n
+    return step                 # the function, without ()
+
+a, b = counter(), counter()
+print(a(), a(), b())            # each has its own backpack
+print(a.__closure__[0].cell_contents)</code></pre><pre data-lang="out" data-file="Output"><code>1 2 1
+2</code></pre></div>
+<h3>The trap with loops</h3>
+<p>The backpack holds the <strong>variable</strong>, not its value at that moment.</p>
+<div class="io"><pre data-lang="python" data-file="Before and after"><code>fs = [lambda: i for i in range(3)]          # all three look at the same i, later
+ok = [lambda i=i: i for i in range(3)]      # the default stores the value now
+print([f() for f in fs], [f() for f in ok])</code></pre><pre data-lang="out" data-file="Output"><code>[2, 2, 2] [0, 1, 2]</code></pre></div>
+<div class="trick" ><h4>Trick: i=i stores the value now</h4><p>The same trap appears with buttons, threads and callbacks that are made in a loop. Say why: "a default value is computed when the function is made." So the trap of the last page is the cure here.</p></div>
+<h2>Worked example</h2>
+<div class="lad" data-id="pipeline"><script type="application/json">{"id": "pipeline", "t": "Chain Functions", "app": [{"n": "First version: reduce", "t": "O(k) per call", "s": "O(k) calls deep", "i": "<p>Join the first two functions to one, join this one with the third, and so on.<\/p>", "c": "from functools import reduce\n\ndef pipeline(*steps):\n    return reduce(lambda f, g: lambda x: g(f(x)), steps, lambda x: x)\n", "k": ["k functions are called, one for each step.", "Space: each joined function calls the one before, so the calls are k deep."], "q": "Elegant. What happens with 5,000 steps? Each one waits inside the next one, until Python stops with a RecursionError."}, {"n": "Best: a closure with a loop", "t": "O(k) per call", "s": "O(1)", "i": "<p>Return an inner function that goes through the steps in a loop.<\/p>", "c": "def pipeline(*steps):\n    def run(x):\n        for f in steps:\n            x = f(x)\n        return x\n    return run                           # the function itself, not its result\n", "k": ["k functions are called, one after the other.", "Space: one value. No call waits for another one."], "q": ""}], "why": "<p>The inner function is a <strong>closure<\/strong>: it remembers <code>steps<\/code>, although <code>pipeline<\/code> has already ended. This is the whole idea behind decorators, <code>sklearn<\/code> pipelines and the chains of LLM frameworks. If you build it with a generator <code>(f for f in fs)<\/code> in place of the tuple, the second call finds it empty. The fourth test checks that.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Chain Functions<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Chain Functions","file":"pipeline.py","code":"def pipeline(*steps):\n    def run(x):\n        for f in steps:\n            x = f(x)\n        return x\n    return run                           # the function itself, not its result","runs":[{"steps":[{"l":4,"n":"The next function is `strip`. Its result is 'Hi', and that is the input of the next one.","v":[["x",{"x":"'Hi'"}]]},{"l":4,"n":"The next function is `lower`. Its result is 'hi', and that is the input of the next one.","v":[["x",{"x":"'hi'"}]]},{"l":4,"n":"The next function is `len`. Its result is 2, and that is the input of the next one.","v":[["x",{"x":"2"}]]},{"l":5,"n":"All functions are done.","v":[["x",{"x":"2"}]]}],"res":"2","tab":null,"call":"pipeline(str.strip, str.lower, len)(\"  Hi \")","label":"Three steps"}]}</script></div>
+<p><code>functools.partial</code> is a ready-made closure. It fixes some arguments of a function:</p>
+<div class="io"><pre data-lang="python" data-file="partial"><code>from functools import partial
+to_binary = partial(int, base=2)
+print(to_binary("101"), to_binary("11"))</code></pre><pre data-lang="out" data-file="Output"><code>5 3</code></pre></div>
+<div class="say"><h4>"Closure or class?"</h4><p>"Both can remember something between calls. I take a closure for one function with a little state, and a class when there are several methods or when somebody wants to look at the state."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>return step()</code> in place of <code>return step</code>.</strong> With brackets, you return the result.</li>
+<li><strong>Forgetting <code>nonlocal</code>.</strong> You get an <code>UnboundLocalError</code>.</li>
+<li><strong>Too many positional arguments.</strong> Put a <code>*</code> before the settings, so that <code>f(data, True, False)</code> is not possible.</li>
+<li><strong>Using a name such as <code>list</code>, <code>id</code> or <code>sum</code></strong> for your own variable. Then the built-in one is hidden.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="pipeline">Chain Functions</a> <a class="solve" href="#problems" data-lab="memoize">Write a Cache Decorator</a></p>

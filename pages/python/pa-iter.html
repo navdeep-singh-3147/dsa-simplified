@@ -1,0 +1,105 @@
+<header class="ph"><div class="eb">Advanced Python · Basics</div><h1>Iterators</h1><p class="lead">Everything that works in a for loop follows one small rule with two methods. Know the rule, and you can make your own objects work there too.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A book and a bookmark. The <strong>book</strong> can be read many times, by many people. Each reader uses an own <strong>bookmark</strong>, which only moves forward.</p>
+<ul>
+<li>The book is an <strong>iterable</strong>: a list, a text, a dict, a file.</li>
+<li>The bookmark is an <strong>iterator</strong>. It knows one thing: "what comes next?"</li>
+</ul>
+<h2>What a for loop really does</h2>
+<div class="io"><pre data-lang="python" data-file="for, written by hand"><code>it = iter(["a", "b"])          # ask the book for a bookmark:  calls __iter__
+while True:
+    try:
+        x = next(it)           # the next page:                calls __next__
+    except StopIteration:      # the book is over
+        break
+    print(x, end=" ")</code></pre><pre data-lang="out" data-file="Output"><code>a b</code></pre></div>
+<table class="stack">
+<thead>
+<tr>
+<th></th>
+<th>Iterable</th>
+<th>Iterator</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Method</td>
+<td><code>__iter__</code></td>
+<td><code>__next__</code>, and <code>__iter__</code> that returns itself</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td><code>list</code>, <code>str</code>, <code>dict</code>, <code>range</code></td>
+<td><code>map</code>, <code>zip</code>, an open file, a generator</td>
+</tr>
+<tr>
+<td>How often?</td>
+<td>As often as you like</td>
+<td>Once</td>
+</tr>
+<tr>
+<td><code>len(x)</code></td>
+<td>Mostly</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="Who is what?"><code>a = [1, 2]
+it = iter(a)
+print(iter(a) is a, iter(it) is it)         # a list gives a new iterator, an iterator gives itself
+print(next(it), list(it), list(it))         # the rest, then nothing
+print(next(it, "empty"))                    # a default, in place of StopIteration</code></pre><pre data-lang="out" data-file="Output"><code>False True
+1 [2] []
+empty</code></pre></div>
+<div class="trick" ><h4>Trick: Is it an iterator? Ask iter(x) is x</h4><p>If it is true, you can go through it only once. So never loop twice over an argument before you know this. If you must, write <code>items = list(items)</code> first.</p></div>
+<h2>Write your own</h2>
+<div class="io"><pre data-lang="python" data-file="Book and bookmark in two classes"><code>class Countdown:                            # the book
+    def __init__(self, n):
+        self.n = n
+    def __iter__(self):
+        return CountdownIterator(self.n)    # a new bookmark for each loop
+
+class CountdownIterator:                    # the bookmark
+    def __init__(self, n):
+        self.n = n
+    def __iter__(self):
+        return self
+    def __next__(self):
+        if self.n == 0:
+            raise StopIteration
+        self.n -= 1
+        return self.n + 1
+
+c = Countdown(3)
+print(list(c), list(c))                     # works twice</code></pre><pre data-lang="out" data-file="Output"><code>[3, 2, 1] [3, 2, 1]</code></pre></div>
+<p>The second class is only needed to understand it. In real code, <code>__iter__</code> is a <a href="#pa-gen">generator</a>, and that is two lines:</p>
+<div class="io"><pre data-lang="python" data-file="The short way"><code>class Countdown:
+    def __init__(self, n):
+        self.n = n
+    def __iter__(self):
+        yield from range(self.n, 0, -1)
+
+c = Countdown(3)
+print(list(c), list(c), max(c), 2 in c)     # max, in and sum work too</code></pre><pre data-lang="out" data-file="Output"><code>[3, 2, 1] [3, 2, 1] 3 True</code></pre></div>
+<h2>Worked example</h2>
+<div class="lad" data-id="peekable"><script type="application/json">{"id": "peekable", "t": "Look at the Next Item", "app": [{"n": "Brute force: a list and an index", "t": "O(n) to start", "s": "O(n)", "i": "<p>Read everything into a list, and move an index.<\/p>", "c": "class Peekable:\n    def __init__(self, items):\n        self.items, self.i = list(items), 0\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.i == len(self.items):\n            raise StopIteration\n        self.i += 1\n        return self.items[self.i - 1]\n\n    def peek(self, default=None):\n        return self.items[self.i] if self.i < len(self.items) else default\n", "k": ["All items are read at the start. Then each call is one step.", "Space: all items."], "q": "Right, but it reads everything before the first item comes out. How many items do you really have to keep?"}, {"n": "Best: store one item", "t": "O(1) per call", "s": "O(1)", "i": "<p><code>peek<\/code> takes one item from the source and stores it. <code>__next__<\/code> first gives back the stored one.<\/p>", "c": "EMPTY = object()                                 # a mark that no item can be equal to\n\nclass Peekable:\n    def __init__(self, items):\n        self.it, self.saved = iter(items), EMPTY\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.saved is EMPTY:\n            return next(self.it)                 # raises StopIteration at the end, as it should\n        x, self.saved = self.saved, EMPTY\n        return x\n\n    def peek(self, default=None):\n        if self.saved is EMPTY:\n            self.saved = next(self.it, EMPTY)\n        return default if self.saved is EMPTY else self.saved\n", "k": ["Each call takes at most one item from the source.", "Space: one item."], "q": ""}], "why": "<p>An own object as a mark, <code>EMPTY = object()<\/code>, is called a <strong>sentinel<\/strong>. Nothing else in the world is equal to it. You need such an object whenever <code>None<\/code> can be a real value, for example in a cache. <code>peek<\/code> is useful when you read text piece by piece: a parser must see the next sign before it decides.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Look at the Next Item<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Look at the Next Item","file":"peekable.py","code":"EMPTY = object()                                 # a mark that no item can be equal to\n\nclass Peekable:\n    def __init__(self, items):\n        self.it, self.saved = iter(items), EMPTY\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.saved is EMPTY:\n            return next(self.it)                 # raises StopIteration at the end, as it should\n        x, self.saved = self.saved, EMPTY\n        return x\n\n    def peek(self, default=None):\n        if self.saved is EMPTY:\n            self.saved = next(self.it, EMPTY)\n        return default if self.saved is EMPTY else self.saved","runs":[{"steps":[{"l":11,"n":"`next`: nothing is stored. Take the next item from the source.","v":[["stored",{"x":"'nothing'"}]]},{"l":17,"n":"`peek`: nothing is stored. Take one item and store it.","v":[["stored",{"x":"'nothing'"}]]},{"l":18,"n":"Stored: 2.","v":[["stored",{"x":"2"}]]},{"l":17,"n":"`peek`: one item is already stored. Just look at it.","v":[["stored",{"x":"2"}]]},{"l":11,"n":"`next`: one item is stored. Give it out, and take nothing from the source.","v":[["stored",{"x":"2"}]]},{"l":13,"n":"2 goes out. Now nothing is stored.","v":[["stored",{"x":"'nothing'"}]]}],"res":"[1, 2, 2, 2]","tab":null,"call":"(lambda p: [next(p), p.peek(), p.peek(), next(p)])(Peekable([1, 2, 3]))","label":"Look twice, then take"}]}</script></div>
+<div class="trick" ><h4>Trick: An object of your own as a mark</h4><p><code>EMPTY = object()</code> and <code>x is EMPTY</code>. Use it when <code>None</code> can be a real value: in caches, for default arguments, and as the end mark of a queue.</p></div>
+<h2>Two forms of <code>iter</code> that few people know</h2>
+<p><code>iter(f, stop)</code> calls <code>f()</code> again and again, until it returns <code>stop</code>.</p>
+<div class="io"><pre data-lang="python" data-file="Read until the empty text"><code>import io
+file = io.StringIO("abcdefg")
+print(list(iter(lambda: file.read(3), "")))</code></pre><pre data-lang="out" data-file="Output"><code>['abc', 'def', 'g']</code></pre></div>
+<p>And the same iterator twice in <code>zip</code> makes pairs:</p>
+<div class="io"><pre data-lang="python" data-file="zip with one iterator"><code>it = iter([1, 2, 3, 4, 5, 6])
+print(list(zip(it, it)))                    # takes from the same bookmark twice</code></pre><pre data-lang="out" data-file="Output"><code>[(1, 2), (3, 4), (5, 6)]</code></pre></div>
+<div class="say"><h4>"What is the difference between an iterable and an iterator?"</h4><p>"An iterable can give me an iterator. The iterator holds the place and gives the next item. A list is iterable, but it is not an iterator, so I can loop over it as often as I want."</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>return self</code> in the class with the data.</strong> Then a second loop, or two loops inside each other, disturb each other.</li>
+<li><strong>Forgetting <code>StopIteration</code>.</strong> The loop never ends.</li>
+<li><strong>Testing <code>if it:</code></strong> for an iterator. It is always true, also when it is empty.</li>
+<li><strong><code>zip</code> with different lengths</strong> loses the rest without a warning. Use <code>strict=True</code>.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="peekable">Look at the Next Item</a> <a class="solve" href="#problems" data-lab="flat_items">Flatten Nested Lists, One at a Time</a></p>

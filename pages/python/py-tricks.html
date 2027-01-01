@@ -1,0 +1,130 @@
+<header class="ph"><div class="eb">Core Python · Revise</div><h1>All core Python tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Code in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Job</th>
+<th>The line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#py-names">Safe default list</a></td>
+<td><code>out = [] if out is None else out</code></td>
+</tr>
+<tr>
+<td><a href="#py-names">Copy</a></td>
+<td><code>a[:]</code> for one level, <code>copy.deepcopy(a)</code> for all</td>
+</tr>
+<tr>
+<td><a href="#py-func">Pass on all arguments</a></td>
+<td><code>f(*args, **kwargs)</code></td>
+</tr>
+<tr>
+<td><a href="#py-func">Store the loop value</a></td>
+<td><code>lambda i=i: i</code></td>
+</tr>
+<tr>
+<td><a href="#py-lambda">Sort down, then up</a></td>
+<td><code>key=lambda r: (-r[1], r[0])</code></td>
+</tr>
+<tr>
+<td><a href="#py-lambda">Key with the largest value</a></td>
+<td><code>max(d, key=d.get)</code></td>
+</tr>
+<tr>
+<td><a href="#py-lambda">Turn a table</a></td>
+<td><code>zip(*rows)</code></td>
+</tr>
+<tr>
+<td><a href="#py-comp">Remove duplicates, keep the order</a></td>
+<td><code>list(dict.fromkeys(xs))</code></td>
+</tr>
+<tr>
+<td><a href="#py-comp">Group</a></td>
+<td><code>groups = defaultdict(list)</code></td>
+</tr>
+<tr>
+<td><a href="#py-comp">Join two dicts</a></td>
+<td><code>a \| b</code></td>
+</tr>
+<tr>
+<td><a href="#py-class">Second way to build an object</a></td>
+<td><code>@classmethod def from_x(cls, ...)</code></td>
+</tr>
+<tr>
+<td><a href="#py-errors">Keep the first error</a></td>
+<td><code>raise MyError(...) from e</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>Names, objects and copies</h3>
+<ul>
+<li><strong>New object or the same one?</strong> Ask this for every line. <code>append</code>, <code>sort</code>, <code>x[0] = 1</code> and <code>+=</code> on a list change the same object. <code>a + b</code>, <code>a[:]</code>, <code>sorted(a)</code> and a comprehension make a new one. <a href="#py-names">Open</a></li>
+<li><strong>Remember before you go in.</strong> Store the new object in <code>seen</code> <strong>before</strong> you copy its content. The same trick copies a <a href="#gr-basics">graph with cycles</a> and a linked list with random pointers. <a href="#py-names">Open</a></li>
+</ul>
+<h3>Functions, arguments, closures</h3>
+<ul>
+<li><strong>Pass everything on.</strong> <code>def wrapper(*args, **kwargs): return f(*args, **kwargs)</code> takes any arguments and gives them to <code>f</code> unchanged. This line is in every <a href="#pa-deco">decorator</a>. <a href="#py-func">Open</a></li>
+<li><strong>i=i stores the value now.</strong> The same trap appears with buttons, threads and callbacks that are made in a loop. Say why: "a default value is computed when the function is made." So the trap of the last page is the cure here. <a href="#py-func">Open</a></li>
+</ul>
+<h3>lambda, map, filter, sort keys</h3>
+<ul>
+<li><strong>map for a function that exists, comprehension for the rest.</strong> <code>list(map(int, line.split()))</code> is short and clear. <code>map(lambda x: x * 2, xs)</code> is longer than the comprehension. Say this rule when they ask which one is better. <a href="#py-lambda">Open</a></li>
+<li><strong>A tuple as key, and a minus for "down".</strong> Python compares tuples from left to right. So the most important thing comes first. The minus works only for numbers. <a href="#py-lambda">Open</a></li>
+</ul>
+<h3>Comprehensions, collections</h3>
+<ul>
+<li><strong>Stop at two.</strong> More than two <code>for</code> or a long condition: write a normal loop. Interviewers like short code only as long as they can read it. <a href="#py-comp">Open</a></li>
+<li><strong>defaultdict also creates keys when you only look.</strong> <code>if d["x"]:</code> makes the key "x". To look without creating it, write <code>d.get("x")</code> or <code>"x" in d</code>. <a href="#py-comp">Open</a></li>
+</ul>
+<h3>Classes and special methods</h3>
+<ul>
+<li><strong><strong>eq</strong> and <strong>hash</strong> belong together.</strong> Equal objects must have equal hashes. If you write only <code>__eq__</code>, Python sets the hash to <code>None</code>, and your objects can no longer be in a set. <a href="#py-class">Open</a></li>
+<li><strong><strong>lt</strong> is enough to sort.</strong> <code>sorted</code>, <code>min</code> and <code>heapq</code> only use <code>&lt;</code>. So one method, <code>__lt__</code>, makes your objects sortable. For all comparisons, use <code>functools.total_ordering</code>. <a href="#py-class">Open</a></li>
+</ul>
+<h3>Errors, types and tests</h3>
+<ul>
+<li><strong>Catch little, and catch it late.</strong> Put only the line that can fail into <code>try</code>, and name the error. Catch it where you can <strong>do</strong> something about it. If you cannot, let it go up. <a href="#py-errors">Open</a></li>
+<li><strong>Take the general, return the exact.</strong> Accept <code>Iterable</code> or <code>Sequence</code>, so that lists, tuples and generators fit. Return <code>list</code> or <code>dict</code>, so that the caller knows what to expect. <a href="#py-errors">Open</a></li>
+</ul>
+<h2>Questions with a short answer</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Question</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>is</code> or <code>==</code>?</td>
+<td>Same object, or same value</td>
+</tr>
+<tr>
+<td>List or tuple?</td>
+<td>A tuple cannot change, so it can be a key</td>
+</tr>
+<tr>
+<td><code>sort</code> or <code>sorted</code>?</td>
+<td>Changes the list and returns <code>None</code>, or returns a new list</td>
+</tr>
+<tr>
+<td><code>*args</code>, <code>**kwargs</code>?</td>
+<td>The other arguments, as a tuple and as a dict</td>
+</tr>
+<tr>
+<td><code>@classmethod</code> or <code>@staticmethod</code>?</td>
+<td>Gets the class, or gets nothing</td>
+</tr>
+<tr>
+<td>Shallow or deep copy?</td>
+<td>Inner objects are shared, or copied too</td>
+</tr>
+<tr>
+<td><code>__str__</code> or <code>__repr__</code>?</td>
+<td>For users, or for developers. Write <code>__repr__</code> first</td>
+</tr>
+</tbody>
+</table>

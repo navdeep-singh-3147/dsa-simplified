@@ -1,0 +1,185 @@
+<header class="ph"><div class="eb">Core Python · Patterns</div><h1>Classes and special methods</h1><p class="lead">Practical rounds often ask for a small class. Here is everything you need, from __init__ to @property.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>A class is a plan for a house, an object is a house. All houses share the plan (the methods), but each has its own furniture (the values in <code>self</code>).</p>
+<div class="io"><pre data-lang="python" data-file="A small class"><code>class Account:
+    bank = "City Bank"                       # belongs to the class: one for all
+
+    def __init__(self, owner, money=0):
+        self.owner, self.money = owner, money       # belongs to this object
+
+    def pay_in(self, amount):
+        if amount &lt;= 0:
+            raise ValueError("amount must be positive")
+        self.money += amount
+        return self                          # so that calls can be joined
+
+a = Account("Ann").pay_in(50).pay_in(20)
+print(a.owner, a.money, a.bank)
+print(Account.pay_in(a, 1).money)            # a.pay_in(1) is short for this</code></pre><pre data-lang="out" data-file="Output"><code>Ann 70 City Bank
+71</code></pre></div>
+<h2>Special methods: speak Python's language</h2>
+<p>Python calls them for you. Their names have two underscores on each side, so people call them "dunder" methods.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>You write</th>
+<th>Python calls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>print(x)</code>, <code>repr(x)</code></td>
+<td><code>__str__</code>, otherwise <code>__repr__</code></td>
+</tr>
+<tr>
+<td><code>x == y</code>, <code>x &lt; y</code></td>
+<td><code>__eq__</code>, <code>__lt__</code></td>
+</tr>
+<tr>
+<td><code>x in {...}</code> or as a key</td>
+<td><code>__hash__</code>, then <code>__eq__</code></td>
+</tr>
+<tr>
+<td><code>x + y</code>, <code>2 * x</code></td>
+<td><code>__add__</code>, <code>__rmul__</code></td>
+</tr>
+<tr>
+<td><code>len(x)</code>, <code>if x:</code></td>
+<td><code>__len__</code>, or <code>__bool__</code> first</td>
+</tr>
+<tr>
+<td><code>x[i]</code>, <code>x[i] = v</code></td>
+<td><code>__getitem__</code>, <code>__setitem__</code></td>
+</tr>
+<tr>
+<td><code>for a in x</code></td>
+<td><code>__iter__</code></td>
+</tr>
+<tr>
+<td><code>x(3)</code></td>
+<td><code>__call__</code></td>
+</tr>
+<tr>
+<td><code>with x:</code></td>
+<td><code>__enter__</code>, <code>__exit__</code></td>
+</tr>
+</tbody>
+</table>
+<div class="lad" data-id="vector_class"><script type="application/json">{"id": "vector_class", "t": "A Vector Class", "app": [{"n": "Best: special methods on a tuple", "t": "O(n) per operation", "s": "O(n)", "i": "<p>Each operator calls one short method. <code>__rmul__<\/code> is the same as <code>__mul__<\/code>.<\/p>", "c": "class Vec:\n    def __init__(self, *v):\n        self.v = v\n\n    def __repr__(self):\n        return f\"Vec({', '.join(map(str, self.v))})\"\n\n    def __eq__(self, other):\n        return self.v == other.v if isinstance(other, Vec) else NotImplemented\n\n    def __hash__(self):\n        return hash(self.v)                          # equal vectors must have equal hashes\n\n    def __add__(self, other):\n        if not isinstance(other, Vec):\n            return NotImplemented\n        return Vec(*(a + b for a, b in zip(self.v, other.v, strict=True)))\n\n    def __mul__(self, k):\n        return Vec(*(a * k for a in self.v))\n    __rmul__ = __mul__\n\n    def __len__(self):\n        return len(self.v)\n\n    def __getitem__(self, i):\n        return self.v[i]                             # also makes `for x in v` work\n", "k": ["Every operation touches each number once.", "Space: one tuple for each vector."], "q": ""}], "why": "<p>Returning <code>NotImplemented<\/code> is not the same as raising an error. It tells Python: \"I cannot do this, ask the other object.\" Only if both say no, you get a <code>TypeError<\/code>. That is also how <code>3 * v<\/code> finds your <code>__rmul__<\/code>. With <code>__getitem__<\/code> or <code>__iter__<\/code>, the loop works. With <code>__len__<\/code>, an empty vector counts as false in an <code>if<\/code>.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>A Vector Class<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"A Vector Class","file":"vector_class.py","code":"class Vec:\n    def __init__(self, *v):\n        self.v = v\n\n    def __repr__(self):\n        return f\"Vec({', '.join(map(str, self.v))})\"\n\n    def __eq__(self, other):\n        return self.v == other.v if isinstance(other, Vec) else NotImplemented\n\n    def __hash__(self):\n        return hash(self.v)                          # equal vectors must have equal hashes\n\n    def __add__(self, other):\n        if not isinstance(other, Vec):\n            return NotImplemented\n        return Vec(*(a + b for a, b in zip(self.v, other.v, strict=True)))\n\n    def __mul__(self, k):\n        return Vec(*(a * k for a in self.v))\n    __rmul__ = __mul__\n\n    def __len__(self):\n        return len(self.v)\n\n    def __getitem__(self, i):\n        return self.v[i]                             # also makes `for x in v` work","runs":[{"steps":[{"l":3,"n":"Make a vector with [1, 2]. The star collects all arguments in a tuple.","v":[["v",{"a":["1","2"]}],["self.v",{"a":["1","2"]}]]},{"l":20,"n":"`3 * v`: the number 3 does not know vectors, so Python asks the right side. `__rmul__` is the same method.","v":[["self.v",{"a":["1","2"]}]]},{"l":3,"n":"Make a vector with [3, 6]. The star collects all arguments in a tuple.","v":[["v",{"a":["3","6"]}],["self.v",{"a":["3","6"]}]]},{"l":3,"n":"Make a vector with [3, 4]. The star collects all arguments in a tuple.","v":[["v",{"a":["3","4"]}],["self.v",{"a":["3","4"]}]]},{"l":15,"n":"`+` calls `__add__`. Both sides are vectors.","v":[["self.v",{"a":["3","6"]}]]},{"l":3,"n":"Make a vector with [6, 10]. The star collects all arguments in a tuple.","v":[["v",{"a":["6","10"]}],["self.v",{"a":["6","10"]}]]}],"res":"Vec(6, 10)","tab":null,"call":"3 * Vec(1, 2) + Vec(3, 4)","label":"Which method is called when?"}]}</script></div>
+<div class="trick" ><h4>Trick: <strong>eq</strong> and <strong>hash</strong> belong together</h4><p>Equal objects must have equal hashes. If you write only <code>__eq__</code>, Python sets the hash to <code>None</code>, and your objects can no longer be in a set.</p></div>
+<div class="trick" ><h4>Trick: <strong>lt</strong> is enough to sort</h4><p><code>sorted</code>, <code>min</code> and <code>heapq</code> only use <code>&lt;</code>. So one method, <code>__lt__</code>, makes your objects sortable. For all comparisons, use <code>functools.total_ordering</code>.</p></div>
+<h2>Three kinds of methods</h2>
+<table class="stack">
+<thead>
+<tr>
+<th></th>
+<th>First argument</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Normal method</td>
+<td><code>self</code>: the object</td>
+<td>Everything that uses its values</td>
+</tr>
+<tr>
+<td><code>@classmethod</code></td>
+<td><code>cls</code>: the class</td>
+<td>Another way to <strong>make</strong> an object</td>
+</tr>
+<tr>
+<td><code>@staticmethod</code></td>
+<td>nothing</td>
+<td>A helper that only belongs here by topic</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="All three, and a property"><code>class Model:
+    def __init__(self, layers):
+        self.layers = layers
+
+    @classmethod
+    def from_text(cls, text):                # a second way to build one
+        return cls([int(x) for x in text.split("-")])
+
+    @staticmethod
+    def weights(a, b):
+        return a * b + b
+
+    @property
+    def size(self):                          # looks like a value, runs like a method
+        return sum(self.weights(a, b) for a, b in zip(self.layers, self.layers[1:]))
+
+m = Model.from_text("4-8-2")
+print(m.layers, m.size)                      # m.size without ()</code></pre><pre data-lang="out" data-file="Output"><code>[4, 8, 2] 58</code></pre></div>
+<p><strong>Why <code>cls</code> and not <code>Model</code>?</strong> A subclass that calls <code>from_text</code> then gets an object of the <strong>subclass</strong>.</p>
+<h2>dataclass: less typing</h2>
+<div class="io"><pre data-lang="python" data-file="Write only the fields"><code>from dataclasses import dataclass, field
+
+@dataclass(order=True)
+class Job:
+    priority: int
+    name: str = field(compare=False)
+    tags: list = field(default_factory=list, compare=False)     # a new list for each object
+
+a, b = Job(2, "train"), Job(1, "test", ["fast"])
+print(a)
+print(a == Job(2, "other"), min(a, b).name)</code></pre><pre data-lang="out" data-file="Output"><code>Job(priority=2, name='train', tags=[])
+True test</code></pre></div>
+<p>It writes <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code> for you. <code>frozen=True</code> makes the objects unchangeable, so they can be keys. <code>slots=True</code> saves memory. A plain <code>tags: list = []</code> is refused with an error, because it would be the shared-list trap.</p>
+<h2>Inheritance</h2>
+<div class="io"><pre data-lang="python" data-file="super and the order of the search"><code>class Base:
+    def __init__(self, name):
+        self.name = name
+    def run(self):
+        return f"{self.name}: load &gt; {self.step()} &gt; save"      # calls the method of the subclass
+    def step(self):
+        raise NotImplementedError
+
+class Clean(Base):
+    def __init__(self, name, limit):
+        super().__init__(name)               # first the part of the parent
+        self.limit = limit
+    def step(self):
+        return f"cut at {self.limit}"
+
+print(Clean("texts", 100).run())
+
+class A:
+    def hi(self): return "A"
+class B(A):
+    def hi(self): return "B" + super().hi()
+class C(A):
+    def hi(self): return "C" + super().hi()
+class D(B, C):
+    pass
+print(D().hi(), [k.__name__ for k in D.__mro__])</code></pre><pre data-lang="out" data-file="Output"><code>texts: load &gt; cut at 100 &gt; save
+BCA ['D', 'B', 'C', 'A', 'object']</code></pre></div>
+<p><code>__mro__</code> is the order in which Python searches. <code>super()</code> means "the next one in this order", and that is not always the parent: in <code>B</code>, it calls <code>C</code>.</p>
+<p>An <strong>abstract</strong> class cannot be used directly. It says what every subclass must have:</p>
+<div class="io"><pre data-lang="python" data-file="The error comes early"><code>from abc import ABC, abstractmethod
+
+class Retriever(ABC):
+    @abstractmethod
+    def search(self, query): ...
+
+class Broken(Retriever):
+    pass
+try:
+    Broken()
+except TypeError as e:
+    print("TypeError: search is missing")</code></pre><pre data-lang="out" data-file="Output"><code>TypeError: search is missing</code></pre></div>
+<div class="say"><h4>"Inheritance or composition?"</h4><p>"I use inheritance only if the new class really <strong>is</strong> a kind of the old one. Otherwise I give the object its parts as arguments: <code>Search(retriever, ranker)</code>. Then I can change one part, and use a fake one in a test."</p></div>
+<h2>Memory: <code>__slots__</code></h2>
+<p>Each normal object has its own dict for its values. With <code>__slots__ = ("x", "y")</code>, it has fixed places. That saves much memory with millions of objects, and a typing mistake such as <code>p.z = 1</code> raises an error.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>A list in the class body.</strong> All objects share it.</li>
+<li><strong>Forgetting <code>super().__init__()</code>.</strong> In PyTorch, this gives an error at the first layer.</li>
+<li><strong><code>__str__</code> but no <code>__repr__</code>.</strong> In a list, you then see <code>&lt;Job object at 0x...&gt;</code>. Write <code>__repr__</code> first.</li>
+<li><strong>Getters and setters for everything.</strong> Use a plain value, and change it to a <code>@property</code> only when you need a check.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="vector_class">A Vector Class</a> <a class="solve" href="#problems" data-lab="lru_cache">LRU Cache</a> <a class="solve" href="#problems" data-lab="peekable">Look at the Next Item</a></p>

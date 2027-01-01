@@ -212,7 +212,7 @@ def page(p):
     if m:
         o='';last=None
         for a,h,x in sorted(TRICKS,key=lambda x:list(TITLES).index(x[0])):
-            if topic(a)!=m[1] and not (m[1]==TOPICS[0] and topic(a)=='AI and ML'):continue
+            if topic(a)!=m[1] and not (m[1]=="Arrays" and topic(a)=='AI and ML'):continue
             if a!=last:o+=f'\n\n### {TITLES[a]}\n\n';last=a
             x=re.sub(r'HOLD(\d+)X','',x).replace('\n',' ').strip()
             o+=f'- **{h}{"" if h[-1] in ".?!" else "."}** {x} [Open](#{a})\n'
@@ -233,7 +233,7 @@ import helpers
 HELP=helpers.BASE+helpers.NODES
 TOPICS=[t['t'] for s in __import__('nav').NAVS['python']['sections'] for t in s.get('topics',[])]
 def topic(pid):
-    w=WHERE.get(pid,'').split(' / ')[0];return w if w in TOPICS else 'AI and ML' if w=='AI and ML coding' else TOPICS[0]
+    w=WHERE.get(pid,'').split(' / ')[0];return w if w in TOPICS else 'AI and ML' if w=='AI and ML coding' else "Arrays"
 def labs():
     """problems.txt -> LABS. Every reference solution must pass its own tests, and every starter must fail them."""
     raw=text('problems')
@@ -279,7 +279,7 @@ def drills():
     import io,contextlib
     for part in re.split(r'^## ',text('drills'),flags=re.M)[1:]:
         h,b=part.split('\n',1);k,t,*tp=[x.strip() for x in h.split(' | ')];code,*r=re.split(r'^---(\w+)\n',b,flags=re.M);D={a:v.strip('\n') for a,v in zip(r[::2],r[1::2])};code=code.strip('\n')
-        d=dict(id=k+'-'+re.sub(r'\W+','-',t.lower()).strip('-'),k=k,t=t,tp=tp[0] if tp else TOPICS[0],c=code,why=md(D['why']));assert d['tp'] in TOPICS,t
+        d=dict(id=k+'-'+re.sub(r'\W+','-',t.lower()).strip('-'),k=k,t=t,tp=tp[0] if tp else "Arrays",c=code,why=md(D['why']));assert d['tp'] in TOPICS,t
         if k=='predict':
             f=io.StringIO()
             with contextlib.redirect_stdout(f):q={};exec(HELP,q);exec(code,q)

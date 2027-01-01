@@ -1,0 +1,685 @@
+@topic Advanced Python
+#### sliding_windows | Windows over a Stream | - | Generators | must | 15 | pa-gen
+`windows(items, n)` gives every group of `n` neighbours as a tuple, one after the other. `items` can be a list, a file or an **endless** stream. So do not read it to the end, and do not keep more than `n` items. If there are fewer than `n` items, give nothing.
+
+```
+list(windows("abcd", 2))  ->  [("a", "b"), ("b", "c"), ("c", "d")]
+```
+== hints
+You cannot use slices, because a stream has no length and no index.
+Which items do you need for the next window? All of the last one, except the first.
+`deque(maxlen=n)` throws away the oldest item by itself. And `yield` gives a window without ending the function.
+== tests
+list(windows("abcd", 2)) -> [("a", "b"), ("b", "c"), ("c", "d")]
+list(windows(iter([1, 2, 3]), 3)) -> [(1, 2, 3)]
+list(windows([1, 2], 3)) -> []
+list(windows([5, 6], 1)) -> [(5,), (6,)]
+big: next(windows(iter(int, 1), 3)) -> (0, 0, 0)
+== why
+The last test uses an endless stream: `iter(int, 1)` gives zeros for ever. A function with `return` can never finish it, a generator can. Give out `tuple(last)` and not the deque itself. Otherwise all your windows are the same object, and it changes with every step.
+== ask
+Can I ask for the length? | No, it can be a stream.
+What if there are fewer than n items? | Then there is no window.
+== way Brute force: read everything, then slice | O(L · n) | O(L)
+Turn the input into a list and cut out each window.
+---code
+def windows(items, n):
+    items = list(items)
+    return iter([tuple(items[i:i + n]) for i in range(len(items) - n + 1)])
+---count
+`L` is the number of items. About L windows with n items each.
+Space: all items, and all windows.
+---next
+Fine for a small list. Now the input is a log file with 50 GB, or it never ends.
+== best O(L · n) | O(n) | Best: a generator with a deque
+Keep only the last n items. Each time the deque is full, give it out with `yield`.
+---count
+Each item goes in and out once, and each window is copied to a tuple with n items.
+Space: n items, no matter how long the stream is.
+== run
+run: list(windows("abcd", 2)) | Four letters
+---
+from collections import deque
+
+def windows(items, n):
+    last = deque(maxlen=n)
+    for x in items:
+        last.append(x)                   #: Read "{x}". A full deque drops its oldest item by itself: {list(last)}.
+        if len(last) == n:               #: The window is full. || Not enough items yet. Read the next one.
+            yield tuple(last)            #: Give out {tuple(last)}. The function stops here, until somebody asks for the next one.
+#### peekable | Look at the Next Item | 284 | Iterators | must | 20 | pa-iter
+Write a class `Peekable(items)`. It is an iterator: `next(p)` gives the next item, and it works in a `for` loop. In addition, `p.peek(default)` returns the next item **without** taking it. At the end, `peek` returns `default` (`None`, if nothing is given).
+
+`items` can be an endless stream, and it can contain `None`.
+== hints
+An iterator needs two methods: `__iter__` returns itself, `__next__` gives an item or raises `StopIteration`.
+To look at an item, you must take it from the source. Where do you put it then?
+How do you mark "nothing is stored"? `None` does not work, because it can be a real item. Use an object of your own.
+== tests
+(lambda p: [next(p), p.peek(), p.peek(), next(p), list(p)])(Peekable([1, 2, 3])) -> [1, 2, 2, 2, [3]]
+list(Peekable("abc")) -> ["a", "b", "c"]
+(lambda p: [p.peek("end"), list(p), p.peek("end")])(Peekable([])) -> ["end", [], "end"]
+(lambda p: [p.peek("end"), list(p)])(Peekable([None, 1])) -> [None, [None, 1]]
+big: (lambda p: [p.peek(), next(p), p.peek()])(Peekable(iter(int, 1))) -> [0, 0, 0]
+== why
+An own object as a mark, `EMPTY = object()`, is called a **sentinel**. Nothing else in the world is equal to it. You need such an object whenever `None` can be a real value, for example in a cache. `peek` is useful when you read text piece by piece: a parser must see the next sign before it decides.
+== ask
+Can `None` be an item? | Yes.
+What does `peek` do at the end? | It returns the default and raises nothing.
+== way Brute force: a list and an index | O(n) to start | O(n)
+Read everything into a list, and move an index.
+---code
+class Peekable:
+    def __init__(self, items):
+        self.items, self.i = list(items), 0
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.i == len(self.items):
+            raise StopIteration
+        self.i += 1
+        return self.items[self.i - 1]
+
+    def peek(self, default=None):
+        return self.items[self.i] if self.i < len(self.items) else default
+---count
+All items are read at the start. Then each call is one step.
+Space: all items.
+---next
+Right, but it reads everything before the first item comes out. How many items do you really have to keep?
+== best O(1) per call | O(1) | Best: store one item
+`peek` takes one item from the source and stores it. `__next__` first gives back the stored one.
+---count
+Each call takes at most one item from the source.
+Space: one item.
+== run
+trace: peek, __next__
+hide: self, default, x
+show: stored="nothing" if self.saved is EMPTY else self.saved
+run: (lambda p: [next(p), p.peek(), p.peek(), next(p)])(Peekable([1, 2, 3])) | Look twice, then take
+---
+EMPTY = object()                                 # a mark that no item can be equal to
+
+class Peekable:
+    def __init__(self, items):
+        self.it, self.saved = iter(items), EMPTY
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.saved is EMPTY:                  #: `next`: nothing is stored. Take the next item from the source. || `next`: one item is stored. Give it out, and take nothing from the source.
+            return next(self.it)                 # raises StopIteration at the end, as it should
+        x, self.saved = self.saved, EMPTY        #: {x} goes out. Now nothing is stored.
+        return x
+
+    def peek(self, default=None):
+        if self.saved is EMPTY:                  #: `peek`: nothing is stored. Take one item and store it. || `peek`: one item is already stored. Just look at it.
+            self.saved = next(self.it, EMPTY)    #: Stored: {self.saved if self.saved is not EMPTY else "nothing, the source is empty"}.
+        return default if self.saved is EMPTY else self.saved
+#### flat_items | Flatten Nested Lists, One at a Time | 341 | Generators | extra | 18 | pa-gen
+`flat(x)` gives all values of a nested list, one after the other, from left to right. Lists can be inside lists at any depth, also 5,000 levels deep. Texts are values, and are not split.
+== hints
+With a generator, a recursive call gives you another generator. How do you pass on all its items?
+`yield from flat(item)` does it. What is the limit of recursion?
+In place of the call stack, keep your own stack, with one **iterator** for each open list.
+== tests
+list(flat([1, [2, [3, []]], 4])) -> [1, 2, 3, 4]
+list(flat([])) -> []
+list(flat(["ab", ["c"]])) -> ["ab", "c"]
+next(flat([[[7]], 1])) -> 7
+big: list(flat(__import__("functools").reduce(lambda a, _: [a], range(5000), 7))) -> [7]
+== why
+An iterator remembers its place. So when an inner list is finished, the outer one goes on exactly where it was, without an index. The same idea walks through a tree of folders or through JSON. With `yield from`, each item also passes through all levels above it, so very deep data costs more.
+== ask
+How deep can it be? | Very deep. Recursion may not be enough.
+Are tuples also split? | No, only lists.
+== way First version: yield from | O(n · depth) | O(depth)
+For each list inside, call yourself and pass on everything that comes.
+---code
+def flat(x):
+    for item in x:
+        if isinstance(item, list):
+            yield from flat(item)
+        else:
+            yield item
+---count
+Each value is passed up through all open levels.
+Space: one open generator for each level. At about 1,000 levels, Python stops.
+---next
+Five lines, and most people stop here. What if the nesting is 5,000 levels deep?
+== best O(n) | O(depth) | Best: a stack of iterators
+Look at the iterator on top of the stack. It gives a value, or a list that goes on top, or it is finished and is removed.
+---count
+Each list goes onto the stack once, each value comes out directly.
+Space: one iterator for each open list.
+== run
+hide: x, stack, item, END
+show: open lists=len(stack)
+run: list(flat([1, [2, [3]], 4])) | Three levels
+---
+def flat(x):
+    END = object()
+    stack = [iter(x)]
+    while stack:
+        item = next(stack[-1], END)          #: Ask the top list for its next item.
+        if item is END:                      #: The top list is finished. Go back to the one below. || It gives {item}.
+            stack.pop()
+        elif isinstance(item, list):         #: That is a list. Put it on top, and go on inside it. || That is a value.
+            stack.append(iter(item))
+        else:
+            yield item                       #: Give out {item}.
+#### memoize | Write a Cache Decorator | - | Decorators | must | 20 | pa-deco
+Write a decorator `memoize`. The decorated function runs only **once** for the same arguments. After that, the stored result is returned.
+
+- It works with normal and with named arguments. `f(a=1, b=2)` and `f(b=2, a=1)` are the same call
+- The result `None` is stored as well
+- The name of the function stays: `memoize(len).__name__` is `"len"`
+== hints
+A decorator takes a function and returns a new one. Where does the store live, so that it is still there at the next call?
+`def wrapper(*args, **kwargs)` takes any arguments. What can be the key of a dict?
+`functools.wraps(f)` copies the name and the description.
+== tests
+(lambda log: (lambda f: [f(2), f(2), f(3), log])(memoize(lambda x: log.append(x) or x * x)))([]) -> [4, 4, 9, [2, 3]]
+(lambda log: (lambda f: [f(1), f(1), len(log)])(memoize(lambda x: log.append(x))))([]) -> [None, None, 1]
+(lambda log: (lambda f: [f(a=1, b=2), f(b=2, a=1), len(log)])(memoize(lambda a, b: log.append(1) or a + b)))([]) -> [3, 3, 1]
+memoize(len).__name__ -> "len"
+(lambda f, g: (f(1), g(1)))(memoize(lambda x: "f"), memoize(lambda x: "g")) -> ("f", "g")
+== why
+Use `if key not in store`, and not `store.get(key) is None`. Otherwise a stored `None` is computed again. In real code, take `functools.lru_cache(maxsize=1000)`: it has a limit. Two warnings: lists and dicts cannot be keys, and on a **method** the store also holds `self`, so the objects are never freed.
+== ask
+Can all arguments be keys of a dict? | Yes. I would mention that lists cannot.
+Is there a limit for the store? | Not here. In production, always.
+== way Brute force: a list of old calls | O(calls) per call | O(calls)
+Store each call in a list, and search the list before you run the function.
+---code
+from functools import wraps
+
+def memoize(f):
+    done = []
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        for a, k, result in done:
+            if a == args and k == kwargs:
+                return result
+        result = f(*args, **kwargs)
+        done.append((args, kwargs, result))
+        return result
+    return wrapper
+---count
+Every call is compared with all stored calls.
+Space: one entry for each different call.
+---next
+It works, and even for lists as arguments. But the search grows with each call. What finds a key in one step?
+== best O(1) per call | O(calls) | Best: a dict in a closure
+The key is the tuple of the arguments, plus the named ones in a fixed order.
+---count
+One lookup in a dict. The function itself runs only for new arguments.
+Space: one entry for each different call.
+== run
+trace: wrapper
+hide: args, kwargs
+run: (lambda f: [f(3), f(3), f(4)])(memoize(lambda x: x * x)) | The second call is free
+---
+from functools import wraps
+
+def memoize(f):
+    store = {}                                   # lives as long as the wrapper
+    @wraps(f)                                    # keeps the name and the description
+    def wrapper(*args, **kwargs):
+        key = (args, tuple(sorted(kwargs.items())))      #: The key of this call is {key}.
+        if key not in store:                     #: It is new. Run the real function. || It is in the store. The real function does not run.
+            store[key] = f(*args, **kwargs)      #: Store the result {store[key]}.
+        return store[key]
+    return wrapper
+#### retry_on | A Decorator with Arguments | - | Decorators | must | 20 | pa-deco
+Write `retry_on(error, tries)`, so that it can be used like this:
+
+```
+@retry_on(TimeoutError, tries=3)
+def ask(): ...
+```
+
+If the function raises `error`, call it again, at most `tries` calls in total. After the last one, the error goes out. Other errors go out at once. The name of the function stays.
+== hints
+`@retry_on(...)` is a **call** first. What must this call return, so that it can take the function?
+You need three levels: the settings, the function, and the arguments of each call.
+`raise` without a name raises the current error again.
+== start
+def play(script, **kw):
+    """Helper for the tests: each call gives the next item of the script."""
+    script = iter(script)
+    @retry_on(TimeoutError, **kw)
+    def ask():
+        item = next(script)
+        if isinstance(item, type):
+            raise item()
+        return item
+    try:
+        return ask()
+    except (TimeoutError, ValueError) as e:
+        return type(e).__name__
+
+def retry_on(error, tries=3):
+    # write your code here
+    pass
+== tests
+play([TimeoutError, TimeoutError, "ok"]) -> "ok"
+play([TimeoutError] * 9, tries=2) -> "TimeoutError"
+play([ValueError, "ok"]) -> "ValueError"
+play(["ok"], tries=1) -> "ok"
+retry_on(TimeoutError)(len).__name__ -> "len"
+retry_on(TimeoutError)(max)(3, 9, 4) -> 9
+== why
+Count the levels aloud: "settings, function, arguments". Without the brackets, `@retry_on` would give the function as `error`, and that is the most common mistake. Many libraries allow both forms: they check whether the first argument is callable. For waiting between the calls, see [Reliable calls](#pt-reliable).
+== ask
+Do I wait between the calls? | Not here.
+Can `error` be a tuple of errors? | Yes, `except` takes both.
+== way First version: a class | O(tries) calls | O(1)
+An object can be called too, if its class has `__call__`. The settings are stored in `__init__`.
+---code
+from functools import wraps
+
+def play(script, **kw):
+    script = iter(script)
+    @retry_on(TimeoutError, **kw)
+    def ask():
+        item = next(script)
+        if isinstance(item, type):
+            raise item()
+        return item
+    try:
+        return ask()
+    except (TimeoutError, ValueError) as e:
+        return type(e).__name__
+
+class retry_on:
+    def __init__(self, error, tries=3):
+        self.error, self.tries = error, tries
+
+    def __call__(self, f):
+        @wraps(f)
+        def wrapper(*args, **kwargs):
+            for left in range(self.tries - 1, -1, -1):
+                try:
+                    return f(*args, **kwargs)
+                except self.error:
+                    if not left:
+                        raise
+        return wrapper
+---count
+At most `tries` calls of the function.
+Space: the two settings.
+---next
+Good, and useful when the decorator must remember much. Can you write it only with functions? Most people expect that form.
+== best O(tries) calls | O(1) | Best: three functions inside each other
+The outer one takes the settings, the middle one the function, the inner one the arguments.
+---count
+At most `tries` calls of the function.
+Space: the closure holds the two settings and the function.
+== run
+trace: wrapper
+hide: args, kwargs, error
+run: play([TimeoutError, TimeoutError, "ok"]) | The third call works
+---
+from functools import wraps
+
+def play(script, **kw):
+    script = iter(script)
+    @retry_on(TimeoutError, **kw)
+    def ask():
+        item = next(script)
+        if isinstance(item, type):
+            raise item()
+        return item
+    try:
+        return ask()
+    except (TimeoutError, ValueError) as e:
+        return type(e).__name__
+
+def retry_on(error, tries=3):                    # level 1: the settings
+    def decorate(f):                             # level 2: the function
+        @wraps(f)
+        def wrapper(*args, **kwargs):            # level 3: the arguments of each call
+            for i in range(1, tries + 1):
+                try:
+                    return f(*args, **kwargs)    #: Call number {i} of at most {tries}.
+                except error:
+                    if i == tries:               #: That was the last one. The error goes out. || It failed with the error that we repeat. Try again.
+                        raise
+        return wrapper
+    return decorate
+#### override | Change Settings for a Moment | - | Context managers | extra | 18 | pa-ctx
+Write a context manager `override(settings, **changes)`. Inside the `with` block, the dict `settings` has the changed values. After the block, it is exactly as before, also if the block raises an error. Keys that were **new** are removed again.
+== hints
+What must you remember before you change anything? The old value, and whether there was one.
+With `@contextmanager`, the code before `yield` runs at the start, and the code after it at the end.
+What happens at the `yield` if the block raises an error? Which keyword runs the end part in every case?
+== start
+from contextlib import contextmanager
+
+def try_it(settings, fail=False, **changes):
+    """Helper for the tests: the settings inside and after the block."""
+    inside = None
+    try:
+        with override(settings, **changes):
+            inside = dict(settings)
+            if fail:
+                raise ValueError
+    except ValueError:
+        pass
+    return inside, settings
+
+def override(settings, **changes):
+    # write your code here
+    pass
+== tests
+try_it({"lr": 1, "n": 5}, lr=9) -> ({"lr": 9, "n": 5}, {"lr": 1, "n": 5})
+try_it({"lr": 1}, new=2) -> ({"lr": 1, "new": 2}, {"lr": 1})
+try_it({"lr": 1}, fail=True, lr=9) -> ({"lr": 9}, {"lr": 1})
+try_it({}) -> ({}, {})
+== why
+The `try` ... `finally` around the `yield` is the point of this question. Without it, an error in the block jumps over the end part, and the settings stay changed. You know such blocks from `torch.no_grad()`, `np.errstate(...)`, database transactions and `unittest.mock.patch`.
+== ask
+May the block raise an error? | Yes. The settings must be restored, and the error goes on.
+Can the block itself change the settings? | Yes, and afterwards everything is as before.
+== way First version: a class | O(n) | O(n)
+`__enter__` runs at the start of the block, `__exit__` at the end, also after an error.
+---code
+def try_it(settings, fail=False, **changes):
+    inside = None
+    try:
+        with override(settings, **changes):
+            inside = dict(settings)
+            if fail:
+                raise ValueError
+    except ValueError:
+        pass
+    return inside, settings
+
+class override:
+    def __init__(self, settings, **changes):
+        self.settings, self.changes = settings, changes
+
+    def __enter__(self):
+        self.old = dict(self.settings)
+        self.settings.update(self.changes)
+        return self.settings
+
+    def __exit__(self, kind, error, trace):
+        self.settings.clear()
+        self.settings.update(self.old)
+        return False                     # False: the error goes on
+---count
+One copy of the settings at the start, and one back at the end.
+Space: the copy.
+---next
+Right. Python has a shorter form with a generator. Do you know it?
+== best O(n) | O(n) | Best: one function with yield
+Everything before the `yield` is the start, everything in `finally` is the end.
+---count
+One copy of the settings at the start, and one back at the end.
+Space: the copy.
+== run
+trace: override
+run: try_it({"lr": 1, "n": 5}, lr=9) | A normal block
+run: try_it({"lr": 1}, fail=True, lr=9) | The block raises an error
+---
+from contextlib import contextmanager
+
+def try_it(settings, fail=False, **changes):
+    inside = None
+    try:
+        with override(settings, **changes):
+            inside = dict(settings)
+            if fail:
+                raise ValueError
+    except ValueError:
+        pass
+    return inside, settings
+
+@contextmanager
+def override(settings, **changes):
+    old = dict(settings)                 #: Before the block: keep a copy of the old settings.
+    settings.update(changes)             #: Change them: {settings}.
+    try:
+        yield settings                   #: Now the block runs. This function waits here.
+    finally:
+        settings.clear()                 #: The block is over, with or without an error.
+        settings.update(old)             #: Everything is as before: {settings}.
+#### round_robin | One from Each, in Turn | - | Iterators | extra | 15 | pa-itools
+`round_robin(a, b, ...)` takes one item from each input in turn. An input that is empty is left out, and the others go on. Inputs can be endless.
+
+```
+list(round_robin("ABC", "D", "EF"))  ->  ["A", "D", "E", "B", "F", "C"]
+```
+== hints
+`zip` stops at the shortest input. That is not what you want.
+Turn every input into an iterator. Then each of them remembers its own place.
+A queue: take the first iterator, give one item, and put it back at the end. What if it is empty?
+== tests
+list(round_robin("ABC", "D", "EF")) -> ["A", "D", "E", "B", "F", "C"]
+list(round_robin()) -> []
+list(round_robin([], [1, 2])) -> [1, 2]
+list(round_robin([1, 2, 3])) -> [1, 2, 3]
+big: (lambda g: [next(g) for _ in range(4)])(round_robin(iter(int, 1), "ab")) -> [0, "a", 0, "b"]
+== why
+This is how you mix training data from several sources, or serve several users fairly. Inside a generator, never let `StopIteration` come out of `next(it)`: Python turns it into a `RuntimeError`. Catch it, or give `next` a default value.
+== ask
+What happens when one input is finished? | The others go on.
+Can an input be endless? | Yes.
+== way Brute force: lists and an index | O(k · longest) | O(all items)
+Read all inputs into lists. In round i, take the item i of every list that is long enough.
+---code
+def round_robin(*inputs):
+    lists = [list(x) for x in inputs]
+    longest = max(map(len, lists), default=0)
+    return iter([x[i] for i in range(longest) for x in lists if i < len(x)])
+---count
+In each round, all k lists are checked, also the finished ones.
+Space: all items.
+---next
+Good for short lists. Now one input never ends.
+== best O(all items) | O(k) | Best: a queue of iterators
+Each iterator goes to the end of the queue after it gave one item. An empty one does not come back.
+---count
+Each item comes out once, and each input is found empty once.
+Space: k iterators.
+== run
+hide: inputs, queue, it, x, END
+show: inputs in the queue=len(queue)
+run: list(round_robin("AB", "D", "EF")) | Three inputs
+---
+from collections import deque
+
+def round_robin(*inputs):
+    END = object()
+    queue = deque(iter(x) for x in inputs)
+    while queue:
+        it = queue.popleft()
+        x = next(it, END)                #: Ask the first input in the queue for one item.
+        if x is not END:                 #: It gives "{x}". || It is empty. It does not go back into the queue.
+            yield x                      #: Give out "{x}".
+            queue.append(it)             #: Then this input goes to the end of the queue.
+==== DRILLS
+## predict | What runs when you call a generator?
+def gen():
+    print("start", end=" ")
+    yield 1
+g = gen()
+print("made", end=" ")
+print(next(g))
+---why
+Calling `gen()` runs **nothing**. It only makes the generator. The first `next` runs the code up to the first `yield`.
+
+## predict | A generator is used up
+squares = (x * x for x in range(3))
+print(sum(squares), sum(squares))
+---why
+A generator goes through its items only once. The second `sum` finds nothing. Use a list if you need the values twice.
+
+## predict | In which order do decorators run?
+def tag(name):
+    def deco(f):
+        return lambda: f"{name}({f()})"
+    return deco
+
+@tag("a")
+@tag("b")
+def hi():
+    return "hi"
+print(hi())
+---why
+The decorator next to the function is applied first. So `hi = a(b(hi))`, and `a` is the outer one.
+
+## bug | The decorator that loses the result
+def shout(f):
+    def wrapper(*args):
+        f(*args)
+    return wrapper
+---tests
+shout(max)(3, 7) -> 7
+shout(len)("abc") -> 3
+---fix
+def shout(f):
+    def wrapper(*args):
+        return f(*args)
+    return wrapper
+---why
+The wrapper calls the function but returns nothing, so every decorated function gives `None`. The `return` in the wrapper is the most forgotten word in decorators.
+
+## bug | It works only for one loop
+class Steps:
+    def __init__(self, n):
+        self.n, self.i = n, 0
+    def __iter__(self):
+        return self
+    def __next__(self):
+        if self.i == self.n:
+            raise StopIteration
+        self.i += 1
+        return self.i
+---tests
+(lambda s: [list(s), list(s)])(Steps(2)) -> [[1, 2], [1, 2]]
+---fix
+class Steps:
+    def __init__(self, n):
+        self.n = n
+    def __iter__(self):
+        for i in range(1, self.n + 1):
+            yield i
+---why
+The object is its own iterator, so its place is used up after one loop. If `__iter__` is a generator, every loop gets a new iterator. Lists work in the same way.
+
+## bug | The value that stays changed
+from contextlib import contextmanager
+
+@contextmanager
+def quiet(state):
+    state["log"] = False
+    yield
+    state["log"] = True
+
+def run_it(state):
+    try:
+        with quiet(state):
+            raise ValueError
+    except ValueError:
+        return state
+---tests
+run_it({"log": True}) -> {"log": True}
+---fix
+from contextlib import contextmanager
+
+@contextmanager
+def quiet(state):
+    state["log"] = False
+    try:
+        yield
+    finally:
+        state["log"] = True
+
+def run_it(state):
+    try:
+        with quiet(state):
+            raise ValueError
+    except ValueError:
+        return state
+---why
+The error in the block comes out at the `yield`, and the line after it never runs. `finally` runs in every case.
+
+## fill | Read a stream in parts
+from itertools import islice
+
+def parts(items, n):
+    it = iter(items)
+    while part := list(____):
+        yield part
+---tests
+list(parts(range(5), 2)) -> [[0, 1], [2, 3], [4]]
+list(parts([], 3)) -> []
+---answer
+islice(it, n)
+---why
+`islice` takes the next n items from the iterator. At the end the list is empty, which counts as false, and the loop stops. Newer Python versions have `itertools.batched`.
+
+## fill | Keep the name of the function
+import functools
+
+def timed(f):
+    ____
+    def wrapper(*args, **kwargs):
+        return f(*args, **kwargs)
+    return wrapper
+---tests
+timed(len).__name__ -> "len"
+timed(len)([1, 2]) -> 2
+---answer
+@functools.wraps(f)
+---why
+Without it, every decorated function is called "wrapper", in error messages, in logs and in the documentation.
+
+## fill | Group neighbours
+from itertools import groupby
+
+def runs(text):
+    return [(letter, ____) for letter, group in groupby(text)]
+---tests
+runs("aabccc") -> [("a", 2), ("b", 1), ("c", 3)]
+runs("") -> []
+---answer
+len(list(group))
+---why
+`group` is an iterator and has no length. `groupby` joins only **neighbours**. To group everything, sort first.
+
+## cost | Memory of a generator
+total = sum(x * x for x in range(n))
+# extra memory?
+---options
+O(1) ; O(log n) ; O(n) ; O(n²)
+---answer
+O(1)
+---why
+One number at a time exists. With square brackets, all n squares would be in memory first.
+
+## cost | Threads for heavy computing
+# A pure Python loop needs 8 seconds. You split it into 4 threads
+# on 4 cores, in the normal Python with the GIL. About how long?
+---options
+2 seconds ; 4 seconds ; 8 seconds ; 32 seconds
+---answer
+8 seconds
+---why
+Only one thread runs Python code at a time. For computing, use processes, or NumPy, which lets go of the lock. Threads help when the program **waits**.
+
+## cost | Waiting for 100 calls with asyncio
+# 100 calls to an API, each waits 1 second.
+# asyncio.gather, at most 10 at the same time. About how long?
+---options
+1 second ; 10 seconds ; 50 seconds ; 100 seconds
+---answer
+10 seconds
+---why
+Ten calls wait together, so 100 calls are ten rounds of one second.

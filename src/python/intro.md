@@ -13,11 +13,12 @@ You do not need to become a competitive programmer. The goal is smaller and clea
 Difficult contest problems, bit puzzles and rare algorithms are left out on purpose.
 
 ## What AI and ML interviews ask
-There are two kinds of coding round, and the same ideas appear in both.
+There are two kinds of coding round, and often some questions about Python itself. The same ideas appear in all of them.
 
 | Round | Example | Where to prepare |
 |---|---|---|
 | **Classic problem** | Find the subarrays that add up to k | The topics in the sidebar, from top to bottom. Each one has a page "Which pattern do I use?" |
+| **Questions about Python** | "Write a decorator", "What does this print?", "What is the GIL?" | [Core Python](#py-names) and [Advanced Python](#pa-iter) |
 | **Practical or ML coding** | Write multi-head attention, or find the bugs in a training loop | The section **AI and ML coding** in the sidebar: [NumPy](#numpy), [classic ML](#ml-basics), [neural networks](#nn-basics), [transformers](#lm-basics), [AI tools](#practical) |
 
 Reported examples of the second kind include cosine similarity in NumPy at Amazon and "top k most similar documents" in an applied scientist interview (see the references). For the first kind, public lists of frequent questions keep naming the same problems: Two Sum, Subarray Sum Equals K, Product of Array Except Self, Maximum Subarray and Merge Intervals. All of them are here.
@@ -33,44 +34,51 @@ The third step matters most. Reading a solution feels like knowing it, but the i
 
 **A dry run** means that you play the computer: you follow the code with a small input and write down every variable after each step. The dry runs on this site come from the real code, recorded while it ran.
 
-## The plan: 20 weeks, 4 to 6 hours a week
+## The plan: 22 weeks, 4 to 6 hours a week
 Follow the sidebar from top to bottom. Each topic uses only what came before it. With more hours a day, you can do two weeks in one.
 
 | Week | Learn | Solve |
 |---|---|---|
-| **1** | The [method](#how-to-solve), [Big O](#complexity), [lists](#array-basics), [hash map](#hash-lookup) | Two Sum, Contains Duplicate, Longest Consecutive, Top K Frequent |
-| **2** | [Two pointers](#two-pointers), [sliding window](#sliding-window) | Two Sum sorted, Container, Move Zeroes, Merge Sorted, 3Sum, Minimum Size Subarray, Longest Ones, Window Maximum |
-| **3** | [Prefix sums](#prefix-sums), [running best](#kadane), [recursion](#recursion), [sorting](#sorting) | Subarray Sum K, Product Except Self, Maximum Subarray, Best Time to Buy, Write a sort, Kth Largest |
-| **4** | [Sort first](#sort-first), [intervals](#intervals), [in-place tricks](#in-place), [matrix](#matrix) | Merge Intervals, Insert Interval, Meeting Rooms, Rotate Array, Rotate Image, Spiral |
-| **5** | [Binary search](#binary-search) | Binary Search, First and Last, Rotated Search, Koko, Ship Packages, Weighted Pick, Time Map, Median of Two Sorted Arrays |
-| **6** | [Strings](#string-basics) | Group Anagrams, Longest Palindrome, Longest Without Repeat, Minimum Window, atoi, Encode and Decode |
-| **7** | [Linked lists](#ll-basics) | Reverse, Middle, Cycle, Remove Nth, Merge Two Lists, Add Two Numbers |
-| **8** | [Stacks and queues](#st-basics) | Valid Parentheses, Min Stack, Decode String, RPN, Daily Temperatures, Queue with Stacks |
-| **9** | [Trees](#tr-basics) | Maximum Depth, Invert, Diameter, Level Order, Common Ancestor, Validate BST, Kth Smallest, Serialize |
-| **10** | [Heaps](#hp-basics) and [tries](#ti-basics) | Kth Largest in a Stream, Closest Points, Merge K Lists, Median of a Stream, Trie, Suggestions |
-| **11** | [Graphs](#gr-basics): grids, fewest steps, order | Islands, Rotting Oranges, Course Schedule |
-| **12** | [Graphs](#gr-weight): costs, union-find | Network Delay, Components, Accounts Merge |
-| **13** | [Backtracking](#bt-basics) | Subsets, Permutations, Combination Sum, Generate Parentheses, Word Search |
-| **14** | [Dynamic programming](#dp-basics): one line, picking items | Climbing Stairs, House Robber, Word Break, Coin Change, Partition |
-| **15** | [Dynamic programming](#dp-grid): grids, two texts, sequences | Unique Paths, Minimum Path Sum, LCS, Edit Distance, LIS |
-| **16** | [Design](#de-basics) | LRU Cache, Random Set, Rate Limiter |
-| **17** | [NumPy](#numpy), [classic ML](#ml-basics) | Top K Documents, Softmax, K-means, Logistic Regression, AUC, PCA |
-| **18** | [Neural networks](#nn-basics), [PyTorch](#nn-torch) | Cross-Entropy, Backpropagation, Adam, Convolution, Fix a Training |
-| **19** | [Transformers and LLMs](#lm-basics) | Attention, Multi-Head, KV Cache, Sampling, Fix a Transformer |
-| **20** | [AI tools](#practical), [mock interview](#mock) | Chunks, BM25, Retry, Agent Loop, Tool Calls, Cohen's Kappa |
+| **1** | The [method](#how-to-solve), [Big O](#complexity), [core Python](#py-names) | Write Your Own deepcopy, Rank, Flatten a Config, Vector, Five Traps |
+| **2** | [Advanced Python](#pa-iter) | Windows over a Stream, Peekable, Cache Decorator, Decorator with Arguments |
+| **3** | [Lists](#array-basics), [hash map](#hash-lookup) | Two Sum, Contains Duplicate, Longest Consecutive, Top K Frequent |
+| **4** | [Two pointers](#two-pointers), [sliding window](#sliding-window) | Two Sum sorted, Container, Move Zeroes, Merge Sorted, 3Sum, Minimum Size Subarray, Longest Ones, Window Maximum |
+| **5** | [Prefix sums](#prefix-sums), [running best](#kadane), [recursion](#recursion), [sorting](#sorting) | Subarray Sum K, Product Except Self, Maximum Subarray, Best Time to Buy, Write a sort, Kth Largest |
+| **6** | [Sort first](#sort-first), [intervals](#intervals), [in-place tricks](#in-place), [matrix](#matrix) | Merge Intervals, Insert Interval, Meeting Rooms, Rotate Array, Rotate Image, Spiral |
+| **7** | [Binary search](#binary-search) | Binary Search, First and Last, Rotated Search, Koko, Ship Packages, Weighted Pick, Time Map, Median of Two Sorted Arrays |
+| **8** | [Strings](#string-basics) | Group Anagrams, Longest Palindrome, Longest Without Repeat, Minimum Window, atoi, Encode and Decode |
+| **9** | [Linked lists](#ll-basics) | Reverse, Middle, Cycle, Remove Nth, Merge Two Lists, Add Two Numbers |
+| **10** | [Stacks and queues](#st-basics) | Valid Parentheses, Min Stack, Decode String, RPN, Daily Temperatures, Queue with Stacks |
+| **11** | [Trees](#tr-basics) | Maximum Depth, Invert, Diameter, Level Order, Common Ancestor, Validate BST, Kth Smallest, Serialize |
+| **12** | [Heaps](#hp-basics) and [tries](#ti-basics) | Kth Largest in a Stream, Closest Points, Merge K Lists, Median of a Stream, Trie, Suggestions |
+| **13** | [Graphs](#gr-basics): grids, fewest steps, order | Islands, Rotting Oranges, Course Schedule |
+| **14** | [Graphs](#gr-weight): costs, union-find | Network Delay, Components, Accounts Merge |
+| **15** | [Backtracking](#bt-basics) | Subsets, Permutations, Combination Sum, Generate Parentheses, Word Search |
+| **16** | [Dynamic programming](#dp-basics): one line, picking items | Climbing Stairs, House Robber, Word Break, Coin Change, Partition |
+| **17** | [Dynamic programming](#dp-grid): grids, two texts, sequences | Unique Paths, Minimum Path Sum, LCS, Edit Distance, LIS |
+| **18** | [Design](#de-basics) | LRU Cache, Random Set, Rate Limiter |
+| **19** | [NumPy](#numpy), [classic ML](#ml-basics) | Top K Documents, Softmax, K-means, Logistic Regression, AUC, PCA |
+| **20** | [Neural networks](#nn-basics), [PyTorch](#nn-torch) | Cross-Entropy, Backpropagation, Adam, Convolution, Fix a Training |
+| **21** | [Transformers and LLMs](#lm-basics) | Attention, Multi-Head, KV Cache, Sampling, Fix a Transformer |
+| **22** | [AI tools](#practical), [mock interview](#mock) | Chunks, BM25, Retry, Agent Loop, Tool Calls, Cohen's Kappa |
+
+@note You use Python every day?
+Do not read weeks 1 and 2 from the beginning. Do the [drills for core](#py-drills) and [advanced Python](#pa-drills) first, and read only the pages behind the ones you get wrong.
+@end
 
 @note Is your interview for an LLM or ML role?
-Do weeks 17 to 20 earlier, for example after week 9, and come back to the other topics later. They need almost nothing from trees, graphs or dynamic programming.
+Do weeks 19 to 22 earlier, for example after week 11, and come back to the other topics later. They need almost nothing from trees, graphs or dynamic programming.
 @end
 
 ### Only four weeks left?
 Do only the "Must do" problems, and skip the parts called "Go deeper". Take the topics in this order of value for AI and ML roles:
 
 1. Hash map, two pointers, sliding window, and [NumPy](#numpy).
-2. The twelve tasks under ["Do these first"](#ml-basics) of the AI and ML section. They cover most reported ML coding rounds.
-3. Strings, binary search, stacks.
-4. Trees, heaps, graphs.
-5. Dynamic programming (the first two lessons), LRU Cache, and [AI tools](#practical).
+2. [Decorators](#pa-deco), [generators](#pa-gen) and the [five Python traps](#py-names).
+3. The twelve tasks under ["Do these first"](#ml-basics) of the AI and ML section. They cover most reported ML coding rounds.
+4. Strings, binary search, stacks.
+5. Trees, heaps, graphs.
+6. Dynamic programming (the first two lessons), LRU Cache, and [AI tools](#practical).
 
 ### Pages for AI and ML roles
 The section **AI and ML coding** holds five topics with @@N ml@@ problems from the whole site. Before that, most classic topics also have one page with code that AI teams ask for:

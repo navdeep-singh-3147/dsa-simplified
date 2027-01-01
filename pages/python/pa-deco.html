@@ -1,0 +1,160 @@
+<header class="ph"><div class="eb">Advanced Python · Patterns</div><h1>Decorators</h1><p class="lead">Put something around a function without changing it: a cache, a timer, a retry. &quot;Write a decorator&quot; is a classic Python task in interviews.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You have a present. You do not change the present, you put paper around it. Whoever opens it gets the same present, but first sees the paper.</p>
+<p>A decorator takes a function and returns a <strong>new</strong> function around it. <code>@</code> is only a short form:</p>
+<div class="io"><pre data-lang="python" data-file="With and without @"><code>def loud(f):
+    def wrapper(*args, **kwargs):          # the paper: takes any arguments
+        return f(*args, **kwargs).upper()  # the present, with a change afterwards
+    return wrapper
+
+def hi(name):
+    return f"hi {name}"
+hi = loud(hi)                              # this line ...
+
+@loud                                      # ... is the same as this one
+def bye(name):
+    return f"bye {name}"
+
+print(hi("ann"), "|", bye("bob"))</code></pre><pre data-lang="out" data-file="Output"><code>HI ANN | BYE BOB</code></pre></div>
+<p>You need two things from before: a function is a value, and the inner function remembers <code>f</code>. That is a <a href="#py-func">closure</a>.</p>
+<h2>The pattern to learn by heart</h2>
+<pre data-lang="python" data-file="The five parts"><code>import functools
+
+def decorator(f):
+    @functools.wraps(f)                    # 1. keep the name and the description
+    def wrapper(*args, **kwargs):          # 2. take any arguments
+        ...                                # 3. before the call
+        result = f(*args, **kwargs)        # 4. call it, and keep the result
+        ...                                # 5. after the call
+        return result                      #    never forget the return
+    return wrapper                         #    the function, without ()</code></pre>
+<div class="io"><pre data-lang="python" data-file="A timer and a counter"><code>import functools, time
+
+def timed(f):
+    @functools.wraps(f)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        try:
+            return f(*args, **kwargs)
+        finally:                                     # also after an error
+            wrapper.seconds += time.perf_counter() - start
+            wrapper.calls += 1
+    wrapper.seconds, wrapper.calls = 0.0, 0          # a function can carry values
+    return wrapper
+
+@timed
+def work(n):
+    """Add up n numbers."""
+    return sum(range(n))
+
+work(1000), work(2000)
+print(work.__name__, "|", work.__doc__, "|", work.calls, "calls |", work.seconds &gt; 0)</code></pre><pre data-lang="out" data-file="Output"><code>work | Add up n numbers. | 2 calls | True</code></pre></div>
+<div class="trick" ><h4>Trick: Three words: wraps, args, return</h4><p>Most broken decorators miss one of them: <code>wraps(f)</code>, <code>*args, **kwargs</code>, or the <code>return</code> in the wrapper. Check them aloud before you say "done".</p></div>
+<h2>Worked example 1: a cache</h2>
+<div class="lad" data-id="memoize"><script type="application/json">{"id": "memoize", "t": "Write a Cache Decorator", "app": [{"n": "Brute force: a list of old calls", "t": "O(calls) per call", "s": "O(calls)", "i": "<p>Store each call in a list, and search the list before you run the function.<\/p>", "c": "from functools import wraps\n\ndef memoize(f):\n    done = []\n    @wraps(f)\n    def wrapper(*args, **kwargs):\n        for a, k, result in done:\n            if a == args and k == kwargs:\n                return result\n        result = f(*args, **kwargs)\n        done.append((args, kwargs, result))\n        return result\n    return wrapper\n", "k": ["Every call is compared with all stored calls.", "Space: one entry for each different call."], "q": "It works, and even for lists as arguments. But the search grows with each call. What finds a key in one step?"}, {"n": "Best: a dict in a closure", "t": "O(1) per call", "s": "O(calls)", "i": "<p>The key is the tuple of the arguments, plus the named ones in a fixed order.<\/p>", "c": "from functools import wraps\n\ndef memoize(f):\n    store = {}                                   # lives as long as the wrapper\n    @wraps(f)                                    # keeps the name and the description\n    def wrapper(*args, **kwargs):\n        key = (args, tuple(sorted(kwargs.items())))\n        if key not in store:\n            store[key] = f(*args, **kwargs)\n        return store[key]\n    return wrapper\n", "k": ["One lookup in a dict. The function itself runs only for new arguments.", "Space: one entry for each different call."], "q": ""}], "why": "<p>Use <code>if key not in store<\/code>, and not <code>store.get(key) is None<\/code>. Otherwise a stored <code>None<\/code> is computed again. In real code, take <code>functools.lru_cache(maxsize=1000)<\/code>: it has a limit. Two warnings: lists and dicts cannot be keys, and on a <strong>method<\/strong> the store also holds <code>self<\/code>, so the objects are never freed.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Write a Cache Decorator<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Write a Cache Decorator","file":"memoize.py","code":"from functools import wraps\n\ndef memoize(f):\n    store = {}                                   # lives as long as the wrapper\n    @wraps(f)                                    # keeps the name and the description\n    def wrapper(*args, **kwargs):\n        key = (args, tuple(sorted(kwargs.items())))\n        if key not in store:\n            store[key] = f(*args, **kwargs)\n        return store[key]\n    return wrapper","runs":[{"steps":[{"l":7,"n":"The key of this call is ((3,), ()).","v":[["key",{"a":["(3,)","()"]}],["store",{"d":[]}]]},{"l":8,"n":"It is new. Run the real function.","v":[["key",{"a":["(3,)","()"]}],["store",{"d":[]}]]},{"l":9,"n":"Store the result 9.","v":[["key",{"a":["(3,)","()"]}],["store",{"d":[["((3,), ())","9"]]}]]},{"l":7,"n":"The key of this call is ((3,), ()).","v":[["key",{"a":["(3,)","()"]}],["store",{"d":[["((3,), ())","9"]]}]]},{"l":8,"n":"It is in the store. The real function does not run.","v":[["key",{"a":["(3,)","()"]}],["store",{"d":[["((3,), ())","9"]]}]]},{"l":7,"n":"The key of this call is ((4,), ()).","v":[["key",{"a":["(4,)","()"]}],["store",{"d":[["((3,), ())","9"]]}]]},{"l":8,"n":"It is new. Run the real function.","v":[["key",{"a":["(4,)","()"]}],["store",{"d":[["((3,), ())","9"]]}]]},{"l":9,"n":"Store the result 16.","v":[["key",{"a":["(4,)","()"]}],["store",{"d":[["((3,), ())","9"],["((4,), ())","16"]]}]]}],"res":"[9, 9, 16]","tab":null,"call":"(lambda f: [f(3), f(3), f(4)])(memoize(lambda x: x * x))","label":"The second call is free"}]}</script></div>
+<h2>Worked example 2: a decorator with arguments</h2>
+<p><code>@retry_on(TimeoutError, tries=3)</code> is a call. It must return a decorator. So there are three functions inside each other.</p>
+<pre data-lang="text" data-file="Who gets what?"><code>retry_on(error, tries)       the settings       returns decorate
+    decorate(f)              the function       returns wrapper
+        wrapper(*args)       each call          returns the result</code></pre>
+<div class="lad" data-id="retry_on"><script type="application/json">{"id": "retry_on", "t": "A Decorator with Arguments", "app": [{"n": "First version: a class", "t": "O(tries) calls", "s": "O(1)", "i": "<p>An object can be called too, if its class has <code>__call__<\/code>. The settings are stored in <code>__init__<\/code>.<\/p>", "c": "from functools import wraps\n\ndef play(script, **kw):\n    script = iter(script)\n    @retry_on(TimeoutError, **kw)\n    def ask():\n        item = next(script)\n        if isinstance(item, type):\n            raise item()\n        return item\n    try:\n        return ask()\n    except (TimeoutError, ValueError) as e:\n        return type(e).__name__\n\nclass retry_on:\n    def __init__(self, error, tries=3):\n        self.error, self.tries = error, tries\n\n    def __call__(self, f):\n        @wraps(f)\n        def wrapper(*args, **kwargs):\n            for left in range(self.tries - 1, -1, -1):\n                try:\n                    return f(*args, **kwargs)\n                except self.error:\n                    if not left:\n                        raise\n        return wrapper\n", "k": ["At most <code>tries<\/code> calls of the function.", "Space: the two settings."], "q": "Good, and useful when the decorator must remember much. Can you write it only with functions? Most people expect that form."}, {"n": "Best: three functions inside each other", "t": "O(tries) calls", "s": "O(1)", "i": "<p>The outer one takes the settings, the middle one the function, the inner one the arguments.<\/p>", "c": "from functools import wraps\n\ndef play(script, **kw):\n    script = iter(script)\n    @retry_on(TimeoutError, **kw)\n    def ask():\n        item = next(script)\n        if isinstance(item, type):\n            raise item()\n        return item\n    try:\n        return ask()\n    except (TimeoutError, ValueError) as e:\n        return type(e).__name__\n\ndef retry_on(error, tries=3):                    # level 1: the settings\n    def decorate(f):                             # level 2: the function\n        @wraps(f)\n        def wrapper(*args, **kwargs):            # level 3: the arguments of each call\n            for i in range(1, tries + 1):\n                try:\n                    return f(*args, **kwargs)\n                except error:\n                    if i == tries:\n                        raise\n        return wrapper\n    return decorate\n", "k": ["At most <code>tries<\/code> calls of the function.", "Space: the closure holds the two settings and the function."], "q": ""}], "why": "<p>Count the levels aloud: \"settings, function, arguments\". Without the brackets, <code>@retry_on<\/code> would give the function as <code>error<\/code>, and that is the most common mistake. Many libraries allow both forms: they check whether the first argument is callable. For waiting between the calls, see <a href=\"#pt-reliable\">Reliable calls<\/a>.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>A Decorator with Arguments<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"A Decorator with Arguments","file":"retry_on.py","code":"from functools import wraps\n\ndef play(script, **kw):\n    script = iter(script)\n    @retry_on(TimeoutError, **kw)\n    def ask():\n        item = next(script)\n        if isinstance(item, type):\n            raise item()\n        return item\n    try:\n        return ask()\n    except (TimeoutError, ValueError) as e:\n        return type(e).__name__\n\ndef retry_on(error, tries=3):                    # level 1: the settings\n    def decorate(f):                             # level 2: the function\n        @wraps(f)\n        def wrapper(*args, **kwargs):            # level 3: the arguments of each call\n            for i in range(1, tries + 1):\n                try:\n                    return f(*args, **kwargs)\n                except error:\n                    if i == tries:\n                        raise\n        return wrapper\n    return decorate","runs":[{"steps":[{"l":22,"n":"Call number 1 of at most 3.","v":[["i",{"x":"1"}],["tries",{"x":"3"}]]},{"l":24,"n":"It failed with the error that we repeat. Try again.","v":[["i",{"x":"1"}],["tries",{"x":"3"}]]},{"l":22,"n":"Call number 2 of at most 3.","v":[["i",{"x":"2"}],["tries",{"x":"3"}]]},{"l":24,"n":"It failed with the error that we repeat. Try again.","v":[["i",{"x":"2"}],["tries",{"x":"3"}]]},{"l":22,"n":"Call number 3 of at most 3.","v":[["i",{"x":"3"}],["tries",{"x":"3"}]]}],"res":"'ok'","tab":null,"call":"play([TimeoutError, TimeoutError, \"ok\"])","label":"The third call works"}]}</script></div>
+<div class="trick" ><h4>Trick: Settings, function, arguments</h4><p>Say these three words while you write the three <code>def</code> lines. Then the order is always right.</p></div>
+<h2>Several decorators</h2>
+<p>The one next to the function is applied first. So it is the <strong>inner</strong> one.</p>
+<div class="io"><pre data-lang="python" data-file="The order matters"><code>def box(mark):
+    def decorate(f):
+        return lambda *a: mark + f(*a) + mark
+    return decorate
+
+@box("*")
+@box("-")
+def word():
+    return "x"
+print(word())            # box("*")(box("-")(word))</code></pre><pre data-lang="out" data-file="Output"><code>*-x-*</code></pre></div>
+<p>A real case: with <code>@retry</code> outside and <code>@timed</code> inside, you measure each try. The other way around, you measure all tries together.</p>
+<h2>Decorators on classes, and a registry</h2>
+<p>A decorator can also get a class, or only <strong>note</strong> something and return the function unchanged. Many frameworks find your tools and routes like this:</p>
+<div class="io"><pre data-lang="python" data-file="Collect functions by name"><code>TOOLS = {}
+
+def tool(f):
+    TOOLS[f.__name__] = f
+    return f                     # unchanged
+
+@tool
+def add(a, b):
+    return a + b
+
+@tool
+def upper(text):
+    return text.upper()
+
+print(sorted(TOOLS), TOOLS["add"](2, 3))</code></pre><pre data-lang="out" data-file="Output"><code>['add', 'upper'] 5</code></pre></div>
+<h2>Decorators you meet every day</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Decorator</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@property</code></td>
+<td>A method that looks like a value</td>
+</tr>
+<tr>
+<td><code>@classmethod</code>, <code>@staticmethod</code></td>
+<td><a href="#py-class">Other kinds of methods</a></td>
+</tr>
+<tr>
+<td><code>@dataclass</code></td>
+<td>Writes <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code></td>
+</tr>
+<tr>
+<td><code>@functools.lru_cache</code></td>
+<td>Stores results</td>
+</tr>
+<tr>
+<td><code>@contextmanager</code></td>
+<td>Makes a <a href="#pa-ctx">context manager</a> from a generator</td>
+</tr>
+<tr>
+<td><code>@torch.no_grad()</code></td>
+<td>No gradients inside this function</td>
+</tr>
+<tr>
+<td><code>@app.get("/")</code></td>
+<td>FastAPI: call this function for this address</td>
+</tr>
+</tbody>
+</table>
+<div class="say"><h4>"Where did you use one?"</h4><p>Have one true example ready. Good ones: a retry around a model API, a log line with time and tokens for each call, a check of the user's rights, a cache for embeddings.</p></div>
+<h2>Async functions</h2>
+<p>A normal wrapper around an <code>async</code> function only gets a coroutine, not the result. The wrapper must be async too:</p>
+<div class="io"><pre data-lang="python" data-file="The async form"><code>import asyncio, functools
+
+def logged(f):
+    @functools.wraps(f)
+    async def wrapper(*args, **kwargs):
+        result = await f(*args, **kwargs)
+        print("got", result)
+        return result
+    return wrapper
+
+@logged
+async def ask(q):
+    await asyncio.sleep(0)
+    return q.upper()
+
+asyncio.run(ask("hi"))</code></pre><pre data-lang="out" data-file="Output"><code>got HI</code></pre></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>No <code>return</code></strong> in the wrapper. Every function gives <code>None</code>.</li>
+<li><strong><code>return wrapper()</code></strong> with brackets. It runs at once, when the file is loaded.</li>
+<li><strong>Work in the outer function.</strong> It runs once when the file is loaded, not at each call.</li>
+<li><strong><code>@retry_on</code> without brackets,</strong> if it expects settings.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="memoize">Write a Cache Decorator</a> <a class="solve" href="#problems" data-lab="retry_on">A Decorator with Arguments</a> <a class="solve" href="#problems" data-lab="pipeline">Chain Functions</a></p>
