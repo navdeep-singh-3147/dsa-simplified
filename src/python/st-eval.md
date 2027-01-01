@@ -31,29 +31,12 @@ In code: at an opening bracket, **save the state and start new**. At a closing o
 Add a `+` to the end of the formula. Then the last number is handled inside the loop, and you need no copy of the code after it.
 @end
 
-## Go deeper: with brackets
-Combine both ideas. At `(`, save the sum and the sign. At `)`, go back.
+## Worked example 4: with brackets
+At `(`, put the sum and the sign aside. At `)`, take them back.
 
-```python run Plus, minus and brackets
-def calculate(s):
-    stack, total, sign, number = [], 0, 1, 0
-    for c in s + "+":
-        if c.isdigit():
-            number = number * 10 + int(c)
-        elif c in "+-":
-            total += sign * number
-            number, sign = 0, 1 if c == "+" else -1
-        elif c == "(":
-            stack.append((total, sign))         # put the outer work aside
-            total, sign = 0, 1
-        elif c == ")":
-            total += sign * number              # finish the inner part
-            before, outer = stack.pop()
-            total, number, sign = before + outer * total, 0, 1
-    return total
+@ladder basic_calculator
 
-print(calculate("10 - (2 + 3 - (4 - 1))"))
-```
+@dry basic_calculator
 
 ## Common mistakes
 - **`//` with negative numbers.** `-7 // 2` is -4 in Python, but most tasks want -3. Use `int(a / b)`.
@@ -62,4 +45,4 @@ print(calculate("10 - (2 + 3 - (4 - 1))"))
 - **`eval(s)`.** It runs any code that is in the text. Say that this is dangerous, and do not use it.
 
 ## Practise
-{{eval_rpn}} {{decode_string}} {{calculator}}
+{{eval_rpn}} {{decode_string}} {{calculator}} {{basic_calculator}}

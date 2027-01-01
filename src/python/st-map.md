@@ -24,6 +24,8 @@ st-basics | deque | Both ends in O(1)
 | "in O(1)", "design a stack or queue" | [Store more with each item](#st-design) |
 | "maximum of every window" | [A deque](#sliding-window) |
 | "level by level", "fewest steps" | [Breadth-first search](#gr-bfs) with a queue |
+| "circle", "sum over all subarrays" | [Monotonic stack](#st-mono) |
+| "remove the fewest brackets", "collide" | [Match pairs](#st-match) |
 
 ## The fastest way to recognise it
 Write the brute force first. If the inner loop walks **backwards or forwards to the nearest item that is larger or smaller**, a monotonic stack makes it O(n).

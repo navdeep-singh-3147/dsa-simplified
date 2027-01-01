@@ -32,7 +32,7 @@ NAVS={'python':{
       ['Revise',[['str-drills','Code drills'],['str-tricks','All tricks on one page']]]]},
     {'t':'Linked lists','g':[
       ['Basics',[['ll-basics','How linked lists work'],['ll-map','Which pattern do I use?']]],
-      ['Patterns',[['ll-reverse','Reverse a list'],['ll-fast','Slow and fast pointers'],['ll-merge','Build and merge lists']]],
+      ['Patterns',[['ll-reverse','Reverse a list'],['ll-fast','Slow and fast pointers'],['ll-merge','Build and merge lists'],['ll-rewire','Rewire and copy']]],
       ['Revise',[['ll-drills','Code drills'],['ll-tricks','All tricks on one page']]]]},
     {'t':'Stacks and queues','g':[
       ['Basics',[['st-basics','How stacks and queues work'],['st-map','Which pattern do I use?']]],
@@ -43,7 +43,7 @@ NAVS={'python':{
       ['Patterns', [['tr-dfs', 'Ask both children'], ['tr-path', 'Paths in a tree'], ['tr-bfs', 'Level by level'], ['tr-views', 'Views of a tree'], ['tr-bst', 'Binary search trees'], ['tr-ops', 'Insert, delete, iterate'], ['tr-build', 'Build and save trees'], ['tr-change', 'Parents and links'], ['tr-range', 'Range queries with updates'], ['tr-ai', 'Decision trees from scratch']]],
       ['Revise', [['tr-drills', 'Code drills'], ['tr-tricks', 'All tricks on one page']]]]},
     {'t':'Heaps','g':[
-      ['Basics', [['hp-basics', 'How heaps work'], ['hp-map', 'Which pattern do I use?']]],
+      ['Basics', [['hp-basics', 'How heaps work'], ['hp-sort', 'Build a heap and heapsort'], ['hp-map', 'Which pattern do I use?']]],
       ['Patterns', [['hp-topk', 'The k best'], ['hp-merge', 'Merge many sorted lists'], ['hp-two', 'Two heaps for the middle'], ['hp-greedy', 'Most urgent first'], ['hp-beam', 'Beam search and sampling']]],
       ['Revise', [['hp-drills', 'Code drills'], ['hp-tricks', 'All tricks on one page']]]]},
     {'t':'Tries','g':[
@@ -51,8 +51,8 @@ NAVS={'python':{
       ['Patterns', [['ti-prefix', 'Work with beginnings'], ['ti-search', 'Search with unknown letters'], ['ti-ai', 'Tries in language models']]],
       ['Revise', [['ti-drills', 'Code drills'], ['ti-tricks', 'All tricks on one page']]]]},
     {'t':'Graphs','g':[
-      ['Basics', [['gr-basics', 'How graphs work'], ['gr-map', 'Which pattern do I use?']]],
-      ['Patterns', [['gr-grid', 'Walk over a grid'], ['gr-bfs', 'Fewest steps'], ['gr-topo', 'What comes first'], ['gr-weight', 'Ways with costs'], ['gr-union', 'Union-find'], ['gr-ai', 'Graphs in machine learning']]],
+      ['Basics', [['gr-basics', 'How graphs work'], ['gr-walk', 'Depth first and breadth first'], ['gr-map', 'Which pattern do I use?']]],
+      ['Patterns', [['gr-grid', 'Walk over a grid'], ['gr-bfs', 'Fewest steps'], ['gr-topo', 'What comes first'], ['gr-weight', 'Ways with costs'], ['gr-short', 'More shortest ways'], ['gr-mst', 'The cheapest network'], ['gr-union', 'Union-find'], ['gr-deep', 'Weak points and strong groups'], ['gr-ai', 'Graphs in machine learning']]],
       ['Revise', [['gr-drills', 'Code drills'], ['gr-tricks', 'All tricks on one page']]]]},
     {'t':'Backtracking','g':[
       ['Basics', [['bt-basics', 'How backtracking works'], ['bt-map', 'Which pattern do I use?']]],

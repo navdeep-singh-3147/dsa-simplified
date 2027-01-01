@@ -9,31 +9,29 @@
 <div class="lad" data-id="queue_two_stacks"><script type="application/json">{"id": "queue_two_stacks", "t": "Queue with Two Stacks", "app": [{"n": "Brute force: move at each pop", "t": "O(n) for pop", "s": "O(n)", "i": "<p>For each <code>pop<\/code>, move everything to the second stack, take the top, and move everything back.<\/p>", "c": "class MyQueue:\n    def __init__(self):\n        self.a = []\n\n    def push(self, x):\n        self.a.append(x)\n\n    def _turn(self):\n        b = []\n        while self.a:\n            b.append(self.a.pop())\n        return b\n\n    def pop(self):\n        b = self._turn()\n        x = b.pop()\n        while b:\n            self.a.append(b.pop())\n        return x\n\n    def peek(self):\n        return self.a[0]\n\n    def empty(self):\n        return not self.a\n", "k": ["Each <code>pop<\/code> moves all n items twice: O(n). n calls cost O(n²).", "Space: the items, O(n)."], "q": "Why do you move them back? The second stack is already in the right order."}, {"n": "Best: move only when needed", "t": "O(1) on average", "s": "O(n)", "i": "<p>New items go to <code>front<\/code>. Take items from <code>back<\/code>. Only if <code>back<\/code> is empty, turn <code>front<\/code> over into it.<\/p>", "c": "class MyQueue:\n    def __init__(self):\n        self.front, self.back = [], []\n\n    def push(self, x):\n        self.front.append(x)\n\n    def _fill(self):\n        if not self.back:                    # only when it is empty\n            while self.front:\n                self.back.append(self.front.pop())\n\n    def pop(self):\n        self._fill()\n        return self.back.pop()\n\n    def peek(self):\n        self._fill()\n        return self.back[-1]\n\n    def empty(self):\n        return not self.front and not self.back\n", "k": ["Each item is pushed twice and popped twice in its whole life: O(1) on average. One single <code>pop<\/code> can be O(n).", "Space: each item is in one of the two stacks, O(n)."], "q": ""}], "why": "<p>Move the items only when <code>back<\/code> is <strong>empty<\/strong>. If you move them earlier, the order breaks. One <code>pop<\/code> can cost O(n), but each item moves only once in its life. So the average cost is O(1). The word for this is \"amortized\".<\/p>"}</script></div>
 <p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Queue with Two Stacks<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Queue with Two Stacks","file":"queue_two_stacks.py","code":"class MyQueue:\n    def __init__(self):\n        self.front, self.back = [], []\n\n    def push(self, x):\n        self.front.append(x)\n\n    def _fill(self):\n        if not self.back:                    # only when it is empty\n            while self.front:\n                self.back.append(self.front.pop())\n\n    def pop(self):\n        self._fill()\n        return self.back.pop()\n\n    def peek(self):\n        self._fill()\n        return self.back[-1]\n\n    def empty(self):\n        return not self.front and not self.back","runs":[{"steps":[{"l":6,"n":"1 goes onto `front`.","v":[["x",{"x":"1"}],["self.front",{"a":["1"]}],["self.back",{"a":[]}]]},{"l":6,"n":"2 goes onto `front`.","v":[["x",{"x":"2"}],["self.front",{"a":["1","2"]}],["self.back",{"a":[]}]]},{"l":14,"n":"`back` was empty, so `front` was turned over into it.","v":[["self.front",{"a":[]}],["self.back",{"a":["2","1"]}]]},{"l":15,"n":"Take 1 from `back`. It is the oldest item.","v":[["self.front",{"a":[]}],["self.back",{"a":["2"]}]]},{"l":6,"n":"3 goes onto `front`.","v":[["x",{"x":"3"}],["self.front",{"a":["3"]}],["self.back",{"a":["2"]}]]},{"l":14,"n":"`back` still has items. Nothing moves.","v":[["self.front",{"a":["3"]}],["self.back",{"a":["2"]}]]},{"l":15,"n":"Take 2 from `back`. It is the oldest item.","v":[["self.front",{"a":["3"]}],["self.back",{"a":[]}]]},{"l":14,"n":"`back` was empty, so `front` was turned over into it.","v":[["self.front",{"a":[]}],["self.back",{"a":["3"]}]]},{"l":15,"n":"Take 3 from `back`. It is the oldest item.","v":[["self.front",{"a":[]}],["self.back",{"a":[]}]]}],"res":"[None, None, 1, None, 2, 3]","tab":null,"call":"replay(MyQueue, (\"push\", 1), (\"push\", 2), (\"pop\",), (\"push\", 3), (\"pop\",), (\"pop\",))","label":"Push and pop mixed"}]}</script></div>
 <div class="say"><h4>What "amortized O(1)" means</h4><p>"One pop can take n steps, when the second stack is empty. But each item moves only once in its whole life. So n calls together take O(n) steps, and one call takes O(1) on average." Say both numbers, the worst single call and the average.</p></div>
-<h2>Go deeper: a ring buffer</h2>
+<h2>Worked example 3: a ring buffer</h2>
 <p>A queue with a <strong>fixed size</strong>, in one list. Two numbers say where it starts and how many items it has. When you reach the end of the list, you go on at the start with <code>%</code>. Audio, logs and replay buffers for training work like this.</p>
-<div class="io"><pre data-lang="python" data-file="A queue with a fixed size"><code>class Ring:
-    def __init__(self, size):
-        self.data = [None] * size
-        self.start = self.count = 0
-
-    def push(self, x):
-        if self.count == len(self.data):
-            return False                                    # full
-        self.data[(self.start + self.count) % len(self.data)] = x
-        self.count += 1
-        return True
-
-    def pop(self):
-        x = self.data[self.start]
-        self.start = (self.start + 1) % len(self.data)
-        self.count -= 1
-        return x
-
-r = Ring(3)
-for x in "abcd":
-    print(r.push(x), end=" ")
-print(r.pop(), r.push("d"), r.data)</code></pre><pre data-lang="out" data-file="Output"><code>True True True False a True ['d', 'b', 'c']</code></pre></div>
+<div class="lad" data-id="ring_queue"><script type="application/json">{"id": "ring_queue", "t": "Circular Queue", "app": [{"n": "First version: a list", "t": "O(n) per pop", "s": "O(n)", "i": "<p>Add with <code>append<\/code>, remove with <code>pop(0)<\/code>.<\/p>", "c": "class RingQueue:\n    def __init__(self, size):\n        self.size, self.a = size, []\n\n    def push(self, x):\n        if len(self.a) == self.size:\n            return False\n        self.a.append(x)\n        return True\n\n    def pop(self):\n        return self.a.pop(0) if self.a else None\n\n    def front(self):\n        return self.a[0] if self.a else None\n\n    def back(self):\n        return self.a[-1] if self.a else None\n", "k": ["<code>pop(0)<\/code> moves all other items.", "Space: the items."], "q": "Every <code>pop<\/code> moves everything. Can the items stay where they are?"}, {"n": "Best: a start and a count", "t": "O(1) per call", "s": "O(size)", "i": "<p>The end is always at <code>(start + count) % size<\/code>.<\/p>", "c": "class RingQueue:\n    def __init__(self, size):\n        self.a, self.start, self.count = [None] * size, 0, 0\n\n    def push(self, x):\n        if self.count == len(self.a):\n            return False\n        self.a[(self.start + self.count) % len(self.a)] = x\n        self.count += 1\n        return True\n\n    def pop(self):\n        if not self.count:\n            return None\n        x = self.a[self.start]\n        self.start = (self.start + 1) % len(self.a)\n        self.count -= 1\n        return x\n\n    def front(self):\n        return self.a[self.start] if self.count else None\n\n    def back(self):\n        return self.a[(self.start + self.count - 1) % len(self.a)] if self.count else None\n", "k": ["Each call is a little arithmetic.", "Space: one list with a fixed length."], "q": ""}], "why": "<p>No item ever moves, and no memory is ever reserved again. So every operation is O(1), also in the worst case. Replay buffers in reinforcement learning, log files of a fixed size and audio work like this.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Circular Queue<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Circular Queue","file":"ring_queue.py","code":"class RingQueue:\n    def __init__(self, size):\n        self.a, self.start, self.count = [None] * size, 0, 0\n\n    def push(self, x):\n        if self.count == len(self.a):\n            return False\n        self.a[(self.start + self.count) % len(self.a)] = x\n        self.count += 1\n        return True\n\n    def pop(self):\n        if not self.count:\n            return None\n        x = self.a[self.start]\n        self.start = (self.start + 1) % len(self.a)\n        self.count -= 1\n        return x\n\n    def front(self):\n        return self.a[self.start] if self.count else None\n\n    def back(self):\n        return self.a[(self.start + self.count - 1) % len(self.a)] if self.count else None","runs":[{"steps":[{"l":8,"n":"Write 1 at place (0 + 0) % 3 = 0.","v":[["list",{"a":["1","None","None"]}],["start",{"x":"0"}],["count",{"x":"0"}]]},{"l":8,"n":"Write 2 at place (0 + 1) % 3 = 1.","v":[["list",{"a":["1","2","None"]}],["start",{"x":"0"}],["count",{"x":"1"}]]},{"l":8,"n":"Write 3 at place (0 + 2) % 3 = 2.","v":[["list",{"a":["1","2","3"]}],["start",{"x":"0"}],["count",{"x":"2"}]]},{"l":15,"n":"Take 1 from place 0. Nothing moves, only the start.","v":[["list",{"a":["1","2","3"]}],["start",{"x":"0"}],["count",{"x":"3"}]]},{"l":8,"n":"Write 4 at place (1 + 2) % 3 = 0.","v":[["list",{"a":["4","2","3"]}],["start",{"x":"1"}],["count",{"x":"2"}]]}],"res":"[True, True, True, 1, True]","tab":null,"call":"replay(lambda: RingQueue(3), (\"push\", 1), (\"push\", 2), (\"push\", 3), (\"pop\",), (\"push\", 4))","label":"The 4 goes to the front of the list"}]}</script></div>
 <div class="trick" ><h4>Trick: Store the count, not two ends</h4><p>If you store only <code>start</code> and <code>end</code>, then a full and an empty ring look the same. With <code>start</code> and <code>count</code> there is no such problem.</p></div>
+<h2>Go deeper: a stack from one queue</h2>
+<p>The opposite question. After each <code>push</code>, turn the queue until the new item is at the front.</p>
+<div class="io"><pre data-lang="python" data-file="Push is O(n), pop is O(1)"><code>from collections import deque
+
+class Stack:
+    def __init__(self):
+        self.q = deque()
+    def push(self, x):
+        self.q.append(x)
+        for _ in range(len(self.q) - 1):
+            self.q.append(self.q.popleft())      # the older ones go behind it
+    def pop(self):
+        return self.q.popleft()
+
+s = Stack()
+for x in "abc":
+    s.push(x)
+print(s.pop(), s.pop(), s.pop())</code></pre><pre data-lang="out" data-file="Output"><code>c b a</code></pre></div>
 <h2>Common mistakes</h2>
 <ul>
 <li><strong>One variable for the minimum.</strong> When the minimum is removed, you do not know the next one.</li>
@@ -41,4 +39,4 @@ print(r.pop(), r.push("d"), r.data)</code></pre><pre data-lang="out" data-file="
 <li><strong><code>pop</code> or <code>top</code> on an empty object.</strong> Ask what should happen.</li>
 </ul>
 <h2>Practise</h2>
-<p><a class="solve" href="#problems" data-lab="min_stack">Min Stack</a> <a class="solve" href="#problems" data-lab="queue_two_stacks">Queue with Two Stacks</a></p>
+<p><a class="solve" href="#problems" data-lab="min_stack">Min Stack</a> <a class="solve" href="#problems" data-lab="queue_two_stacks">Queue with Two Stacks</a> <a class="solve" href="#problems" data-lab="ring_queue">Circular Queue</a></p>

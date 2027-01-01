@@ -6,6 +6,11 @@ You plan exercises for the week. The same exercise needs a day of pause. If you 
 
 This way of choosing, always the best one now, is called **greedy**. It is not always right. Here it is, because the most frequent task causes the most pauses.
 
+## Warm-up: the last stone
+@ladder last_stone
+
+@dry last_stone
+
 ## Worked example 1: tasks with a pause
 @ladder task_scheduler
 
@@ -55,4 +60,4 @@ print(starts([(0, 5), (1, 3), (2, 2), (3, 1)], 2))
 - **Pushing back too early.** Then the same item is chosen again.
 
 ## Practise
-{{task_scheduler}} {{reorganize}} {{meeting_rooms}}
+{{task_scheduler}} {{reorganize}} {{last_stone}} {{meeting_rooms}}

@@ -59,24 +59,11 @@ This one joins two patterns: the middle from this page and the [reversal](#ll-re
 @dry palindrome_list
 
 ### Do two lists meet?
-**Task.** Two lists may share the same end. Return the first shared node. Walk through the first list and then continue in the second, and do the same the other way round. Both walks have the same length, so they arrive at the shared node together.
+Walk through the first list and then go on in the second, and do the same the other way around. Both walks have the same length, so they arrive at the shared node together.
 
-```python run First shared node
-class ListNode:
-    def __init__(self, val=0, next=None):
-        self.val, self.next = val, next
+@ladder shared_node
 
-def shared(a, b):
-    x, y = a, b
-    while x is not y:
-        x = x.next if x else b        # at the end, go on in the other list
-        y = y.next if y else a
-    return x                          # the shared node, or None
-
-end = ListNode(8, ListNode(9))
-print(shared(ListNode(1, ListNode(2, end)), ListNode(5, end)).val)
-print(shared(ListNode(1), ListNode(2)))
-```
+@dry shared_node
 
 ## Common mistakes
 - **Only `while fast.next`.** It fails on an empty list and when `fast` becomes None.
@@ -84,4 +71,4 @@ print(shared(ListNode(1), ListNode(2)))
 - **The wrong middle.** For an even count, this template gives the second middle.
 
 ## Practise
-{{middle_node}} {{has_cycle}} {{remove_nth}} {{cycle_start}} {{palindrome_list}}
+{{middle_node}} {{has_cycle}} {{remove_nth}} {{cycle_start}} {{palindrome_list}} {{shared_node}}

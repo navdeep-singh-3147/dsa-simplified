@@ -40,10 +40,24 @@ print(close(root, "cat", 1))
 
 The trie saves work here, because all words with the same wrong beginning are cut off together.
 
+## Worked example 2: many words in one grid
+@ladder word_search_many
+
+@dry word_search_many
+
+@trick Walk through both at the same time
+One step in the grid is one step in the trie. If the trie has no such child, all words are ruled out at once. Use the same idea for a list of bad words in a text, or for commands while typing.
+@end
+
+## Worked example 3: a trie of bits
+@ladder max_xor
+
+@dry max_xor
+
 ## Common mistakes
 - **Going into the mark** as if it were a letter. Skip `"$"`.
 - **Returning True at the end of the pattern** without checking the mark.
 - **Saying O(m)** for patterns with dots. The worst case visits the whole trie.
 
 ## Practise
-{{word_dictionary}}
+{{word_dictionary}} {{word_search_many}} {{max_xor}}

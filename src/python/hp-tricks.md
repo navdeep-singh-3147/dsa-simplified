@@ -9,6 +9,7 @@ lead: Read this on the morning of the interview. Each line links to the page tha
 | [Median](#hp-two) | Two heaps, sizes differ by at most 1 | O(log n) add, O(1) read |
 | [Most urgent first](#hp-greedy) | Take the best, push it back later | O(n log n) |
 | [Beam search](#hp-beam) | Extend all k, keep the k best | O(steps · k · V log k) |
+| [Build and heapsort](#hp-sort) | Sink from the back: O(n). Swap the largest to the end | O(n log n) |
 
 ## Every trick
 @@TRICKS Heaps@@

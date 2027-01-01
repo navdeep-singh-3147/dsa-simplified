@@ -389,6 +389,131 @@ class Constraint:
                 return []
             node = node[t]
         return sorted(node)                  #: The children of this node are allowed: {sorted(node)}.
+#### word_search_many | Find Many Words in a Grid | 212 | Tries, search | extra | 32 | ti-search
+A grid of letters and a list of words. A word can be read from neighbour to neighbour (up, down, left, right), and each cell may be used only once for a word. Return all words that are in the grid, sorted.
+== hints
+For one word it is [Word Search](#bt-grid). For 10,000 words, you would walk through the grid 10,000 times.
+Walk only once, and look for all words **at the same time**. Which structure tells you whether any word begins like this?
+Walk through the grid and the trie together. If the trie has no such child, stop.
+== tests
+find_words(["oaan", "etae", "ihkr", "iflv"], ["oath", "pea", "eat", "rain"]) -> ["eat", "oath"]
+find_words(["ab", "cd"], ["abcb"]) -> []
+find_words(["a"], ["a"]) -> ["a"]
+find_words(["aa"], ["aaa", "aa", "a"]) -> ["a", "aa"]
+== why
+Backtracking plus trie. Two tricks make it fast: remove a word from the trie when it is found, so it is found only once, and remove empty branches, so nobody walks there again. The second one often makes the difference between "time limit" and "accepted".
+== ask
+May a cell be used twice in a word? | No.
+== way Brute force: one search for each word | O(W · cells · 3^L) | O(L)
+For every word, try every start cell.
+---code
+def find_words(grid, words):
+    rows, cols = len(grid), len(grid[0])
+    def walk(r, c, w, i, used):
+        if i == len(w):
+            return True
+        if not (0 <= r < rows and 0 <= c < cols) or (r, c) in used or grid[r][c] != w[i]:
+            return False
+        near = ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1))
+        return any(walk(a, b, w, i + 1, used | {(r, c)}) for a, b in near)
+    return sorted(w for w in set(words) if any(walk(r, c, w, 0, frozenset()) for r in range(rows) for c in range(cols)))
+---count
+For each of the W words: every cell, and up to 3 ways at each of its L letters.
+Space: one path.
+---next
+Words with the same beginning walk the same way again and again. How can they share it?
+== best O(cells · 3^L) | O(all letters) | Best: one walk with a trie
+Walk through the grid. The trie says which letters may come next. A found word is stored and removed.
+---count
+The number of words does not matter for the walk, only the longest word L.
+Space: the trie.
+== run
+trace: walk
+hide: child, kid, r, c, a, b, node, letter
+show: letters so far="".join(path)
+run: find_words(["ca", "ot"], ["cat", "co", "dog"]) | Three words, one walk
+---
+def find_words(grid, words):
+    root = {}
+    for w in words:
+        node = root
+        for c in w:
+            node = node.setdefault(c, {})
+        node["$"] = w
+    rows, cols, out, used, path = len(grid), len(grid[0]), [], set(), []
+    def walk(r, c, node):
+        if not (0 <= r < rows and 0 <= c < cols) or (r, c) in used:
+            return
+        letter = grid[r][c]
+        if letter not in node:           #: "{letter}" at ({r}, {c}): no word goes on like this. Stop here. || "{letter}" at ({r}, {c}): at least one word goes on like this.
+            return
+        kid = node[letter]
+        path.append(letter)
+        if "$" in kid:
+            out.append(kid.pop("$"))     #: The word "{out[-1]}" is complete. Store it and remove it from the trie.
+        used.add((r, c))
+        for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            walk(a, b, kid)
+        used.remove((r, c))
+        path.pop()
+        if not kid:
+            del node[letter]             # an empty branch: nobody has to come here again
+    for r in range(rows):
+        for c in range(cols):
+            walk(r, c, root)
+    return sorted(out)
+#### max_xor | Maximum XOR of Two Numbers | 421 | Tries, search | extra | 25 | ti-search
+Return the largest `a ^ b` of two numbers in the list. XOR compares the binary digits: different digits give 1, equal ones 0.
+== hints
+Which digit matters most? The highest one. So decide from the left to the right.
+For a number with the digit 1 at this place, which partner would be best? One with a 0.
+Store all numbers in a trie of binary digits. Walk down and take the **opposite** branch whenever it exists.
+== tests
+max_xor([3, 10, 5, 25, 2, 8]) -> 28
+max_xor([0]) -> 0
+max_xor([2, 4]) -> 6
+max_xor([7, 7]) -> 0
+big: max_xor(list(range(5000))) -> 8191
+== why
+A trie does not need letters. Anything that you can read from left to right works: digits, bits, parts of a path. Greedy is right here, because a 1 at a high place is worth more than all lower places together: 1000 is larger than 0111.
+== ask
+Are the numbers not negative? | Yes, up to 31 bits.
+== way Brute force: all pairs | O(n²) | O(1)
+Compute the XOR of every pair.
+---code
+def max_xor(nums):
+    return max(a ^ b for a in nums for b in nums)
+---count
+n² pairs.
+Space: nothing.
+---next
+For one number, can you build the best partner digit by digit?
+== best O(n · 31) | O(n · 31) | Best: a trie of bits
+Put each number into the trie. Then walk down for each number and prefer the opposite digit.
+---count
+Each number has 31 digits: once to store, once to search.
+Space: at most one node for each digit.
+== run
+hide: node, root, nums, bits, n, b
+show: number=f"{n:0{bits}b}"
+run: max_xor([2, 5, 1]) | Three numbers with three digits
+---
+def max_xor(nums):
+    bits, root, best = max(max(nums).bit_length(), 1), {}, 0
+    for n in nums:
+        node = root
+        for i in range(bits - 1, -1, -1):
+            node = node.setdefault(n >> i & 1, {})
+    for n in nums:
+        node, value = root, 0
+        for i in range(bits - 1, -1, -1):
+            b = n >> i & 1
+            if 1 - b in node:            #: Digit {b} of {n}. The opposite digit {1 - b} exists: this place gives a 1. || Digit {b} of {n}. Only the same digit exists: this place gives a 0.
+                value, node = value | 1 << i, node[1 - b]
+            else:
+                node = node[b]
+        best = max(best, value)          #: The best XOR with {n} is {value}. Best of all: {best}.
+    return best
 ==== DRILLS
 ## predict | Shared letters
 def add(trie, word):

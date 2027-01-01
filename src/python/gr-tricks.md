@@ -13,6 +13,12 @@ lead: Read this on the morning of the interview. Each line links to the page tha
 | [At most k stops](#gr-weight) | k + 1 rounds, read from a copy | O(k · E) |
 | [Union-find](#gr-union) | `parent[find(a)] = find(b)` | almost O(1) each |
 | [Backpropagation](#gr-ai) | Values forwards, gradients backwards with `+=` | O(n) |
+| [Walks](#gr-walk) | Stack or calls: deep. Queue: wide. Mark when you add | O(n + E) |
+| [Circle, directed](#gr-walk) | New, open, finished. Meeting an open one is a circle | O(n + E) |
+| [Negative costs](#gr-short) | n − 1 rounds over all edges, one more as a test | O(n · E) |
+| [All pairs](#gr-short) | Three loops, the stop k is the outer one | O(n³) |
+| [Cheapest network](#gr-mst) | Closest to the network, or cheapest edge between two groups | O(E log E) |
+| [Bridges](#gr-deep) | `low[y] > number[x]` | O(n + E) |
 
 ## Every trick
 @@TRICKS Graphs@@

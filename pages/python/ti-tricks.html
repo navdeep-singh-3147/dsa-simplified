@@ -59,6 +59,7 @@
 <h3>Search with unknown letters</h3>
 <ul>
 <li><strong>any stops at the first success.</strong> <code>any(f(x) for x in ...)</code> stops as soon as one call returns True. With a list in the brackets, <code>any([f(x) for x in ...])</code>, all calls run first. <a href="#ti-search">Open</a></li>
+<li><strong>Walk through both at the same time.</strong> One step in the grid is one step in the trie. If the trie has no such child, all words are ruled out at once. Use the same idea for a list of bad words in a text, or for commands while typing. <a href="#ti-search">Open</a></li>
 </ul>
 <h3>Tries in language models</h3>
 <ul>

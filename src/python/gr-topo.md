@@ -50,6 +50,11 @@ If the order is shorter than the number of nodes, some nodes wait for each other
 `[a, b]` means "b before a", so the arrow goes from b to a. Half of all mistakes here come from the wrong direction. Write it down before you code.
 @end
 
+## Worked example 2: an unknown alphabet
+@ladder alien_order
+
+@dry alien_order
+
 ## Go deeper
 ### The other way: depth first
 Visit everything that a node needs, then write down the node. This is what [backpropagation](#gr-ai) uses.
@@ -98,4 +103,4 @@ Airflow, make and dbt work like this.
 - **Duplicate edges.** Count them twice and lower them twice, or remove them first. Both are fine, mixing is not.
 
 ## Practise
-{{course_order}}
+{{course_order}} {{can_finish}} {{alien_order}}

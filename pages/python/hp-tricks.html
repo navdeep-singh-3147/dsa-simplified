@@ -34,6 +34,11 @@
 <td>Extend all k, keep the k best</td>
 <td>O(steps · k · V log k)</td>
 </tr>
+<tr>
+<td><a href="#hp-sort">Build and heapsort</a></td>
+<td>Sink from the back: O(n). Swap the largest to the end</td>
+<td>O(n log n)</td>
+</tr>
 </tbody>
 </table>
 <h2>Every trick</h2>
@@ -41,6 +46,10 @@
 <ul>
 <li><strong>Python has only a min heap.</strong> For a max heap, store negative numbers: <code>heappush(h, -x)</code>, and read with <code>-h[0]</code>. For pairs, use <code>(-score, name)</code>. <a href="#hp-basics">Open</a></li>
 <li><strong>Three parts in an entry.</strong> Use <code>(priority, number, object)</code>. The number (a counter) decides when two priorities are equal. Without it, Python compares the objects and raises a TypeError. It also keeps the order of arrival. <a href="#hp-basics">Open</a></li>
+</ul>
+<h3>Build a heap and heapsort</h3>
+<ul>
+<li><strong>Sink from the back, not from the front.</strong> A node may only sink if both parts below it are already heaps. So the order must be from the back to the front. The leaves are skipped, because a single node is always a heap. <a href="#hp-sort">Open</a></li>
 </ul>
 <h3>Which pattern do I use?</h3>
 <ul>
@@ -58,6 +67,7 @@
 <h3>Two heaps for the middle</h3>
 <ul>
 <li><strong>Send every number through both heaps.</strong> Push into <code>low</code>, move the largest of <code>low</code> to <code>high</code>, then repair the sizes. You need no <code>if x &lt; ...</code>. It is always correct, also with equal numbers and with empty heaps. <a href="#hp-two">Open</a></li>
+<li><strong>Sorted list in, heap out.</strong> Sort by the condition that <strong>opens</strong> things (arrival, capital, start time). Move them into a heap that is ordered by what you <strong>want</strong> (profit, priority, end time). This pattern solves most scheduling questions. <a href="#hp-two">Open</a></li>
 </ul>
 <h3>Most urgent first</h3>
 <ul>

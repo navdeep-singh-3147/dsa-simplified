@@ -29,10 +29,28 @@ Push into `low`, move the largest of `low` to `high`, then repair the sizes. You
 | The median of the last k numbers only | A sorted list with `insort`, or two heaps that ignore old numbers when they come to the top |
 | Billions of numbers, a small error is fine | A summary such as t-digest. Monitoring tools use it for the p99 latency |
 
+## Worked example 2: the median of a window
+Now numbers also **leave**. That is the hard part, because a heap cannot remove an item in the middle.
+
+@ladder window_median
+
+@dry window_median
+
+## Worked example 3: two orders at the same time
+"What can I start now?" and "what is the best of these?" are two different orders. So use two structures.
+
+@ladder ipo
+
+@dry ipo
+
+@trick Sorted list in, heap out
+Sort by the condition that **opens** things (arrival, capital, start time). Move them into a heap that is ordered by what you **want** (profit, priority, end time). This pattern solves most scheduling questions.
+@end
+
 ## Common mistakes
 - **Forgetting the minus** in `low`.
 - **Sizes that run apart.** They may differ by at most 1. Repair them after every number.
 - **`//` in place of `/`** for the average.
 
 ## Practise
-{{median_stream}}
+{{median_stream}} {{window_median}} {{ipo}}

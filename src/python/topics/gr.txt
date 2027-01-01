@@ -840,6 +840,1047 @@ def backward(ops, inputs, out):
         grad[a] += grad[n] * (1 if op == "+" else value[b])      #: `{n} = {a} {op} {b}`: `{a}` gets {grad[n]} · {1 if op == "+" else value[b]}. Its gradient is now {grad[a]}.
         grad[b] += grad[n] * (1 if op == "+" else value[a])      #: `{b}` gets {grad[n]} · {1 if op == "+" else value[a]}. Its gradient is now {grad[b]}.
     return {k: grad[k] for k in inputs}              #: The gradients of the inputs are ready.
+#### graph_walks | DFS and BFS Order | - | Walk through a graph | must | 14 | gr-walk
+`near` is a dict: node → list of neighbours. Return two lists with the nodes that can be reached from `start`: first in **depth-first** order, then in **breadth-first** order. Visit the neighbours in the order of the list.
+
+```
+walks({1: [2, 3], 2: [4], 3: [4], 4: []}, 1)  ->  ([1, 2, 4, 3], [1, 2, 3, 4])
+```
+== hints
+What happens if the graph has a circle? You need a set of visited nodes in both walks.
+Depth first is shortest with recursion: note the node, then go to each neighbour that is new.
+Breadth first needs a queue. When do you mark a node as visited: when you add it, or when you take it?
+== tests
+walks({1: [2, 3], 2: [4], 3: [4], 4: []}, 1) -> ([1, 2, 4, 3], [1, 2, 3, 4])
+walks({1: [2], 2: [1]}, 1) -> ([1, 2], [1, 2])
+walks({1: [], 2: [1]}, 1) -> ([1], [1])
+walks({0: [1, 2], 1: [3], 2: [3], 3: [0]}, 0) -> ([0, 1, 3, 2], [0, 1, 2, 3])
+== why
+Almost every graph problem is one of these two walks plus one line. Depth first: is there a way, groups, circles, orders. Breadth first: the fewest steps. Both cost O(n + E), because each node is taken once and each edge is looked at once or twice.
+== ask
+Are all nodes reachable? | Not always. Return only those you can reach.
+In which order do I take the neighbours? | As they are in the list.
+== best O(n + E) | O(n) | Best: recursion, and a queue
+One set of visited nodes for each walk.
+---count
+Each node is taken once, and its list of neighbours is read once.
+Space: the visited nodes, and the open calls or the queue.
+== run
+trace: deep, walks
+graph: 1 0 1, 2 2 0, 3 2 2, 4 4 1
+edges: [(1,2),(1,3),(2,4),(3,4)]
+arrow: 1
+on: x
+done: first if x in first and not wide else wide
+hide: near, x, y, q, seen, start
+run: walks({1: [2, 3], 2: [4], 3: [4], 4: []}, 1) | First deep, then wide
+---
+from collections import deque
+
+def walks(near, start):
+    first, wide, x = [], [], start
+    def deep(x):
+        first.append(x)                  #: Depth first: visit {x}. So far: {first}.
+        for y in near[x]:
+            if y not in first:           # fine for small graphs, use a set for large ones
+                deep(y)
+    deep(start)
+    q, seen = deque([start]), {start}
+    while q:
+        x = q.popleft()
+        wide.append(x)                   #: Breadth first: take {x}, the oldest one in the queue. So far: {wide}.
+        for y in near[x]:
+            if y not in seen:
+                seen.add(y)
+                q.append(y)              #: {y} is new. Mark it and put it at the end: {list(q)}.
+    return first, wide
+#### clone_graph | Clone a Graph | 133 | Walk through a graph | must | 18 | gr-walk
+Each node has a value and a list of neighbours. You get one node. Make a full copy of the connected graph with **new** nodes, and return the copy of this node.
+
+For the tests, `make([[1, 2], [0], [0]])` builds nodes 0, 1, 2 with these neighbours. `show` turns the graph back.
+== hints
+The graph has circles. If you copy a neighbour and it copies you again, it never ends.
+Remember for each old node its copy. If a node is already copied, use this copy.
+When do you store the copy: before or after you copied the neighbours?
+== start
+class Node:
+    def __init__(self, val):
+        self.val, self.near = val, []
+
+def make(lists):
+    nodes = [Node(i) for i in range(len(lists))]
+    for n, ids in zip(nodes, lists):
+        n.near = [nodes[i] for i in ids]
+    return nodes[0] if nodes else None
+
+def show(node):
+    seen, todo = {}, [node] if node else []
+    while todo:
+        n = todo.pop()
+        if n.val not in seen:
+            seen[n.val] = [m.val for m in n.near]
+            todo += n.near
+    return [seen[i] for i in sorted(seen)]
+
+def clone(node):
+    # write your code here
+    pass
+== tests
+show(clone(make([[1, 2], [0, 2], [0, 1]]))) -> [[1, 2], [0, 2], [0, 1]]
+show(clone(make([[]]))) -> [[]]
+clone(None) is None -> True
+(lambda g: clone(g) is not g and clone(g).near[0] is not g.near[0])(make([[1], [0]])) -> True
+show(clone(make([[0]]))) -> [[0]]
+== why
+The dictionary `copies` does two jobs: it holds the new nodes, and it is the set of visited nodes. Store the copy **first**, then go to the neighbours. It is the same rule as in [deepcopy](#py-names) and in the list with random pointers.
+== ask
+Is the graph connected? | Yes, everything can be reached from the given node.
+Can a node be its own neighbour? | Test it.
+== way First version: two rounds | O(n + E) | O(n)
+First collect all nodes and make the copies. Then connect them.
+---code
+class Node:
+    def __init__(self, val):
+        self.val, self.near = val, []
+
+def make(lists):
+    nodes = [Node(i) for i in range(len(lists))]
+    for n, ids in zip(nodes, lists):
+        n.near = [nodes[i] for i in ids]
+    return nodes[0] if nodes else None
+
+def show(node):
+    seen, todo = {}, [node] if node else []
+    while todo:
+        n = todo.pop()
+        if n.val not in seen:
+            seen[n.val] = [m.val for m in n.near]
+            todo += n.near
+    return [seen[i] for i in sorted(seen)]
+
+def clone(node):
+    if not node:
+        return None
+    copies, todo = {node: Node(node.val)}, [node]
+    for n in todo:
+        for m in n.near:
+            if m not in copies:
+                copies[m] = Node(m.val)
+                todo.append(m)
+    for old, new in copies.items():
+        new.near = [copies[m] for m in old.near]
+    return copies[node]
+---count
+Two rounds over all nodes and edges.
+Space: one copy for each node.
+---next
+Clear and safe, also for very deep graphs. Can you do it in one round?
+== best O(n + E) | O(n) | Best: depth first with a dictionary
+Make the copy, store it, and ask for the copy of each neighbour.
+---count
+Each node is copied once, each edge is followed once in each direction.
+Space: the copies and the open calls.
+== run
+trace: copy
+hide: n, m, copies
+show: copies so far={k.val: [m.val for m in v.near] for k, v in copies.items()}
+run: show(clone(make([[1, 2], [0, 2], [0, 1]]))) | A triangle
+---
+class Node:
+    def __init__(self, val):
+        self.val, self.near = val, []
+
+def make(lists):
+    nodes = [Node(i) for i in range(len(lists))]
+    for n, ids in zip(nodes, lists):
+        n.near = [nodes[i] for i in ids]
+    return nodes[0] if nodes else None
+
+def show(node):
+    seen, todo = {}, [node] if node else []
+    while todo:
+        n = todo.pop()
+        if n.val not in seen:
+            seen[n.val] = [m.val for m in n.near]
+            todo += n.near
+    return [seen[i] for i in sorted(seen)]
+
+def clone(node):
+    copies = {}
+    def copy(n):
+        if n not in copies:                      #: Node {n.val} has no copy yet. || Node {n.val} is already copied. Use this copy.
+            copies[n] = Node(n.val)              #: Make the copy of {n.val} and store it, before you look at its neighbours.
+            for m in n.near:
+                copies[n].near.append(copy(m))
+        return copies[n]
+    return copy(node) if node else None
+#### can_finish | Course Schedule: Is There a Circle? | 207 | Walk through a graph | must | 18 | gr-walk
+There are `n` courses, 0 to n − 1. `[a, b]` means: you need b before a. Can you finish all courses? That is the question whether the directed graph has a circle.
+== hints
+With a normal set of visited nodes, you cannot tell a circle from two ways that meet. Why?
+Each node has three states: new, open (I am still on the way through it), finished.
+If you meet an **open** node, you walked in a circle. A finished one is harmless.
+== tests
+can_finish(2, [[1, 0]]) -> True
+can_finish(2, [[1, 0], [0, 1]]) -> False
+can_finish(4, [[1, 0], [2, 0], [3, 1], [3, 2]]) -> True
+can_finish(1, [[0, 0]]) -> False
+can_finish(3, []) -> True
+== why
+"Three colours": white, grey, black. The third test is the reason: course 3 is reached by two ways, but there is no circle. The other solution is [topological sort](#gr-topo): remove free courses until nothing is left. Know both, and say why two states are not enough.
+== ask
+Can a course need itself? | Test it. That is a circle.
+== way First version: remove the free courses | O(n + E) | O(n + E)
+Take every course without open conditions, and cross it off at the others.
+---code
+def can_finish(n, pairs):
+    after, open_ = [[] for _ in range(n)], [0] * n
+    for a, b in pairs:
+        after[b].append(a)
+        open_[a] += 1
+    free = [x for x in range(n) if not open_[x]]
+    for x in free:
+        for y in after[x]:
+            open_[y] -= 1
+            if not open_[y]:
+                free.append(y)
+    return len(free) == n
+---count
+Each course and each pair is used once.
+Space: the lists.
+---next
+Good, and no recursion. Can you also find it with a depth-first walk?
+== best O(n + E) | O(n + E) | Best: depth first with three states
+A node is open while you are below it. Meeting an open node means a circle.
+---count
+Each node becomes open once and finished once.
+Space: the neighbours, the states and the open calls.
+== run
+trace: circle
+graph: 0 0 1, 1 2 0, 2 2 2, 3 4 1
+edges: [(b, a) for a, b in pairs]
+arrow: 1
+on: x
+done: [i for i, s in enumerate(state) if s == 2]
+label: {i: ("", "open", "finished")[s] for i, s in enumerate(state)}
+hide: needs, state, pairs, n, x, y
+run: can_finish(4, [[1, 0], [2, 0], [3, 1], [3, 2]]) | Two ways meet, but no circle
+run: can_finish(4, [[1, 0], [2, 1], [0, 2], [3, 1]]) | A circle
+---
+def can_finish(n, pairs):
+    needs, state = [[] for _ in range(n)], [0] * n       # 0 new, 1 open, 2 finished
+    for a, b in pairs:
+        needs[a].append(b)
+    def circle(x):
+        if state[x]:                     #: {x} is {"open. We came back to a node on our own way: a circle!" if state[x] == 1 else "finished. Nothing to do."} || {x} is new.
+            return state[x] == 1
+        state[x] = 1                     #: Now {x} is open. It needs {needs[x] or "nothing"}.
+        if any(circle(y) for y in needs[x]):
+            return True
+        state[x] = 2                     #: Everything below {x} is fine. It is finished.
+        return False
+    return not any(circle(x) for x in range(n))
+#### valid_tree | Is the Graph a Tree? | 261 | Walk through a graph | extra | 14 | gr-walk
+`n` nodes (0 to n − 1) and a list of undirected edges. Do they form a tree? A tree is connected and has no circle.
+== hints
+How many edges does a tree with n nodes have?
+If the number is right, only one of the two conditions must be checked. Which one is easier?
+== tests
+valid_tree(5, [[0, 1], [0, 2], [0, 3], [1, 4]]) -> True
+valid_tree(5, [[0, 1], [1, 2], [2, 3], [1, 3], [1, 4]]) -> False
+valid_tree(1, []) -> True
+valid_tree(4, [[0, 1], [1, 2], [2, 0]]) -> False
+valid_tree(2, []) -> False
+== why
+A graph with n − 1 edges that is connected **must** be a tree. So counting replaces the search for circles. In an undirected graph, a circle search has a trap: the edge back to the node you came from is not a circle. You have to remember the parent.
+== ask
+Can an edge appear twice? | No.
+== way First version: depth first with the parent | O(n + E) | O(n + E)
+Walk through the graph. A visited neighbour that is not the parent is a circle.
+---code
+def valid_tree(n, edges):
+    near = [[] for _ in range(n)]
+    for a, b in edges:
+        near[a].append(b)
+        near[b].append(a)
+    seen, todo = {0}, [(0, -1)]
+    while todo:
+        x, parent = todo.pop()
+        for y in near[x]:
+            if y == parent:
+                continue
+            if y in seen:
+                return False
+            seen.add(y)
+            todo.append((y, x))
+    return len(seen) == n
+---count
+Each node and edge once.
+Space: the neighbours and the visited nodes.
+---next
+Correct. Is there a property of trees that makes it shorter?
+== best O(n) | O(n) | Best: count the edges, then connect
+Exactly n − 1 edges, and no edge joins two nodes that are already connected.
+---count
+If the number of edges is wrong, you stop at once. Otherwise n − 1 steps of union-find, each almost O(1).
+Space: one parent for each node.
+== run
+trace: valid_tree
+graph: 0 0 1, 1 2 0, 2 2 2, 3 4 0, 4 4 2
+edges: edges
+label: {i: f"group {p}" for i, p in enumerate(parent)}
+hide: edges, n, x, y
+run: valid_tree(5, [[0, 1], [0, 2], [1, 3], [2, 4]]) | A tree
+run: valid_tree(5, [[0, 1], [0, 2], [1, 2], [3, 4]]) | The right number of edges, but a circle
+---
+def valid_tree(n, edges):
+    if len(edges) != n - 1:
+        return False
+    parent = list(range(n))
+    def find(x):
+        while parent[x] != x:
+            x = parent[x]
+        return x
+    for a, b in edges:
+        x, y = find(a), find(b)
+        if x == y:                       #: {a} and {b} are already connected. This edge closes a circle. || {a} and {b} are not connected yet.
+            return False
+        parent[x] = y                    #: Now they are in the same group.
+    return True
+#### all_paths | All Paths from Start to Goal | 797 | Walk through a graph | extra | 12 | gr-walk
+A directed graph **without circles**: `graph[i]` is the list of nodes that you can reach from i. Return all paths from node 0 to the last node.
+== hints
+You need every path, not only the nodes. So may you use a set of visited nodes?
+One shared path: add a node, go on, take it away again.
+Why does this end, although nothing is marked as visited?
+== tests
+all_paths([[1, 2], [3], [3], []]) -> [[0, 1, 3], [0, 2, 3]]
+all_paths([[1], []]) -> [[0, 1]]
+all_paths([[4, 3, 1], [3, 2, 4], [3], [4], []]) -> [[0, 4], [0, 3, 4], [0, 1, 3, 4], [0, 1, 2, 3, 4], [0, 1, 4]]
+== why
+Here a visited set would be **wrong**: node 3 belongs to both paths. Ask yourself each time: do I visit nodes once, or do I list ways? For ways, it is backtracking, and the number of paths can be 2^n. If the graph had circles, the nodes of the **current path** would have to be marked.
+== ask
+Are there circles? | No.
+== way First version: breadth first with whole paths | O(2^n · n) | O(2^n · n)
+The queue holds paths in place of nodes.
+---code
+def all_paths(graph):
+    goal, todo, out = len(graph) - 1, [[0]], []
+    while todo:
+        path = todo.pop()
+        if path[-1] == goal:
+            out.append(path)
+        else:
+            todo += [path + [y] for y in reversed(graph[path[-1]])]
+    return out
+---count
+There can be 2^(n − 2) paths with up to n nodes.
+Space: many copies of paths at the same time.
+---next
+Each step copies the path. Can all share one?
+== best O(2^n · n) | O(n) | Best: one shared path
+Backtracking: add, go on, take away.
+---count
+The number of paths decides. Nobody can be faster, because the answer itself is that long.
+Space: one path, besides the result.
+== run
+trace: walk
+graph: 0 0 1, 1 2 0, 2 2 2, 3 4 1
+edges: [(0,1),(0,2),(1,3),(2,3)]
+arrow: 1
+on: x
+done: path
+hide: graph, x, y
+run: all_paths([[1, 2], [3], [3], []]) | Two ways
+---
+def all_paths(graph):
+    out, path = [], [0]
+    def walk(x):
+        if x == len(graph) - 1:          #: {x} is the goal. Store a copy of {path}. || At {x}. Go to each of {graph[x]}.
+            out.append(path[:])
+        for y in graph[x]:
+            path.append(y)
+            walk(y)
+            path.pop()                   #: Back from {y}. Take it away: {path}.
+    walk(0)
+    return out
+#### evaluate_division | Evaluate Division | 399 | Walk through a graph | extra | 22 | gr-walk
+You know some quotients: `("a", "b", 2.0)` means a / b = 2. Answer questions such as a / c. If it cannot be computed, return −1.0.
+== hints
+a / b = 2 and b / c = 3. What is a / c? Which operation joins two steps?
+Each letter is a node. a / b = 2 is an edge with the weight 2. And the way back?
+The answer is the product along any way from x to y.
+== tests
+divide([("a", "b", 2.0), ("b", "c", 3.0)], [("a", "c"), ("b", "a"), ("a", "e"), ("a", "a"), ("x", "x")]) -> [6.0, 0.5, -1.0, 1.0, -1.0]
+divide([("a", "b", 4.0)], [("b", "a")]) -> [0.25]
+divide([("a", "b", 1.0), ("c", "d", 2.0)], [("a", "d")]) -> [-1.0]
+== why
+Seeing the graph is the whole problem. The same model converts units and currencies. Special case: x / x is 1, but only if x is known. For very many questions, join all letters once with union-find and store the value relative to the leader. Then each question is almost O(1).
+== ask
+Do the given quotients fit together? | Yes.
+What is x / x for an unknown x? | −1.
+== best O(questions · (n + E)) | O(n + E) | Best: a walk that multiplies
+Store both directions of each edge. Walk from x and multiply on the way.
+---count
+One walk for each question.
+Space: the neighbours and the visited letters.
+== run
+trace: divide
+graph: a 0 1, b 2 1, c 4 1
+edges: [("a","b"),("b","c")]
+on: x
+done: list(value)
+label: {k: f"{v:g}" for k, v in value.items()}
+hide: known, near, a, b, q, y, w, todo, questions, x, goal, value
+run: divide([("a", "b", 2.0), ("b", "c", 3.0)], [("a", "c")]) | a / c
+---
+from collections import defaultdict
+
+def divide(known, questions):
+    near, out, value, x = defaultdict(dict), [], {}, None
+    for a, b, q in known:
+        near[a][b], near[b][a] = q, 1 / q        # both directions
+    for a, goal in questions:
+        value, todo = {a: 1.0} if a in near else {}, [a]
+        while todo and goal not in value:
+            x = todo.pop()
+            for y, w in near.get(x, {}).items():
+                if y not in value:
+                    value[y] = value[x] * w      #: {a} / {y} = ({a} / {x}) · ({x} / {y}) = {value[x]:g} · {w:g} = {value[x] * w:g}.
+                    todo.append(y)
+        out.append(round(value.get(goal, -1.0), 6))      #: The answer for {a} / {goal} is {value.get(goal, -1.0):g}.
+    return out
+#### nearest_zero | Distance to the Nearest 0 | 542 | Graph, grid | must | 16 | gr-grid
+A grid with 0 and 1. For each cell, return the number of steps to the nearest 0 (up, down, left, right).
+== hints
+A search from each 1 is slow. Turn the question around: who starts?
+All zeros start at the same time. In round d, you reach all cells with distance d.
+Put **all** zeros into the queue first. Then it is a normal breadth-first search.
+== tests
+nearest_zero([[0, 0, 0], [0, 1, 0], [1, 1, 1]]) -> [[0, 0, 0], [0, 1, 0], [1, 2, 1]]
+nearest_zero([[0]]) -> [[0]]
+nearest_zero([[1, 1, 0]]) -> [[2, 1, 0]]
+big: nearest_zero([[0] + [1] * 300 for _ in range(300)])[5][300] -> 300
+== why
+"Nearest" with many goals: start from the goals, all at once. The first time you reach a cell is the shortest way, so each cell is filled only once. Other stories: the nearest hospital, "walls and gates", [rotting oranges](#gr-grid).
+== ask
+Is there always at least one 0? | Yes.
+== way Brute force: a search from each cell | O((R · C)²) | O(R · C)
+Breadth first from every 1 until a 0 is found.
+---code
+from collections import deque
+
+def nearest_zero(grid):
+    R, C = len(grid), len(grid[0])
+    def search(r, c):
+        q, seen = deque([(r, c, 0)]), {(r, c)}
+        while q:
+            y, x, d = q.popleft()
+            if grid[y][x] == 0:
+                return d
+            for a, b in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= a < R and 0 <= b < C and (a, b) not in seen:
+                    seen.add((a, b))
+                    q.append((a, b, d + 1))
+    return [[search(r, c) for c in range(C)] for r in range(R)]
+---count
+Each of the R · C cells can walk over the whole grid.
+Space: one search.
+---next
+The searches walk over the same cells again and again. Can one search serve all?
+== best O(R · C) | O(R · C) | Best: all zeros start together
+One breadth-first search with many starts. Each cell gets its distance from the neighbour that reached it.
+---count
+Each cell goes into the queue once.
+Space: the queue and the result.
+== run
+ptr dist: c, r
+hide: R, C, q, a, b, grid
+run: nearest_zero([[0, 1, 1], [1, 1, 1]]) | One zero in the corner
+---
+from collections import deque
+
+def nearest_zero(grid):
+    R, C = len(grid), len(grid[0])
+    dist = [[0 if v == 0 else -1 for v in row] for row in grid]
+    q = deque((r, c) for r in range(R) for c in range(C) if grid[r][c] == 0)
+    while q:
+        r, c = q.popleft()               #: Take ({r}, {c}) with the distance {dist[r][c]}.
+        for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= a < R and 0 <= b < C and dist[a][b] < 0:
+                dist[a][b] = dist[r][c] + 1      #: ({a}, {b}) is new. Its distance is {dist[r][c] + 1}.
+                q.append((a, b))
+    return dist
+#### surrounded | Surrounded Regions | 130 | Graph, grid | extra | 16 | gr-grid
+A board with `X` and `O`. Turn every region of `O` into `X` if it is surrounded. A region that touches the **edge** of the board is not surrounded. Return the new board.
+== hints
+It is hard to find the surrounded regions. Which ones are easy to find?
+Start at the edge. Everything that you reach from there is safe.
+Then one pass over the board: what is not safe becomes X.
+== tests
+surrounded(["XXXX", "XOOX", "XXOX", "XOXX"]) -> ["XXXX", "XXXX", "XXXX", "XOXX"]
+surrounded(["O"]) -> ["O"]
+surrounded(["XXX", "XOX", "XXX"]) -> ["XXX", "XXX", "XXX"]
+surrounded(["OOO", "OXO", "OOO"]) -> ["OOO", "OXO", "OOO"]
+== why
+Search for the **opposite**: not "which ones are closed in?", but "which ones can get out?". The same turn solves Pacific Atlantic and "number of enclaves".
+== ask
+Does a corner to corner touch count? | No, only the four sides.
+== way First version: collect each region | O(R · C) | O(R · C)
+Walk through each region and note whether it touches the edge.
+---code
+def surrounded(board):
+    b = [list(row) for row in board]
+    R, C, seen = len(b), len(b[0]), set()
+    for r in range(R):
+        for c in range(C):
+            if b[r][c] == "O" and (r, c) not in seen:
+                todo, part, free = [(r, c)], [], False
+                seen.add((r, c))
+                while todo:
+                    y, x = todo.pop()
+                    part.append((y, x))
+                    free |= y in (0, R - 1) or x in (0, C - 1)
+                    for p in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                        if 0 <= p[0] < R and 0 <= p[1] < C and b[p[0]][p[1]] == "O" and p not in seen:
+                            seen.add(p)
+                            todo.append(p)
+                if not free:
+                    for y, x in part:
+                        b[y][x] = "X"
+    return ["".join(row) for row in b]
+---count
+Each cell once.
+Space: the visited cells.
+---next
+It works, but it is long: a flag, a list, two walks. Where could you start so that you need none of this?
+== best O(R · C) | O(R · C) | Best: start at the edge
+Mark every `O` that can be reached from the edge. All others are surrounded.
+---count
+Each cell is marked at most once, and one pass at the end.
+Space: the safe cells.
+== run
+hide: R, C, r, c, a, b, todo, board
+run: surrounded(["XXXXX", "XOXOX", "XXXOX", "XXXOX"]) | One region can get out
+---
+def surrounded(board):
+    R, C = len(board), len(board[0])
+    todo = [(r, c) for r in range(R) for c in range(C)
+            if board[r][c] == "O" and (r in (0, R - 1) or c in (0, C - 1))]
+    safe = set(todo)                     #: These `O` are at the edge, so they are safe: {sorted(safe)}.
+    while todo:
+        r, c = todo.pop()
+        for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= a < R and 0 <= b < C and board[a][b] == "O" and (a, b) not in safe:
+                safe.add((a, b))         #: ({a}, {b}) touches a safe one. It is safe too.
+                todo.append((a, b))
+    return ["".join("O" if (r, c) in safe else "X" for c in range(C)) for r in range(R)]     #: Everything that is not safe becomes `X`.
+#### open_lock | Open the Lock | 752 | Graph, fewest steps | must | 18 | gr-bfs
+A lock with four wheels shows `0000`. One step turns one wheel by one place, and 9 and 0 are neighbours. If the lock shows one of the `dead` codes, it is stuck. What is the smallest number of steps to `target`? Return −1 if it is impossible.
+== hints
+There is no graph in the question. What are the nodes, and what are the edges?
+10,000 codes, each with 8 neighbours. "Smallest number of steps" means breadth first.
+Put the dead codes into the set of visited ones at the start. And check the start itself.
+== tests
+open_lock(["0201", "0101", "0102", "1212", "2002"], "0202") -> 6
+open_lock(["8888"], "0009") -> 1
+open_lock(["0000"], "8888") -> -1
+open_lock([], "0000") -> 0
+open_lock(["8887", "8889", "8878", "8898", "8788", "8988", "7888", "9888"], "8888") -> -1
+== why
+A **state** is a node, a **move** is an edge. Sliding puzzles, water jugs, gene changes and word ladders are all the same program with another `moves` function. Write this function separately: it is the only part that changes.
+== ask
+Can the start be a dead code? | Yes. Then −1.
+== way First version: round by round with sets | O(10⁴ · 8) | O(10⁴)
+Hold all codes of one round in a set, and compute the next round.
+---code
+def open_lock(dead, target):
+    seen, now, steps = set(dead), {"0000"} - set(dead), 0
+    while now:
+        if target in now:
+            return steps
+        seen |= now
+        now = {s[:i] + str((int(s[i]) + d) % 10) + s[i + 1:] for s in now for i in range(4) for d in (1, -1)} - seen
+        steps += 1
+    return -1
+---count
+Each of the 10,000 codes is used once, with 8 neighbours.
+Space: the visited codes.
+---next
+Nice. Can you go faster if you also start from the target?
+== best O(10⁴ · 8) | O(10⁴) | Best: search from both sides
+Two growing sets, one from the start, one from the target. Always grow the smaller one. When they touch, you are done.
+---count
+The worst case is the same, but in practice only a small part of the codes is visited: two small circles in place of one large one.
+Space: the visited codes.
+== run
+hide: dead, seen, s, i, d
+show: side a=sorted(a)[:6] ;; side b=sorted(b)[:6]
+run: open_lock([], "0110") | Two steps from both sides
+---
+def open_lock(dead, target):
+    def moves(s):
+        for i in range(4):
+            for d in (1, -1):
+                yield s[:i] + str((int(s[i]) + d) % 10) + s[i + 1:]
+    seen = set(dead)
+    if "0000" in seen or target in seen:
+        return -1
+    a, b, steps = {"0000"}, {target}, 0
+    while a and b:
+        if a & b:                        #: Both sides have met. || After {steps} steps, the sides have {len(a)} and {len(b)} codes. They do not touch yet.
+            return steps
+        if len(a) > len(b):
+            a, b = b, a                  # always grow the smaller side
+        seen |= a
+        a = {t for s in a for t in moves(s)} - seen
+        steps += 1
+    return -1
+#### alien_order | Alien Dictionary | 269 | Graph, order | extra | 28 | gr-topo
+The words are sorted by an unknown alphabet. Return one possible order of the letters as a text, or `""` if the words contradict each other. If several letters are free, take the alphabetically smallest first.
+== hints
+What do two neighbouring words tell you? Only the **first** letter that is different.
+Each such pair is an arrow between two letters. What is the question now?
+Special case: `["abc", "ab"]`. The longer one may not come first.
+== tests
+alien_order(["wrt", "wrf", "er", "ett", "rftt"]) -> "wertf"
+alien_order(["z", "x"]) -> "zx"
+alien_order(["z", "x", "z"]) -> ""
+alien_order(["abc", "ab"]) -> ""
+alien_order(["ab"]) -> "ab"
+== why
+Two steps: read the arrows, then topological sort. The traps: letters without any arrow must appear too, the same arrow may come twice, and a word that is a beginning of the one **before** it is a contradiction. Name these three before you code.
+== ask
+What if several orders are possible? | Any. Here the smallest free letter first.
+== best O(all letters) | O(26²) | Best: arrows, then topological sort
+Compare neighbours, collect the arrows in sets, and always take a free letter.
+---count
+Each letter of the words is read at most twice. The sort works on at most 26 letters.
+Space: at most 26 · 26 arrows.
+== run
+hide: words, c, w, v, a, b, x, y
+show: open conditions={k: len(s) for k, s in need.items()}
+run: alien_order(["wrt", "wrf", "er", "ett", "rftt"]) | Five words
+---
+import heapq
+
+def alien_order(words):
+    need = {c: set() for w in words for c in w}      # letter -> letters that must come before
+    for a, b in zip(words, words[1:]):
+        for x, y in zip(a, b):
+            if x != y:
+                need[y].add(x)           #: "{a}" comes before "{b}": the first different letters say {x} before {y}.
+                break
+        else:
+            if len(a) > len(b):
+                return ""
+    free, out = [c for c in need if not need[c]], []
+    heapq.heapify(free)
+    while free:
+        c = heapq.heappop(free)
+        out.append(c)                    #: {c} has no open condition. Take it: {"".join(out)}.
+        for y in need:
+            if c in need[y]:
+                need[y].remove(c)
+                if not need[y]:
+                    heapq.heappush(free, y)
+    return "".join(out) if len(out) == len(need) else ""
+#### min_effort | Path with the Smallest Effort | 1631 | Graph, weights | extra | 20 | gr-weight
+A grid of heights. Walk from the top left to the bottom right. The effort of a way is its **largest** single step (difference of two heights). Return the smallest possible effort.
+== hints
+In Dijkstra, the cost of a way is a sum. What is it here?
+Replace `d + w` by `max(d, w)`. Does the argument "the smallest one is final" still hold?
+A way never becomes better when it gets longer. That is all that Dijkstra needs.
+== tests
+min_effort([[1, 2, 2], [3, 8, 2], [5, 3, 5]]) -> 2
+min_effort([[1, 2, 3], [3, 8, 4], [5, 3, 5]]) -> 1
+min_effort([[7]]) -> 0
+min_effort([[1, 10]]) -> 9
+== why
+Dijkstra works for every cost that can only grow: sum, maximum, product of numbers above 1. Two other good solutions: [binary search on the answer](#search-answer) ("is there a way with steps of at most x?"), and union-find with sorted edges. Name them.
+== ask
+Four directions? | Yes.
+== way First version: binary search on the answer | O(R · C · log H) | O(R · C)
+For a limit x, a simple walk tells whether the goal can be reached. Search the smallest x.
+---code
+def min_effort(h):
+    R, C = len(h), len(h[0])
+    def possible(x):
+        seen, todo = {(0, 0)}, [(0, 0)]
+        while todo:
+            r, c = todo.pop()
+            for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 <= a < R and 0 <= b < C and (a, b) not in seen and abs(h[a][b] - h[r][c]) <= x:
+                    seen.add((a, b))
+                    todo.append((a, b))
+        return (R - 1, C - 1) in seen
+    lo, hi = 0, max(map(max, h))
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if possible(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+---count
+One walk for each step of the binary search. H is the largest height.
+Space: the visited cells.
+---next
+Very good. Can you do it in one search?
+== best O(R · C · log(R · C)) | O(R · C) | Best: Dijkstra with max
+The heap gives the cell with the smallest effort so far. It is final.
+---count
+At most 4 entries for each cell, each log of the heap size.
+Space: the heap and the finished cells.
+== run
+ptr h: c, r
+heap: heap
+hide: R, C, a, b, done
+run: min_effort([[1, 2, 2], [3, 8, 2], [5, 3, 5]]) | Around the 8
+---
+import heapq
+
+def min_effort(h):
+    R, C = len(h), len(h[0])
+    heap, done = [(0, 0, 0)], set()
+    while heap:
+        d, r, c = heapq.heappop(heap)
+        if (r, c) in done:
+            continue
+        done.add((r, c))                 #: Cell ({r}, {c}) has the smallest effort of all open ones: {d}. It is final.
+        if (r, c) == (R - 1, C - 1):
+            return d
+        for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= a < R and 0 <= b < C and (a, b) not in done:
+                heapq.heappush(heap, (max(d, abs(h[a][b] - h[r][c])), a, b))
+#### bellman_ford | Shortest Ways with Negative Costs | - | Graph, all shortest ways | extra | 20 | gr-short
+`edges` is a list of `(a, b, cost)`, and costs can be negative. Return the list of the cheapest costs from `start` to every node 0 to n − 1, with `inf` for a node that cannot be reached. If there is a circle with a negative sum that can be reached, return `None`.
+== hints
+Why does Dijkstra fail with negative costs? Something "final" can still become cheaper.
+Go over **all** edges and improve where you can. After one round, all ways with one edge are right. And after two rounds?
+The longest way without a circle has n − 1 edges. What does it mean if round n still improves something?
+== tests
+cheapest(4, [(0, 1, 4), (0, 2, 5), (2, 1, -3), (1, 3, 2)], 0) -> [0, 2, 5, 4]
+cheapest(3, [(0, 1, 1), (1, 2, -2), (2, 1, 1)], 0) -> None
+cheapest(3, [(0, 1, 1)], 0) -> [0, 1, float("inf")]
+cheapest(1, [], 0) -> [0]
+== why
+Slow but simple: no heap, no neighbours, only a list of edges. It finds negative circles, which means "you can earn money for ever" with currencies: take −log(rate) as the cost. With a limit of k edges, do exactly k rounds on a **copy**, as in the flights with k stops.
+== ask
+Can there be negative circles? | Yes. Detect them.
+== best O(n · E) | O(n) | Best: Bellman-Ford
+n − 1 rounds over all edges. One more round tests for a negative circle.
+---count
+At most n rounds with E edges each. It can stop early when a round changes nothing.
+Space: one number for each node.
+== run
+graph: 0 0 1, 1 2.5 0, 2 2.5 2, 3 5 0
+edges: edges
+arrow: 1
+on: b
+label: {i: f"{d}" for i, d in enumerate(dist)}
+hide: edges, n, start, inf, a, b, cost, dist, changed
+run: cheapest(4, [(0, 1, 4), (0, 2, 5), (2, 1, -3), (1, 3, 2)], 0) | One negative edge
+---
+def cheapest(n, edges, start):
+    inf = float("inf")
+    dist = [inf] * n
+    dist[start] = 0
+    for round_ in range(1, n + 1):
+        changed = False
+        for a, b, cost in edges:
+            if dist[a] + cost < dist[b]:
+                dist[b] = dist[a] + cost         #: Round {round_}: over {a} to {b} it costs {dist[a]} + ({cost}) = {dist[a] + cost}. That is better.
+                changed = True
+        if not changed:                          #: Round {round_} changed nothing. All costs are right. || Something changed in round {round_}. One more round.
+            return dist
+    return None                                  # still better after n rounds: a negative circle
+#### floyd_warshall | Cheapest Ways Between All Pairs | 1334 | Graph, all shortest ways | extra | 16 | gr-short
+`n` nodes and undirected edges `(a, b, cost)`, no negative costs. Return an n × n table with the cheapest cost between every two nodes. 0 from a node to itself, `inf` if there is no way.
+== hints
+You could start Dijkstra n times. But there is a program with three loops and one line.
+Allow more and more nodes as a **stop on the way**. First only node 0, then 0 and 1, and so on.
+With k as a new possible stop: is the way a → k → b shorter than the best way so far?
+== tests
+all_pairs(4, [(0, 1, 3), (1, 2, 1), (1, 3, 4), (2, 3, 1)]) -> [[0, 3, 4, 5], [3, 0, 1, 2], [4, 1, 0, 1], [5, 2, 1, 0]]
+all_pairs(2, []) -> [[0, float("inf")], [float("inf"), 0]]
+all_pairs(1, []) -> [[0]]
+all_pairs(3, [(0, 1, 9), (0, 2, 1), (2, 1, 1)]) -> [[0, 2, 1], [2, 0, 1], [1, 1, 0]]
+== why
+The loop over k must be the **outer** one. This is the most frequent mistake. It is dynamic programming: after round k, all ways are right that only use the nodes 0 to k as stops. With `or` and `and` in place of `min` and `+`, it answers "can I get from a to b at all?".
+== ask
+How many nodes? | Up to some hundreds. n³ with n = 400 is 64 million.
+== way First version: Dijkstra from each node | O(n · E log E) | O(n²)
+Run the normal search n times.
+---code
+import heapq
+
+def all_pairs(n, edges):
+    near = [[] for _ in range(n)]
+    for a, b, w in edges:
+        near[a].append((b, w))
+        near[b].append((a, w))
+    table = []
+    for s in range(n):
+        dist, heap = [float("inf")] * n, [(0, s)]
+        dist[s] = 0
+        while heap:
+            d, x = heapq.heappop(heap)
+            if d == dist[x]:
+                for y, w in near[x]:
+                    if d + w < dist[y]:
+                        dist[y] = d + w
+                        heapq.heappush(heap, (d + w, y))
+        table.append(dist)
+    return table
+---count
+n searches. For a graph with few edges, this is the faster one.
+Space: the table.
+---next
+Good for few edges. Do you know the version with three loops?
+== best O(n³) | O(n²) | Best: Floyd-Warshall
+For each possible stop k, check every pair.
+---count
+Three loops over n.
+Space: the table.
+== run
+ptr d: b, a
+hide: edges, n, w
+run: all_pairs(3, [(0, 1, 9), (0, 2, 1), (2, 1, 1)]) | The detour over 2 is cheaper
+---
+def all_pairs(n, edges):
+    d = [[0 if a == b else float("inf") for b in range(n)] for a in range(n)]
+    for a, b, w in edges:
+        d[a][b] = d[b][a] = min(d[a][b], w)
+    for k in range(n):                       # k must be the outer loop
+        for a in range(n):
+            for b in range(n):
+                if d[a][k] + d[k][b] < d[a][b]:
+                    d[a][b] = d[a][k] + d[k][b]      #: From {a} to {b} over {k}: {d[a][k]} + {d[k][b]} = {d[a][k] + d[k][b]}. That is cheaper.
+    return d
+#### connect_points | Connect All Points | 1584 | Graph, cheapest network | must | 22 | gr-mst
+Connect all points so that there is a way between every two of them. A connection costs `|x1 − x2| + |y1 − y2|`. Return the smallest total cost.
+== hints
+You need n − 1 connections and no circle: a tree. Which one is the cheapest?
+Start at any point and let the network grow. Which point do you add next? The one that is closest to the **network**.
+Keep for each outside point its smallest distance to the network. After each new point, compare only with this one.
+== tests
+connect_points([[0, 0], [2, 2], [3, 10], [5, 2], [7, 0]]) -> 20
+connect_points([[3, 12], [-2, 5], [-4, 1]]) -> 18
+connect_points([[0, 0]]) -> 0
+connect_points([[0, 0], [1, 1], [1, 0], [-1, 1]]) -> 4
+big: connect_points([[i, 0] for i in range(1500)]) -> 1499
+== why
+This is a **minimum spanning tree**. Two algorithms: Prim grows one network, Kruskal sorts all edges and joins groups. Here every pair is an edge, so E is n². Prim without a heap is then the best: O(n²). For few edges, take Kruskal or Prim with a heap.
+== ask
+Can any two points be connected directly? | Yes.
+== way First version: Kruskal | O(n² log n) | O(n²)
+Make all connections, sort them, and take each one that joins two groups.
+---code
+def connect_points(points):
+    n, parent, total = len(points), list(range(len(points))), 0
+    edges = sorted((abs(a[0] - b[0]) + abs(a[1] - b[1]), i, j)
+                   for i, a in enumerate(points) for j, b in enumerate(points[:i]))
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for d, i, j in edges:
+        if find(i) != find(j):
+            parent[find(i)] = find(j)
+            total += d
+    return total
+---count
+n² / 2 connections are made and sorted.
+Space: all connections.
+---next
+You store a million connections for 1,500 points. Can you work without this list?
+== best O(n²) | O(n) | Best: Prim
+Keep the distance of every outside point to the network. Add the closest one, and update.
+---count
+n rounds, each looks at all points once.
+Space: one distance for each point.
+== run
+graph: 0 0 2, 1 1 1, 2 3 2, 3 4 0
+edges: links
+on: i
+done: [k for k in range(len(points)) if k not in far]
+label: {k: f"{d}" for k, d in far.items()}
+hide: points, far, i, j, links, near_
+run: connect_points([[0, 0], [1, 1], [3, 0], [4, 2]]) | The number is the distance to the network
+---
+def connect_points(points):
+    def gap(i, j):
+        return abs(points[i][0] - points[j][0]) + abs(points[i][1] - points[j][1])
+    total, i, links = 0, 0, []
+    far = {j: gap(0, j) for j in range(1, len(points))}      # distance to the network
+    near_ = {j: 0 for j in far}                              # its closest partner inside
+    while far:
+        i = min(far, key=far.get)
+        total += far.pop(i)
+        links.append((near_[i], i))          #: Point {i} is the closest to the network. Connect it with point {near_[i]}. Total: {total}.
+        for j in far:
+            if gap(i, j) < far[j]:
+                far[j], near_[j] = gap(i, j), i      #: Point {j} is closer to the new point {i}: only {gap(i, j)}.
+    return total
+#### bridges | Critical Connections | 1192 | Graph, weak points | extra | 30 | gr-deep
+`n` servers and undirected connections. Return all connections that are **critical**: without one of them, some server cannot reach another any more. Return them as sorted pairs in a sorted list.
+== hints
+An edge that lies on a circle is never critical. So you search for edges that are on no circle.
+Walk depth first and number the nodes in the order of your visit. A back edge leads to a node with a smaller number.
+For each node: what is the smallest number that it or anything **below** it can reach? If it is larger than the number of the parent, nobody below has another way up.
+== tests
+bridges(4, [[0, 1], [1, 2], [2, 0], [1, 3]]) -> [[1, 3]]
+bridges(2, [[0, 1]]) -> [[0, 1]]
+bridges(3, [[0, 1], [1, 2], [2, 0]]) -> []
+bridges(5, [[0, 1], [1, 2], [2, 3], [3, 1], [3, 4]]) -> [[0, 1], [3, 4]]
+== why
+Tarjan's algorithm. One sentence to remember: "The edge x → y is a bridge if the part below y cannot get above y without it", so `low[y] > number[x]`. The same numbers give the critical **nodes**. Nobody expects you to invent it, but the slow way with a clear plan is a good start.
+== ask
+Is the network connected at the start? | Yes.
+Can there be two lines between the same servers? | No.
+== way Brute force: remove each edge | O(E · (n + E)) | O(n + E)
+Leave out one edge, and check whether all nodes can still be reached.
+---code
+def bridges(n, edges):
+    def connected(skip):
+        near = [[] for _ in range(n)]
+        for e in edges:
+            if e is not skip:
+                near[e[0]].append(e[1])
+                near[e[1]].append(e[0])
+        seen, todo = {0}, [0]
+        while todo:
+            for y in near[todo.pop()]:
+                if y not in seen:
+                    seen.add(y)
+                    todo.append(y)
+        return len(seen) == n
+    return sorted(sorted(e) for e in edges if not connected(e))
+---count
+One walk through the graph for each edge.
+Space: the neighbours.
+---next
+Good plan. With 100,000 edges, it takes hours. What can one single walk tell you?
+== best O(n + E) | O(n + E) | Best: one walk with numbers
+Each node gets a number when you visit it, and learns from below how far up one can get.
+---count
+Each node once, each edge twice.
+Space: two numbers for each node, and the open calls.
+== run
+trace: walk
+graph: 0 0 0, 1 2 0, 2 1 1.6, 3 4 0
+edges: edges
+on: x
+done: [i for i, v in enumerate(low) if v is not None]
+label: {i: f"{number[i]} / {low[i]}" for i in range(n) if number[i] is not None}
+hide: near, edges, n, x, y, parent, number, low
+run: bridges(4, [[0, 1], [1, 2], [2, 0], [1, 3]]) | The labels show: number / low
+---
+def bridges(n, edges):
+    near = [[] for _ in range(n)]
+    for a, b in edges:
+        near[a].append(b)
+        near[b].append(a)
+    number, low, out = [None] * n, [None] * n, []
+    count = 0
+    def walk(x, parent):
+        nonlocal count
+        number[x] = low[x] = count           #: Visit {x}. It gets the number {count}.
+        count += 1
+        for y in near[x]:
+            if y == parent:
+                continue
+            if number[y] is None:
+                walk(y, x)
+                low[x] = min(low[x], low[y])
+                if low[y] > number[x]:       #: Below {y}, one gets up only to number {low[y]}, and {x} has number {number[x]}. So {x} to {y} is critical. || From {y}, one can get up to number {low[y]}. There is another way, so the edge is not critical.
+                    out.append(sorted([x, y]))
+            else:
+                low[x] = min(low[x], number[y])      #: {y} was visited before: a way back up to number {number[y]}.
+    walk(0, -1)
+    return sorted(out)
+#### strong_parts | Strongly Connected Parts | - | Graph, weak points | extra | 28 | gr-deep
+A directed graph: `near[i]` lists the nodes that i points to. A strongly connected part is a group where everybody can reach everybody. Return all groups, each sorted, and the list sorted.
+== hints
+In an undirected graph, one walk gives one group. Here, from i you can also fall into another group that never comes back.
+If you started in a group that nobody leaves, the walk would give exactly this group. In which order must you start?
+First walk: write down the nodes in the order in which they are **finished**. Second walk: turn all arrows, and start with the one finished last.
+== tests
+strong_parts([[1], [2], [0], [1]]) -> [[0, 1, 2], [3]]
+strong_parts([[1], [2], []]) -> [[0], [1], [2]]
+strong_parts([[1], [0], [3], [2]]) -> [[0, 1], [2, 3]]
+strong_parts([]) -> []
+== why
+Kosaraju's algorithm: two walks. If you shrink each group to one point, no circles are left, so you can do a topological sort of the groups. Uses: packages that need each other, deadlocks, pages that link to each other.
+== ask
+Is a single node a group? | Yes.
+== way Brute force: who can reach whom? | O(n · (n + E)) | O(n²)
+Compute for each node everything that it can reach. Two nodes belong together if both can reach each other.
+---code
+def strong_parts(near):
+    def reach(s):
+        seen, todo = {s}, [s]
+        while todo:
+            for y in near[todo.pop()]:
+                if y not in seen:
+                    seen.add(y)
+                    todo.append(y)
+        return seen
+    r = [reach(i) for i in range(len(near))]
+    groups = {tuple(j for j in r[i] if i in r[j]) for i in range(len(near))}
+    return sorted(sorted(g) for g in {tuple(sorted(g)) for g in groups})
+---count
+One walk for each node.
+Space: up to n nodes for each of the n sets.
+---next
+Simple and right. Can you do it with a fixed number of walks?
+== best O(n + E) | O(n + E) | Best: two walks
+The first walk gives an order, the second one goes against the arrows.
+---count
+Two walks over all nodes and edges.
+Space: the turned graph and the order.
+== run
+trace: finish, strong_parts
+graph: 0 0 0, 1 2 0, 2 1 1.6, 3 4 0
+edges: [(0,1),(1,2),(2,0),(3,1)]
+arrow: 1
+on: x
+done: order if not groups else [v for g in groups for v in g]
+hide: near, back, x, y, s, seen, todo, group
+run: strong_parts([[1], [2], [0], [1]]) | A circle, and one node that points to it
+---
+def strong_parts(near):
+    n, seen, order, groups, x = len(near), set(), [], [], None
+    def finish(x):
+        seen.add(x)
+        for y in near[x]:
+            if y not in seen:
+                finish(y)
+        order.append(x)                  #: Everything that {x} can reach is done. Write it down: {order}.
+    for i in range(n):
+        if i not in seen:
+            finish(i)
+    back = [[] for _ in range(n)]
+    for a in range(n):
+        for b in near[a]:
+            back[b].append(a)            # turn every arrow
+    seen = set()
+    for s in reversed(order):
+        if s in seen:
+            continue
+        group, todo = [], [s]
+        seen.add(s)
+        while todo:
+            x = todo.pop()
+            group.append(x)
+            for y in back[x]:
+                if y not in seen:
+                    seen.add(y)
+                    todo.append(y)
+        groups.append(sorted(group))     #: Start at {s} and go against the arrows: this gives the group {sorted(group)}.
+    return sorted(groups)
 ==== DRILLS
 ## predict | Neighbours of both sides
 near = {}
@@ -1053,3 +2094,25 @@ O(n + E) ; O(E log E) ; O(n · E) ; O(n²)
 O(E log E)
 ---why
 Each edge makes one entry in the heap, and each entry costs log E. Because E is at most n², log E is at most 2 · log n. So you can also write O(E log n).
+
+## bug | It sees a circle everywhere
+def has_circle(near):
+    """Undirected graph, connected."""
+    seen = set()
+    def walk(x):
+        seen.add(x)
+        return any(y in seen or walk(y) for y in near[x])
+    return walk(next(iter(near)))
+---tests
+has_circle({1: [2], 2: [1, 3], 3: [2]}) -> False
+has_circle({1: [2, 3], 2: [1, 3], 3: [1, 2]}) -> True
+---fix
+def has_circle(near):
+    """Undirected graph, connected."""
+    seen = set()
+    def walk(x, parent):
+        seen.add(x)
+        return any(y != parent and (y in seen or walk(y, x)) for y in near[x])
+    return walk(next(iter(near)), None)
+---why
+In an undirected graph, each edge is stored twice. The way back to the node you came from is not a circle. So pass the parent.

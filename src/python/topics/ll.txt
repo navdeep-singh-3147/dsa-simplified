@@ -582,6 +582,451 @@ def reorder(head):
         a.next = b
         b.next = a_next                      #: Put {b} between {a} and {a_next}.
         a, b = a_next, b_next
+#### reverse_between | Reverse a Part of a List | 92 | Linked list | must | 18 | ll-rewire
+Reverse only the nodes from place `left` to place `right` (counted from 1, both included). Return the head.
+
+```
+1 -> 2 -> 3 -> 4 -> 5,  left = 2, right = 4   becomes   1 -> 4 -> 3 -> 2 -> 5
+```
+== hints
+Which node must you remember before the part begins? It gets a new neighbour.
+If the part begins at place 1, there is no node before it. What helps?
+Move one node at a time to the front of the part. The first node of the part moves back by itself.
+== tests
+vals(reverse_between(ll([1, 2, 3, 4, 5]), 2, 4)) -> [1, 4, 3, 2, 5]
+vals(reverse_between(ll([5]), 1, 1)) -> [5]
+vals(reverse_between(ll([3, 5]), 1, 2)) -> [5, 3]
+vals(reverse_between(ll([1, 2, 3]), 2, 2)) -> [1, 2, 3]
+== why
+"Move to the front" needs only three arrows for each node, and the list is never broken in between. `cur` always stays the **last** node of the reversed part. Draw it once with four nodes: before, cur, moved, rest.
+== ask
+Are left and right always valid? | Yes.
+== way First version: change the values | O(n) | O(n)
+Write the values into a list, reverse the part, and write them back.
+---code
+def reverse_between(head, left, right):
+    values, node = [], head
+    while node:
+        values.append(node.val)
+        node = node.next
+    values[left - 1:right] = values[left - 1:right][::-1]
+    node = head
+    for v in values:
+        node.val, node = v, node.next
+    return head
+---count
+Two passes over the list.
+Space: all values.
+---next
+Now move the nodes themselves, in one pass, and without a second list.
+== best O(n) | O(1) | Best: move one node at a time to the front
+Stop before the part. Then take the node after `cur` and put it at the front, `right − left` times.
+---count
+At most one pass over the list.
+Space: a few names.
+== run
+run: vals(reverse_between(ll([1, 2, 3, 4, 5]), 2, 4)) | In the middle
+run: vals(reverse_between(ll([3, 5]), 1, 2)) | From the first node on
+---
+def reverse_between(head, left, right):
+    dummy = before = ListNode(0, head)
+    for _ in range(left - 1):
+        before = before.next
+    cur = before.next                    #: The part begins at {cur}. The node before it is {before}.
+    for _ in range(right - left):
+        move = cur.next
+        cur.next = move.next             #: Take {move} out: {cur} now points to {move.next}.
+        move.next = before.next          #: {move} points to the front of the part, {before.next}.
+        before.next = move               #: And it becomes the new front.
+    return dummy.next
+#### copy_random | Copy a List with Random Pointers | 138 | Linked list | must | 22 | ll-rewire
+Each node has a `next` and also a `random` pointer to any node of the list, or to None. Make a full copy with **new** nodes.
+
+For the tests, `make([(7, None), (13, 0)])` builds a list: value 7 with no random pointer, value 13 whose random pointer goes to place 0. `show` turns it back.
+== hints
+When you copy the first node, its random target may not exist yet. What can you do?
+Two passes: first make all new nodes, then connect them.
+How do you get from an old node to its copy? A dictionary `old -> new`.
+== start
+class Node:
+    def __init__(self, val, next=None, random=None):
+        self.val, self.next, self.random = val, next, random
+
+def make(pairs):
+    nodes = [Node(v) for v, _ in pairs]
+    for n, after, (_, r) in zip(nodes, nodes[1:] + [None], pairs):
+        n.next, n.random = after, None if r is None else nodes[r]
+    return nodes[0] if nodes else None
+
+def show(head):
+    nodes, at = [], {None: None}
+    while head:
+        at[head] = len(nodes)
+        nodes.append(head)
+        head = head.next
+    return [(n.val, at[n.random]) for n in nodes]
+
+def copy_list(head):
+    # write your code here
+    pass
+== tests
+show(copy_list(make([(7, None), (13, 0), (11, 2)]))) -> [(7, None), (13, 0), (11, 2)]
+show(copy_list(make([(1, 1), (2, 1)]))) -> [(1, 1), (2, 1)]
+copy_list(None) is None -> True
+(lambda h: copy_list(h) is not h and copy_list(h).next is not h.next)(make([(1, 0), (1, 0)])) -> True
+== why
+Equal values are different nodes, so the key must be the **node**, not its value. `{None: None}` in the dictionary saves two checks for the end of the list. The same two passes copy a [graph](#gr-walk), and it is the idea of [deepcopy](#py-names).
+== ask
+Can two nodes have the same value? | Yes.
+Can random point to the node itself? | Yes.
+== best O(n) | O(n) | Best: two passes with a dictionary
+First a new node for each old one. Then set both pointers with the dictionary.
+---count
+Two passes with O(1) work for each node.
+Space: one entry for each node. With O(1) space: put each copy right **behind** its original, set the random pointers with `new.random = old.random.next`, and split the two lists again.
+== run
+trace: copy_list
+hide: head, new, node
+show: working on=node.val if node else None ;; copies=[(n.val, n.next.val if n.next else None, n.random.val if n.random else None) for k, n in new.items() if n]
+run: show(copy_list(make([(7, None), (13, 0), (11, 2)]))) | value, next, random of each copy
+---
+class Node:
+    def __init__(self, val, next=None, random=None):
+        self.val, self.next, self.random = val, next, random
+
+def make(pairs):
+    nodes = [Node(v) for v, _ in pairs]
+    for n, after, (_, r) in zip(nodes, nodes[1:] + [None], pairs):
+        n.next, n.random = after, None if r is None else nodes[r]
+    return nodes[0] if nodes else None
+
+def show(head):
+    nodes, at = [], {None: None}
+    while head:
+        at[head] = len(nodes)
+        nodes.append(head)
+        head = head.next
+    return [(n.val, at[n.random]) for n in nodes]
+
+def copy_list(head):
+    new, node = {None: None}, head
+    while node:
+        new[node] = Node(node.val)               #: Make a new node with the value {node.val}. It points nowhere yet.
+        node = node.next
+    node = head
+    while node:
+        new[node].next = new[node.next]          #: The copy of {node.val}: its `next` is the copy of {node.next.val if node.next else "nothing"}.
+        new[node].random = new[node.random]      #: Its `random` is the copy of {node.random.val if node.random else "nothing"}.
+        node = node.next
+    return new[head]
+#### shared_node | Where Two Lists Meet | 160 | Linked list, two pointers | must | 15 | ll-fast
+Two lists may share the same end. Return the **value** of the first shared node, or None. Shared means the same node, not the same value.
+
+For the tests, `meet([4, 1], [5, 6, 1], [8, 9])` calls your function with two lists that both continue with 8 → 9.
+== hints
+If both lists had the same length, it would be easy: walk together until you are at the same node.
+How can two walks get the same length, although the lists are different?
+Walk list a and then list b. And the other way around. Both walks are a + b long.
+== start
+def meet(a, b, end):
+    """Helper for the tests: both lists continue with the same end."""
+    def chain(values, tail):
+        for v in reversed(values):
+            tail = ListNode(v, tail)
+        return tail
+    tail = chain(end, None)
+    return shared_node(chain(a, tail), chain(b, tail))
+
+def shared_node(a, b):
+    # write your code here
+    pass
+== tests
+meet([4, 1], [5, 6, 1], [8, 9]) -> 8
+meet([1], [], [2]) -> 2
+meet([1, 2], [3], []) -> None
+meet([], [], [7]) -> 7
+== why
+After a + b steps both walks are at the end of their second list, or they met before. If there is no shared node, both become None at the same moment, and the loop ends. Say "`is`, not `==`" aloud.
+== ask
+Can there be a circle? | No.
+May I change the lists? | No.
+== way First version: a set of nodes | O(n + m) | O(n)
+Store all nodes of the first list. Then walk the second one until a node is in the set.
+---code
+def meet(a, b, end):
+    def chain(values, tail):
+        for v in reversed(values):
+            tail = ListNode(v, tail)
+        return tail
+    tail = chain(end, None)
+    return shared_node(chain(a, tail), chain(b, tail))
+
+def shared_node(a, b):
+    seen = set()
+    while a:
+        seen.add(a)
+        a = a.next
+    while b and b not in seen:
+        b = b.next
+    return b.val if b else None
+---count
+Each node is visited once.
+Space: a set with all nodes of the first list.
+---next
+Can you do it without extra memory?
+== best O(n + m) | O(1) | Best: walk both lists, in both orders
+At the end of a list, go on at the start of the other one.
+---count
+Each pointer makes at most n + m steps.
+Space: two names.
+== run
+trace: shared_node
+hide: a, b, x, y
+show: first walk=x.val if x else "end" ;; second walk=y.val if y else "end"
+run: meet([4, 1], [5, 6, 1], [8, 9]) | Different lengths
+---
+def meet(a, b, end):
+    def chain(values, tail):
+        for v in reversed(values):
+            tail = ListNode(v, tail)
+        return tail
+    tail = chain(end, None)
+    return shared_node(chain(a, tail), chain(b, tail))
+
+def shared_node(a, b):
+    x, y = a, b
+    while x is not y:                    #: They are at {x or "the end"} and {y or "the end"}: not the same node. || Both are at the same node: {x or "the end"}.
+        x = x.next if x else b           # at the end, go on in the other list
+        y = y.next if y else a
+    return x.val if x else None
+#### sort_list | Sort a Linked List | 148 | Linked list | must | 25 | ll-merge
+Sort a linked list in O(n log n).
+== hints
+Which sorting algorithm does not need positions? Merge sort: cut, sort both halves, merge.
+How do you find the middle? With slow and fast.
+To cut, you need the **first** middle. Where must `fast` start?
+== tests
+vals(sort_list(ll([4, 2, 1, 3]))) -> [1, 2, 3, 4]
+vals(sort_list(ll([]))) -> []
+vals(sort_list(ll([2, 1]))) -> [1, 2]
+vals(sort_list(ll([3, 3, -1]))) -> [-1, 3, 3]
+big: vals(sort_list(ll([(i * 7919) % 20011 for i in range(20000)])))[:2] -> [0, 1]
+== why
+Three small problems in one: middle, cut, merge. Say them aloud as three steps, and write each one. With `fast = head.next`, a list of two nodes is cut into one and one. With `fast = head`, it would never become smaller, and the recursion would not end.
+== ask
+Is sorting the values enough, or must the nodes move? | Ask. Moving the nodes is the real task.
+== way First version: sort the values | O(n log n) | O(n)
+Read the values, sort them, and write them back.
+---code
+def sort_list(head):
+    values, node = [], head
+    while node:
+        values.append(node.val)
+        node = node.next
+    node = head
+    for v in sorted(values):
+        node.val, node = v, node.next
+    return head
+---count
+One sort and two passes.
+Space: all values.
+---next
+Now without a second list, and by moving the nodes.
+== best O(n log n) | O(log n) | Best: merge sort
+Cut in the middle, sort both halves, and merge them.
+---count
+log n levels, and on each level all n nodes are merged once.
+Space: the open calls.
+== run
+trace: sort_list
+stack: head
+hide: slow, fast, half, a, b, tail, dummy
+run: vals(sort_list(ll([4, 2, 1, 3]))) | Four nodes
+---
+def sort_list(head):
+    if not head or not head.next:
+        return head                              # one node is sorted
+    slow, fast = head, head.next
+    while fast and fast.next:
+        slow, fast = slow.next, fast.next.next
+    half, slow.next = slow.next, None            #: Cut the list: the first half ends at {slow}, the second begins at {half}.
+    a, b = sort_list(head), sort_list(half)      #: Sort both halves. They begin with {a} and {b}. Then merge them.
+    dummy = tail = ListNode()
+    while a and b:
+        if a.val <= b.val:
+            tail.next, a = a, a.next
+        else:
+            tail.next, b = b, b.next
+        tail = tail.next
+    tail.next = a or b
+    return dummy.next
+#### remove_repeated | Remove All Repeated Values | 82 | Linked list | extra | 18 | ll-rewire
+The list is sorted. Remove **every** value that appears more than once. Nothing of it stays.
+
+```
+1 -> 2 -> 2 -> 3   becomes   1 -> 3
+```
+== hints
+The first value can disappear too. What do you put in front of the list?
+Look at the next two nodes. If they are equal, skip **all** nodes with this value.
+When may `before` move on? Only if the next node stays.
+== tests
+vals(remove_repeated(ll([1, 2, 2, 3]))) -> [1, 3]
+vals(remove_repeated(ll([1, 1, 1, 2, 3]))) -> [2, 3]
+vals(remove_repeated(ll([1, 1]))) -> []
+vals(remove_repeated(ll([]))) -> []
+vals(remove_repeated(ll([1, 1, 2, 2, 3]))) -> [3]
+== why
+The last test catches the usual bug: after you removed the 1s, you must **not** move `before`, because the next group can be a repeated one too. The easier version, where one copy stays, needs no dummy: `if node.val == node.next.val: node.next = node.next.next`.
+== ask
+Is the list sorted? | Yes.
+Does one copy stay? | No, all go.
+== way First version: count, then build | O(n) | O(n)
+Count all values, and connect only the nodes whose value appears once.
+---code
+from collections import Counter
+
+def remove_repeated(head):
+    count, node = Counter(), head
+    while node:
+        count[node.val] += 1
+        node = node.next
+    dummy = tail = ListNode()
+    while head:
+        if count[head.val] == 1:
+            tail.next = tail = head
+        head = head.next
+    tail.next = None
+    return dummy.next
+---count
+Two passes.
+Space: one counter for each value.
+---next
+This also works without sorting. But the list **is** sorted. What does that give you?
+== best O(n) | O(1) | Best: skip a whole group
+Equal values stand next to each other. So you can skip them without counting.
+---count
+Each node is passed once.
+Space: two names.
+== run
+run: vals(remove_repeated(ll([1, 1, 2, 2, 3]))) | Two groups in a row
+---
+def remove_repeated(head):
+    dummy = before = ListNode(0, head)
+    while before.next:
+        node = before.next
+        if node.next and node.val == node.next.val:      #: {node} has a neighbour with the same value. The whole group must go. || {node} appears only once. It stays.
+            while node.next and node.val == node.next.val:
+                node = node.next
+            before.next = node.next                      #: Skip the group: {before} now points to {before.next}. `before` does not move.
+        else:
+            before = node
+    return dummy.next
+#### rotate_list | Rotate a List | 61 | Linked list | extra | 14 | ll-rewire
+Move the list `k` places to the right. The last node comes to the front, `k` times. `k` can be much larger than the list.
+== hints
+What happens after n rotations of a list with n nodes?
+Close the list to a circle. Then only one question is left: where do you cut?
+The new last node is at place `n − k % n`.
+== tests
+vals(rotate_list(ll([1, 2, 3, 4, 5]), 2)) -> [4, 5, 1, 2, 3]
+vals(rotate_list(ll([0, 1, 2]), 4)) -> [2, 0, 1]
+vals(rotate_list(ll([]), 3)) -> []
+vals(rotate_list(ll([1, 2]), 2)) -> [1, 2]
+big: vals(rotate_list(ll([1, 2, 3]), 10 ** 9)) -> [3, 1, 2]
+== why
+Two ideas that you meet often: `k % n` for everything that repeats, and a circle that you cut at another place. The empty list needs its own line, because you cannot divide by 0.
+== ask
+Can k be larger than the length? | Yes.
+== way Brute force: k single moves | O(n · k) | O(1)
+Take the last node and put it at the front. Repeat.
+---code
+def rotate_list(head, k):
+    for _ in range(k):
+        if not head or not head.next:
+            break
+        before = head
+        while before.next.next:
+            before = before.next
+        last, before.next = before.next, None
+        last.next = head
+        head = last
+    return head
+---count
+Each move walks through the whole list.
+Space: a few names.
+---next
+What happens for k = 1,000,000,000 and three nodes?
+== best O(n) | O(1) | Best: a circle, cut once
+Find the last node and the length, close the circle, and cut it at the right place.
+---count
+At most two passes.
+Space: a few names.
+== run
+run: vals(rotate_list(ll([1, 2, 3, 4, 5]), 2)) | Two places
+---
+def rotate_list(head, k):
+    if not head:
+        return None
+    last, n = head, 1
+    while last.next:
+        last, n = last.next, n + 1
+    last.next = head                     #: The list has {n} nodes. Connect the last one, {last}, with the first: now it is a circle.
+    for _ in range(n - k % n):
+        last = last.next                 #: Go on to {last}.
+    head, last.next = last.next, None    #: Cut after {last}. The new first node is {head}.
+    return head
+#### odd_even | Odd and Even Places | 328 | Linked list | extra | 12 | ll-rewire
+Put all nodes at odd places first (1st, 3rd, 5th, ...), then all nodes at even places. Keep the order inside both groups. It is about places, not values.
+== hints
+Build two lists at the same time.
+Each node points to the one after the next. What do you have to remember to join both lists at the end?
+== tests
+vals(odd_even(ll([1, 2, 3, 4, 5]))) -> [1, 3, 5, 2, 4]
+vals(odd_even(ll([2, 1, 3, 5, 6, 4, 7]))) -> [2, 3, 6, 7, 1, 5, 4]
+vals(odd_even(ll([]))) -> []
+vals(odd_even(ll([1, 2]))) -> [1, 2]
+== why
+"Split into two lists, then join" solves a whole family: smaller and larger than x (LC 86), even and odd values, the three colours. Use one dummy and one tail for each group if the rule is more complicated. Do not forget to set the end of the last list to None.
+== ask
+Places or values? | Places.
+== way First version: two Python lists | O(n) | O(n)
+Collect the nodes of both groups and connect them again.
+---code
+def odd_even(head):
+    nodes = []
+    while head:
+        nodes.append(head)
+        head = head.next
+    order = nodes[::2] + nodes[1::2]
+    for a, b in zip(order, order[1:] + [None]):
+        a.next = b
+    return order[0] if order else None
+---count
+Two passes.
+Space: a list with all nodes.
+---next
+Can you do it with a fixed number of names?
+== best O(n) | O(1) | Best: two chains at the same time
+Each chain skips the node of the other one.
+---count
+One pass.
+Space: three names.
+== run
+run: vals(odd_even(ll([1, 2, 3, 4, 5]))) | Five nodes
+---
+def odd_even(head):
+    if not head:
+        return None
+    odd, even = head, head.next
+    first_even = even
+    while even and even.next:
+        odd.next = even.next             #: {odd} now points over {even} to {even.next}.
+        odd = odd.next
+        even.next = odd.next             #: {even} now points over {odd} to {odd.next or "the end"}.
+        even = even.next
+    odd.next = first_even                #: Join both chains: the last odd one, {odd}, points to {first_even or "nothing"}.
+    return head
 ==== DRILLS
 ## predict | Two names, one node
 a = ll([1, 2, 3])
@@ -753,3 +1198,30 @@ O(1) ; O(log n) ; O(n) ; O(n²)
 O(1)
 ---why
 One new node with one arrow. Nothing has to move. In a Python list, `insert(0, x)` moves every item.
+
+## bug | The whole list is lost
+def drop(head, x):
+    """Remove all nodes with the value x."""
+    dummy = ListNode(0, head)
+    node = dummy
+    while node.next:
+        if node.next.val == x:
+            node.next = node.next.next
+        node = node.next
+    return dummy.next
+---tests
+vals(drop(ll([1, 2, 1]), 2)) -> [1, 1]
+vals(drop(ll([1, 2, 2, 3]), 2)) -> [1, 3]
+---fix
+def drop(head, x):
+    """Remove all nodes with the value x."""
+    dummy = ListNode(0, head)
+    node = dummy
+    while node.next:
+        if node.next.val == x:
+            node.next = node.next.next
+        else:
+            node = node.next
+    return dummy.next
+---why
+After you removed a node, the **new** next node is not checked yet. So do not move on. With a hit at the end, `node` would even become None.

@@ -41,21 +41,9 @@ print(list(itertools.islice(best, 4)))   # reads only what it needs
 ## Go deeper: k pairs with the smallest sums
 **Task.** Two sorted lists. Find the k pairs (one value from each) with the smallest sums. Think of it as many sorted lists: for each `a[i]`, the pairs with `b[0], b[1], ...` have rising sums.
 
-```python run k smallest pairs
-import heapq
+@ladder k_smallest_pairs
 
-def k_pairs(a, b, k):
-    heap = [(x + b[0], i, 0) for i, x in enumerate(a[:k])] if b else []
-    out = []
-    while heap and len(out) < k:
-        s, i, j = heapq.heappop(heap)
-        out.append((a[i], b[j]))
-        if j + 1 < len(b):
-            heapq.heappush(heap, (a[i] + b[j + 1], i, j + 1))
-    return out
-
-print(k_pairs([1, 7, 11], [2, 4, 6], 3))
-```
+@dry k_smallest_pairs
 
 @trick See the hidden sorted lists
 Many problems do not say "merge". A matrix with sorted rows, sums of pairs, multiples of 2, 3 and 5: each of them is a set of sorted lists.
@@ -67,4 +55,4 @@ Many problems do not say "merge". A matrix with sorted rows, sums of pairs, mult
 - **Empty lists** at the start.
 
 ## Practise
-{{merge_k_lists}} {{kth_matrix}}
+{{merge_k_lists}} {{kth_matrix}} {{k_smallest_pairs}}

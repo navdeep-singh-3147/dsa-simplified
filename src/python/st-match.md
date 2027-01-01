@@ -71,6 +71,29 @@ for piece in ['{"city": "Par', 'is", "days"', ': [1, 2', ', 3]}']:
 
 @dry simplify_path
 
+## Worked example 4: repair the brackets
+Store **places** in place of brackets. Then you know not only that something is wrong, but where.
+
+@ladder min_remove
+
+@dry min_remove
+
+## Worked example 5: collisions
+Two things that meet are also a pair: the last one that flies right, and the new one that flies left.
+
+@ladder asteroids
+
+@dry asteroids
+
+## Go deeper: the longest valid part
+@ladder longest_valid
+
+@dry longest_valid
+
+@trick A guard at the bottom
+Start the stack with −1, the "place before the text". Then `i - stack[-1]` is always a length, and there is no special case for an empty stack.
+@end
+
 ## Go deeper: only one kind of bracket
 If there is only `(` and `)`, you do not need a stack. A counter is enough: plus 1, minus 1, never below 0, and 0 at the end. This is O(1) space. With several kinds, a counter for each kind is **wrong**: `([)]` would pass.
 
@@ -80,4 +103,4 @@ If there is only `(` and `)`, you do not need a stack. A counter is enough: plus
 - **Counting brackets inside strings** in JSON or code.
 
 ## Practise
-{{valid_parentheses}} {{close_json}} {{simplify_path}}
+{{valid_parentheses}} {{close_json}} {{simplify_path}} {{min_remove}} {{asteroids}} {{longest_valid}}

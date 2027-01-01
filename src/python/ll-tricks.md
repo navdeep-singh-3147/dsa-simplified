@@ -9,6 +9,7 @@ lead: Read this on the morning of the interview. Each line links to the page tha
 | [Circle](#ll-fast) | They meet, or fast reaches None | O(n), O(1) |
 | [n from the end](#ll-fast) | Two pointers with a gap of n | O(n), O(1) |
 | [Merge or build](#ll-merge) | Dummy node, tail, attach | O(n), O(1) |
+| [Move, copy, cut](#ll-rewire) | Dummy in front, one line for each arrow, `old -> new` to copy | O(n), O(1) |
 
 ## Every trick
 @@TRICKS Linked lists@@

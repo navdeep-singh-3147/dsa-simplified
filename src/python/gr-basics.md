@@ -51,45 +51,23 @@ print(dict(near))
 Real graphs have few edges for each node. So the dict is almost always right.
 
 ## Walk through a graph
-There are two ways. Both visit each node once and cost O(n + E). The only difference is which waiting node comes next.
+There are two ways. Both visit each node once and cost O(n + E). Only the next waiting node is different.
 
-```python run Depth first and breadth first
-from collections import deque
-
-near = {"A": ["B", "C"], "B": ["A", "D", "C"], "C": ["A", "E", "B"], "D": ["B", "E"], "E": ["C", "D"]}
-
-def depth_first(start):
-    todo, seen, out = [start], {start}, []
-    while todo:
-        x = todo.pop()               # the newest: goes deep
-        out.append(x)
-        for y in near[x]:
-            if y not in seen:
-                seen.add(y)
-                todo.append(y)
-    return out
-
-def breadth_first(start):
-    todo, seen, out = deque([start]), {start}, []
-    while todo:
-        x = todo.popleft()           # the oldest: goes wide
-        out.append(x)
-        for y in near[x]:
-            if y not in seen:
-                seen.add(y)
-                todo.append(y)
-    return out
-
-print(depth_first("A"), breadth_first("A"))
+```python The one template
+todo, seen = deque([start]), {start}
+while todo:
+    x = todo.popleft()               # breadth first. With todo.pop() it is depth first
+    for y in near[x]:
+        if y not in seen:
+            seen.add(y)              # mark it when you add it
+            todo.append(y)
 ```
 
 @trick Stack or queue, the rest is the same
-Learn one template. `pop()` makes it depth first, `popleft()` makes it breadth first. For "the fewest steps" you need the queue.
+`pop()` makes it depth first, `popleft()` makes it breadth first. For "the fewest steps" you need the queue.
 @end
 
-@trick Mark a node when you add it
-Add a node to `seen` at the moment when it goes into the stack or queue. If you mark it only when you take it out, it can be added many times.
-@end
+The next page, [depth first and breadth first](#gr-walk), shows both in detail: groups, circles, copies and all paths.
 
 ## The graph is often hidden
 | The question says | Nodes | Edges |

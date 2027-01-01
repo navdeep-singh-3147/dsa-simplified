@@ -24,6 +24,8 @@ hp-greedy | Most urgent first | Take the best, put it back later
 | "how many rooms" | [End times in a heap](#intervals) |
 | "cheapest way", "shortest path with weights" | [Dijkstra's algorithm](#gr-weight) |
 | "beam", "best sequences" | [Beam search](#hp-beam) |
+| "sort in place", "why is heapify O(n)" | [Build a heap](#hp-sort) |
+| "can afford", "is free now", then "the best of them" | [Two structures](#hp-two) |
 
 ## Heap, sort or quickselect?
 | Situation | Use | Cost |

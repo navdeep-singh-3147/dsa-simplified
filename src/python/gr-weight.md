@@ -47,32 +47,18 @@ A node can be in the heap several times with different costs. Only the first tim
 
 Why does a negative cost break Dijkstra? It calls a node final, and later a way with a negative edge would be cheaper.
 
-## Go deeper
-### A goal and a guess: A*
-If you know the goal, add a guess for the rest of the way to the key of the heap: `d + guess(y)`. The guess must never be too large. For a map, use the straight line. With the guess 0 it is Dijkstra.
+## Worked example 3: the largest step counts
+Dijkstra works for every cost that can only **grow** on the way. Here it is a maximum in place of a sum.
 
-### The cheapest network
-**Task.** Connect all offices with cables as cheaply as possible. Sort the edges by price. Take an edge if its ends are not yet connected. This is Kruskal's algorithm, with [union-find](#gr-union).
+@ladder min_effort
 
-```python run Connect everything for the lowest price
-def cheapest_network(n, edges):
-    parent = list(range(n))
-    def find(x):
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-    total = used = 0
-    for price, a, b in sorted(edges):
-        x, y = find(a), find(b)
-        if x != y:
-            parent[x] = y
-            total += price
-            used += 1
-    return total if used == n - 1 else -1
+@dry min_effort
 
-print(cheapest_network(4, [(1, 0, 1), (4, 0, 2), (2, 1, 2), (7, 1, 3), (3, 2, 3)]))
-```
+@trick Change one line, keep the algorithm
+`d + w` for the cheapest way, `max(d, w)` for the smallest largest step, `d * p` with a max-heap for the most likely way (probabilities up to 1). The rest stays the same.
+@end
+
+Negative costs, all pairs, 0-1 costs and A* are on the page [More shortest ways](#gr-short). To connect **everything** for the lowest price, see [The cheapest network](#gr-mst).
 
 ## Common mistakes
 - **A node is marked as final when it is pushed.** Then a longer way can win.
@@ -80,4 +66,4 @@ print(cheapest_network(4, [(1, 0, 1), (4, 0, 2), (2, 1, 2), (7, 1, 3), (3, 2, 3)
 - **Dijkstra with a limit of stops** without the stops in the state.
 
 ## Practise
-{{network_delay}} {{cheapest_flights}}
+{{network_delay}} {{cheapest_flights}} {{min_effort}}

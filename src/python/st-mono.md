@@ -48,21 +48,38 @@ This one is famous and hard. The stack tells you **both** ends of each bar: the 
 Add a 0 at the end (or a very large value for "next larger"). It takes everything off the stack. So the loop handles the rest, and you need no second loop.
 @end
 
-## Go deeper: in a circle
-**Task.** The list is a circle: after the last item comes the first one. Find the next larger value for each item. Walk through the list **twice** with `i % n`, and push only in the first round.
+## Worked example 4: in a circle
+@ladder next_greater_circle
 
-```python run Next larger in a circle
-def next_larger(a):
-    n = len(a)
-    out, stack = [-1] * n, []
-    for i in range(2 * n):
-        while stack and a[stack[-1]] < a[i % n]:
-            out[stack.pop()] = a[i % n]
-        if i < n:
-            stack.append(i)
-    return out
+@dry next_greater_circle
 
-print(next_larger([1, 2, 1]), next_larger([5, 4, 3]))
+@trick A circle is two rounds
+`for k in range(2 * n): i = k % n`. Push only in the first round. This works for most "the end is joined to the start" questions.
+@end
+
+## Go deeper: what does each item give to the answer?
+"The sum of something over **all** subarrays" looks like O(n²). Turn it around: in how many subarrays is this item the minimum? The stack gives you the borders on both sides.
+
+@ladder subarray_mins
+
+@dry subarray_mins
+
+### How many days back was it lower?
+The **stock span**: for each day, the number of days in a row (today included) with a price that is not higher. It is the same stack, but it looks back.
+
+```python run Stock span, one price at a time
+class Span:
+    def __init__(self):
+        self.stack = []                      # (price, span)
+    def next(self, price):
+        span = 1
+        while self.stack and self.stack[-1][0] <= price:
+            span += self.stack.pop()[1]      # take over its whole span
+        self.stack.append((price, span))
+        return span
+
+s = Span()
+print([s.next(p) for p in (100, 80, 60, 70, 60, 75, 85)])
 ```
 
 The [maximum of every window](#sliding-window) uses the same idea with a deque, because items also leave at the other end.
@@ -73,4 +90,4 @@ The [maximum of every window](#sliding-window) uses the same idea with a deque, 
 - **Forgetting the rest** on the stack at the end. These items have no answer.
 
 ## Practise
-{{daily_temperatures}} {{remove_digits}} {{largest_rectangle}}
+{{daily_temperatures}} {{remove_digits}} {{largest_rectangle}} {{next_greater_circle}} {{subarray_mins}}

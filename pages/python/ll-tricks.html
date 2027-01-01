@@ -34,6 +34,11 @@
 <td>Dummy node, tail, attach</td>
 <td>O(n), O(1)</td>
 </tr>
+<tr>
+<td><a href="#ll-rewire">Move, copy, cut</a></td>
+<td>Dummy in front, one line for each arrow, <code>old -&gt; new</code> to copy</td>
+<td>O(n), O(1)</td>
+</tr>
 </tbody>
 </table>
 <h2>Every trick</h2>
@@ -60,6 +65,11 @@
 <ul>
 <li><strong>Attach the whole rest at once.</strong> <code>tail.next = a or b</code> takes the list that is not empty. In an array you would copy item by item. Here it is one arrow. <a href="#ll-merge">Open</a></li>
 <li><strong>First middle or second middle?</strong> To cut a list into two halves, you need the <strong>first</strong> middle. Start <code>fast</code> at <code>head.next</code>. Otherwise a list with two nodes is never cut, and the recursion does not end. <a href="#ll-merge">Open</a></li>
+</ul>
+<h3>Rewire and copy</h3>
+<ul>
+<li><strong>Move to the front.</strong> In place of turning every arrow, take the next node and put it at the front of the part. Three arrows for each node, and the list is never broken. The same move works for an LRU list. <a href="#ll-rewire">Open</a></li>
+<li><strong>old to new.</strong> One dictionary from each old object to its copy. First make all copies, then connect them. This solves every "copy this structure" task, also with circles. <a href="#ll-rewire">Open</a></li>
 </ul>
 <h2>Code to write without thinking</h2>
 <pre data-lang="python" data-file="Reverse, middle, merge"><code># reverse

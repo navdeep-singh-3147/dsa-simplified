@@ -54,13 +54,48 @@
 <td>Values forwards, <button type="button" class="tm" data-n="Gradient" data-x="For each weight: how much the loss grows if this weight grows a little. Training moves each weight the other way.">gradients</button> backwards with <code>+=</code></td>
 <td>O(n)</td>
 </tr>
+<tr>
+<td><a href="#gr-walk">Walks</a></td>
+<td>Stack or calls: deep. Queue: wide. Mark when you add</td>
+<td>O(n + E)</td>
+</tr>
+<tr>
+<td><a href="#gr-walk">Circle, directed</a></td>
+<td>New, open, finished. Meeting an open one is a circle</td>
+<td>O(n + E)</td>
+</tr>
+<tr>
+<td><a href="#gr-short">Negative costs</a></td>
+<td>n − 1 rounds over all edges, one more as a test</td>
+<td>O(n · E)</td>
+</tr>
+<tr>
+<td><a href="#gr-short">All pairs</a></td>
+<td>Three loops, the stop k is the outer one</td>
+<td>O(n³)</td>
+</tr>
+<tr>
+<td><a href="#gr-mst">Cheapest network</a></td>
+<td>Closest to the network, or cheapest edge between two groups</td>
+<td>O(E log E)</td>
+</tr>
+<tr>
+<td><a href="#gr-deep">Bridges</a></td>
+<td><code>low[y] &gt; number[x]</code></td>
+<td>O(n + E)</td>
+</tr>
 </tbody>
 </table>
 <h2>Every trick</h2>
 <h3>How graphs work</h3>
 <ul>
-<li><strong>Stack or queue, the rest is the same.</strong> Learn one template. <code>pop()</code> makes it depth first, <code>popleft()</code> makes it breadth first. For "the fewest steps" you need the queue. <a href="#gr-basics">Open</a></li>
-<li><strong>Mark a node when you add it.</strong> Add a node to <code>seen</code> at the moment when it goes into the stack or queue. If you mark it only when you take it out, it can be added many times. <a href="#gr-basics">Open</a></li>
+<li><strong>Stack or queue, the rest is the same.</strong> <code>pop()</code> makes it depth first, <code>popleft()</code> makes it breadth first. For "the fewest steps" you need the queue. <a href="#gr-basics">Open</a></li>
+</ul>
+<h3>Depth first and breadth first</h3>
+<ul>
+<li><strong>Mark when you add, or check when you take.</strong> In a queue, mark a node when you <strong>add</strong> it. In this stack version, you check when you <strong>take</strong> it, because only then the order is the same as with recursion. Both visit each node once. Mixing them up is a bug. <a href="#gr-walk">Open</a></li>
+<li><strong>new, open, finished.</strong> An <strong>open</strong> node is one whose walk is not finished: it lies on your current way. Meeting it means a circle. Meeting a finished one means only that two ways lead to the same place. <a href="#gr-walk">Open</a></li>
+<li><strong>Visit nodes, or list ways?</strong> Visiting needs a set for the whole walk: O(n + E). Listing ways needs a set (or nothing) for the <strong>current path</strong> only, and it can take 2^n steps. Decide before you write. <a href="#gr-walk">Open</a></li>
 </ul>
 <h3>Which pattern do I use?</h3>
 <ul>
@@ -71,10 +106,12 @@
 <li><strong>One tuple for all four directions.</strong> Write the four neighbours once as a tuple of pairs. Do not write four <code>if</code> blocks. For eight directions, use two loops over <code>(-1, 0, 1)</code> and skip <code>(0, 0)</code>. <a href="#gr-grid">Open</a></li>
 <li><strong>Several starts at once.</strong> Put all starts into the queue before the loop. Then every cell gets the distance to its <strong>nearest</strong> start, in one walk. <a href="#gr-grid">Open</a></li>
 <li><strong>Turn the question around.</strong> "From which cells can I reach the border?" is slow, cell by cell. "Which cells can the border reach backwards?" is one walk. Use it for surrounded regions, closed islands and exits of a maze too. <a href="#gr-grid">Open</a></li>
+<li><strong>Many starts at once.</strong> Put all starts into the queue before the loop. It is as if one extra node were connected to all of them. So it costs the same as one search. <a href="#gr-grid">Open</a></li>
 </ul>
 <h3>Fewest steps</h3>
 <ul>
 <li><strong>Make the neighbours, do not search them.</strong> Trying 26 letters at each place is much faster than comparing with all words. In general: if a node has few <strong>possible</strong> neighbours, build them and look them up in a set. <a href="#gr-bfs">Open</a></li>
+<li><strong>Search from both sides.</strong> If you know the goal, let two circles grow, one from each end. Two small circles are much smaller than one large one: with 8 neighbours, 8³ + 8³ is about 1,000, and 8⁶ is 262,144. <a href="#gr-bfs">Open</a></li>
 <li><strong>What do I need to know to go on?</strong> Everything that changes your options belongs into the node: keys that you hold, stops that are left, the time modulo something. Put it into a tuple. <a href="#gr-bfs">Open</a></li>
 </ul>
 <h3>What comes first</h3>
@@ -86,11 +123,25 @@
 <ul>
 <li><strong>Final when it comes out, not when it goes in.</strong> A node can be in the heap several times with different costs. Only the first time that it comes <strong>out</strong> is final. So set <code>dist[x]</code> after the pop. <a href="#gr-weight">Open</a></li>
 <li><strong>Rounds in place of a heap.</strong> "At most k steps" asks for Bellman-Ford: round 1 allows one edge, round 2 two edges, and so on. Always read from a <strong>copy</strong> of the last round. <a href="#gr-weight">Open</a></li>
+<li><strong>Change one line, keep the algorithm.</strong> <code>d + w</code> for the cheapest way, <code>max(d, w)</code> for the smallest largest step, <code>d * p</code> with a max-heap for the most likely way (probabilities up to 1). The rest stays the same. <a href="#gr-weight">Open</a></li>
+</ul>
+<h3>More shortest ways</h3>
+<ul>
+<li><strong>One round more finds the free lunch.</strong> If round n still improves something, there is a circle with a negative sum. With currencies, that is money from nothing: use −log(rate) as the cost, and look for such a circle. <a href="#gr-short">Open</a></li>
+<li><strong>The stop is the outer loop.</strong> "For each possible stop k: does the way over k help anybody?" So k is outside, and the two ends are inside. Say this sentence, and you never mix up the loops. <a href="#gr-short">Open</a></li>
+</ul>
+<h3>The cheapest network</h3>
+<ul>
+<li><strong>Not the closest to the start.</strong> Prim looks almost like Dijkstra. The difference is one term: Dijkstra compares the <strong>whole way</strong> from the start (<code>d + w</code>), Prim only the <strong>last edge</strong> (<code>w</code>). The cheapest network does not give the shortest ways. <a href="#gr-mst">Open</a></li>
 </ul>
 <h3>Union-find</h3>
 <ul>
 <li><strong>Join the leaders, not the nodes.</strong> <code>parent[find(a)] = find(b)</code>. If you write <code>parent[a] = b</code>, you tear <code>a</code> out of its old group and lose the others. <a href="#gr-union">Open</a></li>
 <li><strong>Names in place of numbers.</strong> If the items are texts or cells, use a dict: <code>parent.setdefault(x, x)</code> at the start of <code>find</code>. Then you do not have to number them first. <a href="#gr-union">Open</a></li>
+</ul>
+<h3>Weak points and strong groups</h3>
+<ul>
+<li><strong>Low is a message from below.</strong> Each node tells its parent: "From here, one can get up to number ...". The parent compares this with its own number. So it is an ordinary post-order walk, where the children answer first. <a href="#gr-deep">Open</a></li>
 </ul>
 <h3>Graphs in machine learning</h3>
 <ul>

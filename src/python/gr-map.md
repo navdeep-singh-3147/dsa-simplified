@@ -24,6 +24,10 @@ gr-ai | Backpropagation | The same order, backwards
 | "two teams", "two groups" | [Two colours](#gr-bfs) |
 | "before", "depends on", "order" | [Topological sort](#gr-topo) |
 | "cheapest", "least time" | [Dijkstra](#gr-weight) |
+| "is there a circle", "copy a graph", "all paths" | [Depth and breadth first](#gr-walk) |
+| "negative", "between every two" | [More shortest ways](#gr-short) |
+| "connect all for the lowest price" | [The cheapest network](#gr-mst) |
+| "critical connection", "everybody can reach everybody" | [Weak points](#gr-deep) |
 | "at most k stops" | [k + 1 rounds](#gr-weight) |
 | "same person", "connected after each step" | [Union-find](#gr-union) |
 | "importance of a page", "gradient" | [Graphs in ML](#gr-ai) |

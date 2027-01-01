@@ -54,6 +54,39 @@ For "is this word in the list?", a set is faster and smaller. Use a trie when **
 
 In the dry run, a tinted node has the mark: a word ends there. The blue node is the one where you stand.
 
+## Go deeper: delete a word, and count
+To delete a word, remove its mark. Then remove the nodes that nobody needs any more, from the back. With a counter in each node, "how many words begin with this?" is one walk.
+
+```python run A trie that counts
+class Trie:
+    def __init__(self):
+        self.root = {"n": 0}
+
+    def add(self, word, d=1):                    # d = -1 removes the word
+        node = self.root
+        for c in word:
+            node = node.setdefault(c, {"n": 0})
+            node["n"] += d                       # words that pass this node
+        node["end"] = node.get("end", 0) + d
+
+    def count(self, start):
+        node = self.root
+        for c in start:
+            node = node.get(c)
+            if not node:
+                return 0
+        return node["n"]
+
+t = Trie()
+for w in ("car", "cat", "dog"):
+    t.add(w)
+print(t.count("ca"), t.count("d"), t.count("x"))
+t.add("cat", -1)
+print(t.count("ca"))
+```
+
+(The keys `"n"` and `"end"` are safe only if they cannot be letters here: use a class with fields for real data.)
+
 ## Common mistakes
 - **No mark.** Then every beginning counts as a word.
 - **`node[c] = {}` without a check.** It throws away everything below.

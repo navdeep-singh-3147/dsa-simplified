@@ -694,6 +694,430 @@ class MyQueue:
 
     def empty(self):
         return not self.front and not self.back
+#### next_greater_circle | Next Greater Element in a Circle | 503 | Monotonic stack | must | 15 | st-mono
+The list is a circle: after the last item comes the first one. For each item, find the next larger **value**. If there is none, −1.
+== hints
+For a normal list, it is the stack of waiting items.
+How do you go around the circle without copying the list? `i % n`.
+In the second round, no new items have to wait.
+== tests
+next_greater([1, 2, 1]) -> [2, -1, 2]
+next_greater([1, 2, 3, 4, 3]) -> [2, 3, 4, -1, 4]
+next_greater([5, 5]) -> [-1, -1]
+next_greater([]) -> []
+big: next_greater(list(range(50000, 0, -1)))[1] -> 50000
+== why
+"Circle" nearly always means: two rounds with `i % n`. The stack holds **places**, because the same value can appear many times.
+== ask
+Strictly larger? | Yes.
+== way Brute force: look ahead from each item | O(n²) | O(1)
+For each item, walk around the circle until a larger one comes.
+---code
+def next_greater(a):
+    n = len(a)
+    return [next((a[(i + d) % n] for d in range(1, n) if a[(i + d) % n] > a[i]), -1) for i in range(n)]
+---count
+Up to n steps for each of the n items.
+Space: only the result.
+---next
+Many items look at the same neighbours. Who is still waiting for an answer?
+== best O(n) | O(n) | Best: two rounds with a stack
+Each new value answers all smaller ones on the stack. In the second round, nothing is pushed.
+---count
+Each place is pushed once and popped at most once.
+Space: the stack.
+== run
+ptr a: i
+hide: n
+run: next_greater([2, 1, 3, 1]) | A circle of four
+---
+def next_greater(a):
+    n = len(a)
+    out, stack = [-1] * n, []
+    for k in range(2 * n):
+        i = k % n
+        while stack and a[stack[-1]] < a[i]:
+            j = stack.pop()
+            out[j] = a[i]                #: {a[i]} is larger than {a[j]} at place {j}. That is its answer.
+        if k < n:
+            stack.append(i)              #: Place {i} (value {a[i]}) now waits for a larger one.
+    return out
+#### asteroids | Asteroid Collision | 735 | Stack, match pairs | extra | 18 | st-match
+Each number is an asteroid: its size, and its direction by the sign. Positive flies to the right, negative to the left. All have the same speed. When two meet, the smaller one explodes. Equal ones both explode. Which ones are left?
+== hints
+Which two can meet? Only one that flies right, with one **behind** it that flies left.
+A new left-flying one meets the last right-flying one first. Which structure gives you the last one?
+One asteroid can destroy several. So you need a loop, and a way to say "it survived".
+== tests
+asteroids([5, 10, -5]) -> [5, 10]
+asteroids([8, -8]) -> []
+asteroids([10, 2, -5]) -> [10]
+asteroids([-2, -1, 1, 2]) -> [-2, -1, 1, 2]
+asteroids([1, 2, 3, -9]) -> [-9]
+== why
+`while ... else` is made for this: the `else` runs only if the loop was not left with `break`. So "nobody destroyed it" needs no extra variable. If you do not like it, use a flag `alive`. Interviewers do not mind.
+== ask
+What if both are equal? | Both explode.
+== way Brute force: repeat until nothing meets | O(n²) | O(n)
+Search for a neighbour pair that meets, solve it, and start again.
+---code
+def asteroids(a):
+    a, i = list(a), 0
+    while i + 1 < len(a):
+        x, y = a[i], a[i + 1]
+        if x > 0 > y:
+            a[i:i + 2] = [] if x == -y else [x if x > -y else y]
+            i = 0
+        else:
+            i += 1
+    return a
+---count
+After each collision you start from the beginning: up to n times n steps.
+Space: a copy.
+---next
+Everything to the left of a collision is already quiet. Do you have to start again?
+== best O(n) | O(n) | Best: a stack of survivors
+A left-flying asteroid fights with the top of the stack until it explodes or the way is free.
+---count
+Each asteroid is pushed once and destroyed at most once.
+Space: the survivors.
+== run
+hide: a
+run: asteroids([5, 2, -4, -9]) | One after the other
+---
+def asteroids(a):
+    stack = []
+    for x in a:
+        while x < 0 and stack and stack[-1] > 0:     #: {x} flies left and meets {stack[-1]}.{' It is too small and explodes.' if stack[-1] > -x else ''} || Nothing is in the way of {x}.
+            if stack[-1] < -x:
+                stack.pop()                          #: The one on the stack is smaller. It explodes. Go on.
+                continue
+            if stack[-1] == -x:
+                stack.pop()                          # both explode
+            break
+        else:
+            stack.append(x)                          #: {x} survives for now: {stack}.
+    return stack
+#### min_remove | Remove the Wrong Brackets | 1249 | Stack, match pairs | must | 14 | st-match
+Remove as few brackets as possible so that all `(` and `)` in the text fit together. Letters stay. Return the result.
+
+There can be several right answers. Remove a `)` that has no partner, and every `(` that is never closed.
+== hints
+Which `)` is wrong? You know it as soon as you see it.
+Which `(` is wrong? You only know it at the end.
+Store **places** on the stack. At the end, the stack holds exactly the wrong `(`.
+== tests
+min_remove("lee(t(c)o)de)") -> "lee(t(c)o)de"
+min_remove("a)b(c)d") -> "ab(c)d"
+min_remove("))((") -> ""
+min_remove("(a(b(c)d)") -> "a(b(c)d)"
+min_remove("") -> ""
+== why
+Places on the stack, not brackets. This is the difference between "is it valid?" and "where is the mistake?". An editor that marks a wrong bracket does the same. Texts cannot be changed in place, so change a list and join it at the end.
+== ask
+Does any right answer count? | The tests use the rule above.
+== way First version: two passes with a counter | O(n) | O(n)
+From the left, drop every `)` without a partner. From the right, drop every `(` without one. (Here the last `(` are kept, so that the result is the same.)
+---code
+def min_remove(s):
+    def clean(text, a, b):
+        out, open_ = [], 0
+        for c in text:
+            if c == b and not open_:
+                continue
+            open_ += (c == a) - (c == b)
+            out.append(c)
+        return out
+    return "".join(clean(clean(s, "(", ")")[::-1], ")", "(")[::-1])
+---count
+Two passes.
+Space: the lists.
+---next
+Nice, no stack at all. Can you also tell me the places of the wrong brackets?
+== best O(n) | O(n) | Best: a stack of places
+Remember the place of each open bracket. What is left on the stack at the end is wrong.
+---count
+One pass, and one join.
+Space: the characters and the stack.
+== run
+cells: a
+hide: s
+ptr a: i
+run: min_remove("(a(b)c)d)") | One too many at the end
+run: min_remove("(a(b)") | One is never closed
+---
+def min_remove(s):
+    a, stack = list(s), []
+    for i, c in enumerate(a):
+        if c == "(":
+            stack.append(i)              #: Place {i} is open. Remember it.
+        elif c == ")":
+            if stack:
+                stack.pop()              #: Place {i} closes the last open one.
+            else:
+                a[i] = ""                #: Nothing is open. Remove the bracket at place {i}.
+    for i in stack:
+        a[i] = ""                        #: Place {i} was never closed. Remove it.
+    return "".join(a)
+#### longest_valid | Longest Valid Brackets | 32 | Stack, match pairs | extra | 22 | st-match
+The text contains only `(` and `)`. Return the length of the longest part (without gaps) in which all brackets fit.
+== hints
+For a closing bracket at place i: where does the valid part that ends here begin?
+It begins right after the last place that does **not** fit. Can the stack always hold this place at the bottom?
+Start the stack with −1. After a pop, the length is `i − stack[-1]`.
+== tests
+longest_valid("(()") -> 2
+longest_valid(")()())") -> 4
+longest_valid("") -> 0
+longest_valid("()(())") -> 6
+longest_valid("()(()") -> 2
+big: longest_valid("()" * 50000) -> 100000
+== why
+The stack holds the places that are not matched. So the distance to the top is always the length of the valid part that ends here. The −1 at the start is the "place before the text". The same guard appears in the [largest rectangle](#st-mono).
+== ask
+Part without gaps? | Yes, neighbours.
+== way Brute force: check every part | O(n²) | O(1)
+Test each start and each even length with a counter.
+---code
+def longest_valid(s):
+    best = 0
+    for i in range(len(s)):
+        open_ = 0
+        for j in range(i, len(s)):
+            open_ += 1 if s[j] == "(" else -1
+            if open_ < 0:
+                break
+            if open_ == 0:
+                best = max(best, j - i + 1)
+    return best
+---count
+n starts times n ends, because the counter goes on from one end to the next.
+Space: two numbers.
+---next
+Each start reads the same brackets again. What do you have to know at a closing bracket?
+== best O(n) | O(n) | Best: a stack of places that do not fit
+An open bracket waits on the stack. A closing one takes its partner away, and the distance to the new top is the length.
+---count
+Each place goes on and off at most once.
+Space: the stack.
+== run
+cells: s
+ptr s: i
+run: longest_valid(")()())") | Four in the middle
+---
+def longest_valid(s):
+    best, stack = 0, [-1]
+    for i, c in enumerate(s):
+        if c == "(":
+            stack.append(i)              #: Place {i} waits for its partner.
+            continue
+        stack.pop()
+        if not stack:                    #: Place {i} has no partner. It is the new border. || Place {i} closes its partner. The valid part begins after place {stack[-1]}: length {i - stack[-1]}.
+            stack.append(i)
+        else:
+            best = max(best, i - stack[-1])
+    return best
+#### basic_calculator | Basic Calculator with Brackets | 224 | Stack, evaluate | extra | 25 | st-eval
+Compute a formula with `+`, `-`, brackets, spaces and whole numbers. `-` can also stand before a bracket or at the start: `-(3 - 1)`. Do not use `eval`.
+== hints
+Without brackets, you need a sum, a sign and the current number.
+What must you remember when a bracket opens? Everything outside: the sum so far and the sign before the bracket.
+At `)`, finish the inner sum, then take the outer one from the stack.
+== tests
+calculate("1 + 1") -> 2
+calculate(" 2-1 + 2 ") -> 3
+calculate("(1+(4+5+2)-3)+(6+8)") -> 23
+calculate("-(3 - 1)") -> -2
+calculate("10 - (2 + 3 - (4 - 1))") -> 8
+== why
+"Put the outer work aside and come back later" is a stack. The same pattern reads nested JSON and [nested repeats](#st-eval). For `*` and `/` as well, join it with the other calculator, or write a small recursive parser with one function for each level.
+== ask
+Are there `*` and `/`? | Not here.
+Is the formula always valid? | Yes.
+== way First version: recursion | O(n) | O(depth)
+A function reads until its closing bracket. For an opening one, it calls itself.
+---code
+def calculate(s):
+    it = iter(s + ")")
+    def read():
+        total, sign, number = 0, 1, 0
+        for c in it:
+            if c.isdigit():
+                number = number * 10 + int(c)
+            elif c == "(":
+                number = read()
+            elif c in "+-)":
+                total += sign * number
+                sign, number = -1 if c == "-" else 1, 0
+                if c == ")":
+                    return total
+    return read()
+---count
+One shared iterator, so each character is read once.
+Space: one open call for each open bracket.
+---next
+Very elegant. Show me what the call stack does for you, with your own stack.
+== best O(n) | O(depth) | Best: save the sum and the sign
+At `(`, put both on the stack and start at 0. At `)`, take them back.
+---count
+Each character is read once.
+Space: one entry for each open bracket.
+== run
+cells: s
+run: calculate("9-(2+(4-1))") | Two levels
+---
+def calculate(s):
+    stack, total, sign, number = [], 0, 1, 0
+    for c in s + "+":
+        if c.isdigit():
+            number = number * 10 + int(c)
+        elif c in "+-":
+            total += sign * number               #: "{c}": first finish the number before it. The sum is {total}.
+            number, sign = 0, 1 if c == "+" else -1
+        elif c == "(":
+            stack.append((total, sign))          #: A bracket opens. Put the sum {total} and the sign {sign} aside, and start again at 0.
+            total, sign = 0, 1
+        elif c == ")":
+            total += sign * number
+            before, outer = stack.pop()
+            total = before + outer * total       #: The bracket closes. {before} + ({outer}) · the inner sum = {total}.
+            number, sign = 0, 1
+    return total
+#### subarray_mins | Sum of All Subarray Minimums | 907 | Monotonic stack | extra | 28 | st-mono
+Take the minimum of **every** part without gaps (subarray), and add all of them up.
+
+```
+[3, 1, 2]  ->  3 + 1 + 2 + 1 + 1 + 1 = 9
+```
+== hints
+Turn the question around: for each number, in how many parts is it the minimum?
+It depends on two distances: how far to the left and to the right are all numbers larger?
+With equal numbers, one part would count twice. Use "smaller" on one side and "smaller or equal" on the other.
+== tests
+subarray_mins([3, 1, 2, 4]) -> 17
+subarray_mins([11, 81, 94, 43, 3]) -> 444
+subarray_mins([2, 2]) -> 6
+subarray_mins([]) -> 0
+big: subarray_mins([1] * 20000) -> 200010000
+== why
+"Each item gives its part of the answer" (contribution) is the trick for many questions of the kind "sum over all subarrays". A number with L free places on the left and R on the right (itself included) is the minimum of L · R parts.
+== ask
+Can values be equal? | Yes. Test it with [2, 2].
+Modulo 10^9 + 7? | On LeetCode yes, here the real number.
+== way Brute force: grow every part | O(n²) | O(1)
+For each start, go to the right and keep the running minimum.
+---code
+def subarray_mins(a):
+    total = 0
+    for i in range(len(a)):
+        low = a[i]
+        for x in a[i:]:
+            low = min(low, x)
+            total += low
+    return total
+---count
+n · (n + 1) / 2 parts.
+Space: a few numbers.
+---next
+How often does one number appear as a minimum? Can you count that without listing the parts?
+== best O(n) | O(n) | Best: count the parts of each number
+When a smaller number arrives, the one on the stack is finished: you know its left and its right border.
+---count
+Each place is pushed and popped once.
+Space: the stack.
+== run
+ptr a: j
+hide: x
+run: subarray_mins([3, 1, 2, 4]) | Four numbers
+---
+def subarray_mins(a):
+    total, stack = 0, []
+    for i, x in enumerate(a + [float("-inf")]):
+        while stack and a[stack[-1]] > x:
+            j = stack.pop()
+            left = j - (stack[-1] if stack else -1)
+            right = i - j
+            total += a[j] * left * right     #: {a[j]} at place {j} is the minimum of {left} · {right} = {left * right} parts. Add {a[j] * left * right}: {total}.
+        stack.append(i)
+    return total
+#### ring_queue | Circular Queue | 622 | Build your own | extra | 15 | st-design
+Write a class `RingQueue(size)` with a fixed size and no growing list.
+
+- `push(x)`: adds at the end. Returns `False` if it is full, otherwise `True`
+- `pop()`: removes at the front and returns the item, or `None` if it is empty
+- `front()` and `back()`: look without removing, or `None`
+== hints
+One list with a fixed length, and the place where the queue begins.
+When you reach the end of the list, where do you go on? `%`.
+Start and end alone cannot tell "full" from "empty". What do you store in place of the end?
+== tests
+replay(lambda: RingQueue(2), ("push", 1), ("push", 2), ("push", 3), ("back",), ("pop",), ("push", 3), ("front",), ("back",)) -> [True, True, False, 2, 1, True, 2, 3]
+replay(lambda: RingQueue(1), ("pop",), ("front",), ("push", 5), ("pop",), ("pop",)) -> [None, None, True, 5, None]
+== why
+No item ever moves, and no memory is ever reserved again. So every operation is O(1), also in the worst case. Replay buffers in reinforcement learning, log files of a fixed size and audio work like this.
+== ask
+What should happen when it is full? | Refuse. Another good answer: overwrite the oldest one.
+== way First version: a list | O(n) per pop | O(n)
+Add with `append`, remove with `pop(0)`.
+---code
+class RingQueue:
+    def __init__(self, size):
+        self.size, self.a = size, []
+
+    def push(self, x):
+        if len(self.a) == self.size:
+            return False
+        self.a.append(x)
+        return True
+
+    def pop(self):
+        return self.a.pop(0) if self.a else None
+
+    def front(self):
+        return self.a[0] if self.a else None
+
+    def back(self):
+        return self.a[-1] if self.a else None
+---count
+`pop(0)` moves all other items.
+Space: the items.
+---next
+Every `pop` moves everything. Can the items stay where they are?
+== best O(1) per call | O(size) | Best: a start and a count
+The end is always at `(start + count) % size`.
+---count
+Each call is a little arithmetic.
+Space: one list with a fixed length.
+== run
+trace: push, pop
+hide: self, x
+show: list=self.a if hasattr(self, "a") else None ;; start=self.start if hasattr(self, "a") else None ;; count=self.count if hasattr(self, "a") else None
+run: replay(lambda: RingQueue(3), ("push", 1), ("push", 2), ("push", 3), ("pop",), ("push", 4)) | The 4 goes to the front of the list
+---
+class RingQueue:
+    def __init__(self, size):
+        self.a, self.start, self.count = [None] * size, 0, 0
+
+    def push(self, x):
+        if self.count == len(self.a):
+            return False
+        self.a[(self.start + self.count) % len(self.a)] = x      #: Write {x} at place ({self.start} + {self.count}) % {len(self.a)} = {(self.start + self.count) % len(self.a)}.
+        self.count += 1
+        return True
+
+    def pop(self):
+        if not self.count:
+            return None
+        x = self.a[self.start]           #: Take {x} from place {self.start}. Nothing moves, only the start.
+        self.start = (self.start + 1) % len(self.a)
+        self.count -= 1
+        return x
+
+    def front(self):
+        return self.a[self.start] if self.count else None
+
+    def back(self):
+        return self.a[(self.start + self.count - 1) % len(self.a)] if self.count else None
 ==== DRILLS
 ## predict | Last in, first out
 s = []

@@ -62,6 +62,15 @@ Trying 26 letters at each place is much faster than comparing with all words. In
 
 @dry is_bipartite
 
+## Worked example 3: states and moves
+@ladder open_lock
+
+@dry open_lock
+
+@trick Search from both sides
+If you know the goal, let two circles grow, one from each end. Two small circles are much smaller than one large one: with 8 neighbours, 8³ + 8³ is about 1,000, and 8⁶ is 262,144.
+@end
+
 ## Go deeper: a state is more than a place
 **Task.** A maze with walls. You may break one wall. What is the shortest way? The node is not only the cell, but `(row, column, walls left)`. The same cell with and without the hammer are two different nodes.
 
@@ -96,4 +105,4 @@ Everything that changes your options belongs into the node: keys that you hold, 
 - **Forgetting part of the state** in `seen`.
 
 ## Practise
-{{word_ladder}} {{is_bipartite}} {{rotting_oranges}}
+{{word_ladder}} {{is_bipartite}} {{rotting_oranges}} {{open_lock}}

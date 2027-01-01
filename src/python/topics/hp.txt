@@ -579,6 +579,268 @@ def beam_search(model, start, k, steps):
                 new.append((s + log(p), seq + [t]))  #: Add `{t}` with probability {p}: `{" ".join(new[-1][1][1:])}` has {round(exp(new[-1][0]), 2)}.
         beams = heapq.nlargest(k, new)               #: Keep the {k} best of {len(new)}: {", ".join("`" + " ".join(q[1:]) + "`" for z, q in beams)}.
     return beams[0][1][1:]                           #: The best sequence has the probability {round(exp(beams[0][0]), 2)}.
+#### heap_sort | Heapsort | - | How heaps work | must | 22 | hp-sort
+Sort a list **in place** with a heap. Do not use `heapq` or `sort`. Return the list.
+== hints
+In a **max**-heap, the largest value is at place 0. Where does it belong in the sorted list?
+Swap it with the last one. The heap is now one shorter, and the new top must sink down.
+First you need a heap. Start with the last parent and let each one sink. Why not from the front?
+== tests
+heap_sort([5, 3, 8, 1, 4]) -> [1, 3, 4, 5, 8]
+heap_sort([]) -> []
+heap_sort([2, 2, 1]) -> [1, 2, 2]
+heap_sort([1, 2, 3]) -> [1, 2, 3]
+big: heap_sort([(i * 7919) % 20011 for i in range(20000)]) == sorted((i * 7919) % 20011 for i in range(20000)) -> True
+== why
+Know the three facts: O(n log n) also in the worst case, O(1) extra space, and **not** stable. Merge sort needs O(n) space, quicksort has a bad worst case. In practice, quicksort is faster, because heapsort jumps around in memory. Building the heap is only O(n), see the [page](#hp-sort).
+== ask
+In place? | Yes.
+Must equal values keep their order? | Heapsort cannot promise that.
+== way First version: pop the smallest n times | O(n log n) | O(n)
+Put everything into a heap and take the smallest again and again.
+---code
+import heapq
+
+def heap_sort(a):
+    heap = list(a)
+    heapq.heapify(heap)
+    return [heapq.heappop(heap) for _ in range(len(heap))]
+---count
+n pops, each log n.
+Space: a second list.
+---next
+Now without the library, and in the same list.
+== best O(n log n) | O(1) | Best: a max-heap in the same list
+Build a max-heap. Then swap the largest to the end, make the heap shorter, and repair the top.
+---count
+Building: O(n). Then n times one sink with at most log n steps.
+Space: a few names.
+== run
+trace: heap_sort
+heap: a
+hide: sink, n, i
+run: heap_sort([5, 3, 8, 1, 4]) | Five numbers
+---
+def heap_sort(a):
+    def sink(i, n):
+        while (c := 2 * i + 1) < n:              # the left child
+            c += c + 1 < n and a[c + 1] > a[c]   # take the larger child
+            if a[i] >= a[c]:
+                break
+            a[i], a[c] = a[c], a[i]
+            i = c
+    for i in range(len(a) // 2 - 1, -1, -1):
+        sink(i, len(a))                          #: Let place {i} sink until both children are smaller: {a}.
+    for end in range(len(a) - 1, 0, -1):
+        a[0], a[end] = a[end], a[0]              #: The largest value, {a[end]}, goes to its final place {end}.
+        sink(0, end)                             #: Repair the heap of the first {end} places: {a[:end]}.
+    return a
+#### last_stone | Last Stone Weight | 1046 | Most urgent first | extra | 8 | hp-greedy
+Take the two heaviest stones and hit them together. If they are equal, both are gone. Otherwise the heavier one stays with the difference. Repeat. Return the weight of the last stone, or 0.
+== hints
+You need the two largest values again and again, and new values come in.
+Python has only a min-heap. How do you get the largest?
+== tests
+last_stone([2, 7, 4, 1, 8, 1]) -> 1
+last_stone([1]) -> 1
+last_stone([3, 3]) -> 0
+last_stone([]) -> 0
+== why
+"The largest, again and again, while new ones arrive" is a heap. With minus signs, the two minuses cancel: `a − b` of the negative numbers is already the negative difference. Write it down once with real numbers, so you do not get it wrong.
+== ask
+What do I return if nothing is left? | 0.
+== way Brute force: sort in every round | O(n² log n) | O(n)
+Sort, take the last two, put the difference back.
+---code
+def last_stone(stones):
+    a = list(stones)
+    while len(a) > 1:
+        a.sort()
+        x = a.pop() - a.pop()
+        if x:
+            a.append(x)
+    return a[0] if a else 0
+---count
+n rounds, and each one sorts.
+Space: a copy.
+---next
+Only one value is new in each round. Must you sort everything?
+== best O(n log n) | O(n) | Best: a heap with negative numbers
+The smallest negative number is the heaviest stone.
+---count
+Each round has two pops and at most one push, each log n.
+Space: the heap.
+== run
+heap: heap
+hide: stones
+run: last_stone([2, 7, 4, 1, 8]) | Five stones, stored with a minus
+---
+import heapq
+
+def last_stone(stones):
+    heap = [-s for s in stones]
+    heapq.heapify(heap)
+    while len(heap) > 1:
+        a = heapq.heappop(heap)
+        b = heapq.heappop(heap)          #: The two heaviest are {-a} and {-b}.
+        if a != b:                       #: The difference {b - a} stays. || They are equal. Both are gone.
+            heapq.heappush(heap, a - b)
+    return -heap[0] if heap else 0
+#### ipo | Choose Projects with Little Money | 502 | Two heaps | extra | 20 | hp-two
+You have `money` and may do at most `k` projects, one after the other. Each project needs some capital to start and gives a profit, which is added to your money. The capital is not used up. How much money can you have at the end?
+== hints
+Which project do you take? Of all that you can start now, the one with the largest profit.
+After a project you have more money. Which new projects can you start now?
+Sort by capital. Move everything that you can afford into a heap of profits.
+== tests
+ipo(2, 0, [1, 2, 3], [0, 1, 1]) -> 4
+ipo(3, 0, [1, 2, 3], [0, 1, 2]) -> 6
+ipo(1, 0, [5], [1]) -> 0
+ipo(5, 10, [1, 2], [0, 0]) -> 13
+== why
+Two orders at the same time: "what can I start?" by capital, and "what is best?" by profit. So use two structures. The same picture: machines that become free, and jobs with a priority. Greedy is right here, because more money never closes a door.
+== ask
+Is the capital lost? | No, you only need to have it.
+== way Brute force: search the best one each time | O(k · n) | O(n)
+In each round, look at all projects that you can afford and take the best.
+---code
+def ipo(k, money, profits, capital):
+    left = list(zip(capital, profits))
+    for _ in range(k):
+        can = [(p, c) for c, p in left if c <= money]
+        if not can:
+            break
+        p, c = max(can)
+        money += p
+        left.remove((c, p))
+    return money
+---count
+k rounds over n projects.
+Space: a copy.
+---next
+A project that you could afford before, you can still afford now. Do you have to check it again?
+== best O(n log n) | O(n) | Best: sort by capital, a heap for the profits
+Move each project once from the sorted list into the heap. Take the best from the heap.
+---count
+One sort, and each project goes into the heap and out of it at most once.
+Space: the heap.
+== run
+heap: heap
+hide: profits, capital
+show: still too expensive=todo[i:]
+run: ipo(2, 0, [1, 2, 3], [0, 1, 1]) | Two projects
+---
+import heapq
+
+def ipo(k, money, profits, capital):
+    todo, heap, i = sorted(zip(capital, profits)), [], 0
+    for _ in range(k):
+        while i < len(todo) and todo[i][0] <= money:
+            heapq.heappush(heap, -todo[i][1])    #: With {money} I can afford the project that needs {todo[i][0]}. Its profit is {todo[i][1]}.
+            i += 1
+        if not heap:
+            break
+        money -= heapq.heappop(heap)             #: Take the best one that I can afford. Now I have {money}.
+    return money
+#### k_smallest_pairs | K Pairs with the Smallest Sums | 373 | Merge sorted lists | extra | 20 | hp-merge
+Two sorted lists. Return the `k` pairs (one value from each) with the smallest sums, in the order of their sums. With equal sums, take the smaller place in `a` first.
+== hints
+All pairs are n · m. You need only k of them.
+For a fixed `a[i]`, the sums with b[0], b[1], ... rise. So you have n sorted lists.
+Start with the first pair of each list. When you take a pair, push the next one of the **same** list.
+== tests
+k_smallest_pairs([1, 7, 11], [2, 4, 6], 3) -> [(1, 2), (1, 4), (1, 6)]
+k_smallest_pairs([1, 1, 2], [1, 2, 3], 2) -> [(1, 1), (1, 1)]
+k_smallest_pairs([1, 2], [3], 5) -> [(1, 3), (2, 3)]
+k_smallest_pairs([], [1], 2) -> []
+big: len(k_smallest_pairs(list(range(20000)), list(range(20000)), 100)) -> 100
+== why
+The problem does not say "merge k lists", but it is. Look for hidden sorted lists: rows of a matrix, sums, multiples. You never need more than k starting lists, because the first k already give k pairs.
+== ask
+What if there are fewer than k pairs? | Return all.
+== way Brute force: all pairs | O(n · m · log(n · m)) | O(n · m)
+Make every pair and sort by the sum.
+---code
+def k_smallest_pairs(a, b, k):
+    pairs = [(x + y, i, x, y) for i, x in enumerate(a) for y in b]
+    return [(x, y) for _, _, x, y in sorted(pairs)[:k]]
+---count
+All n · m pairs are made and sorted.
+Space: all pairs.
+---next
+With 20,000 values in each list, there are 400 million pairs, and I want 100.
+== best O(k log k) | O(k) | Best: a heap with one pair from each list
+The heap holds the smallest open pair for each `a[i]`.
+---count
+k pops and at most k pushes, in a heap with at most k entries.
+Space: the heap.
+== run
+heap: heap
+hide: a, b, k, i, j, s
+run: k_smallest_pairs([1, 7, 11], [2, 4, 6], 3) | sum, place in a, place in b
+---
+import heapq
+
+def k_smallest_pairs(a, b, k):
+    heap = [(x + b[0], i, 0) for i, x in enumerate(a[:k])] if b else []
+    out = []
+    while heap and len(out) < k:
+        s, i, j = heapq.heappop(heap)
+        out.append((a[i], b[j]))         #: The smallest sum is {s}: the pair ({a[i]}, {b[j]}).
+        if j + 1 < len(b):
+            heapq.heappush(heap, (a[i] + b[j + 1], i, j + 1))    #: Push the next pair with {a[i]}: the sum {a[i] + b[j + 1]}.
+    return out
+#### window_median | Sliding Window Median | 480 | Two heaps | extra | 30 | hp-two
+Return the median of every window with `k` numbers. For an even `k`, it is the average of the two middle values.
+== hints
+With two heaps you can add numbers. What is the problem when a number must **leave**? It is somewhere in the middle of a heap.
+A sorted list of the window is simpler. How do you find the place of a number in it? With binary search.
+In Python, `insort` and `pop(i)` move memory very fast. Say the exact cost anyway.
+== tests
+window_median([1, 3, -1, -3, 5, 3, 6, 7], 3) -> [1, -1, -1, 3, 5, 6]
+window_median([1, 2, 3, 4], 2) -> [1.5, 2.5, 3.5]
+window_median([5], 1) -> [5]
+window_median([2, 2, 2], 3) -> [2]
+big: len(window_median([(i * 7919) % 10007 for i in range(20000)], 1000)) -> 19001
+== why
+The textbook answer uses two heaps with **lazy deletion**: note in a counter which numbers are gone, and remove them only when they reach the top. It is O(n log k), but long and easy to get wrong. The sorted list is short, and for k up to some thousands it is fast. Offer both, and ask which one the interviewer wants to see.
+== ask
+How large can k be? | This decides. For very large k, use two heaps or a `SortedList`.
+== way Brute force: sort each window | O(n · k log k) | O(k)
+Sort every window and take the middle.
+---code
+def window_median(a, k):
+    out = []
+    for i in range(len(a) - k + 1):
+        w = sorted(a[i:i + k])
+        out.append(w[k // 2] if k % 2 else (w[k // 2 - 1] + w[k // 2]) / 2)
+    return out
+---count
+n windows, each sorted.
+Space: one window.
+---next
+Two neighbouring windows differ in only two numbers. Why sort again?
+== best O(n · k) | O(k) | Best: keep the window sorted
+Remove the number that leaves, insert the one that comes. Both places are found with binary search.
+---count
+Finding is log k. Moving the others in the list is up to k, but it is one fast memory move. With two heaps and lazy deletion: O(n log k).
+Space: the sorted window.
+== run
+ptr a: i
+hide: x
+run: window_median([1, 3, -1, -3, 5], 3) | Three windows
+---
+from bisect import bisect_left, insort
+
+def window_median(a, k):
+    w, out = [], []
+    for i, x in enumerate(a):
+        insort(w, x)                                 #: {x} comes in: {w}.
+        if i >= k:
+            w.pop(bisect_left(w, a[i - k]))          #: {a[i - k]} leaves: {w}.
+        if i >= k - 1:
+            out.append(w[k // 2] if k % 2 else (w[k // 2 - 1] + w[k // 2]) / 2)      #: The median is {out[-1]}.
+    return out
 ==== DRILLS
 ## predict | What is on top?
 import heapq
@@ -761,3 +1023,21 @@ O(1) ; O(log n) ; O(n) ; O(n log n)
 O(n)
 ---why
 A heap only knows the smallest value. To find any other one, you must read everything. Use a set for that.
+
+## predict | Is it a heap?
+def is_heap(a):
+    return all(a[(i - 1) // 2] <= a[i] for i in range(1, len(a)))
+print(is_heap([1, 3, 2, 7, 4]), is_heap([1, 3, 2, 2]))
+---why
+The parent of place i is (i − 1) // 2. In the second list, place 3 (value 2) has the parent at place 1 (value 3), which is larger. A heap is not sorted, but each parent is not larger than its children.
+
+## cost | Build a heap
+import heapq
+def build(a):           # n numbers
+    heapq.heapify(a)
+---options
+O(log n) ; O(n) ; O(n log n) ; O(n²)
+---answer
+O(n)
+---why
+Half of the nodes are leaves and do nothing, a quarter sink at most one step, an eighth two steps. The sum is about n. Pushing n numbers one by one would be O(n log n).

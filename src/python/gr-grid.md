@@ -49,6 +49,20 @@ Put all starts into the queue before the loop. Then every cell gets the distance
 "From which cells can I reach the border?" is slow, cell by cell. "Which cells can the border reach backwards?" is one walk. Use it for surrounded regions, closed islands and exits of a maze too.
 @end
 
+## Worked example 4: the nearest one
+@ladder nearest_zero
+
+@dry nearest_zero
+
+@trick Many starts at once
+Put all starts into the queue before the loop. It is as if one extra node were connected to all of them. So it costs the same as one search.
+@end
+
+## Worked example 5: what can get out?
+@ladder surrounded
+
+@dry surrounded
+
 ## Common mistakes
 - **No check for negative indexes.** `grid[-1]` does not fail in Python. It reads the last row.
 - **Recursion on large grids.** More than about 1,000 open calls raise an error.
@@ -56,4 +70,4 @@ Put all starts into the queue before the loop. Then every cell gets the distance
 - **Marking too late.** Then cells are added several times.
 
 ## Practise
-{{num_islands}} {{rotting_oranges}} {{pacific_atlantic}}
+{{num_islands}} {{rotting_oranges}} {{pacific_atlantic}} {{nearest_zero}} {{surrounded}}

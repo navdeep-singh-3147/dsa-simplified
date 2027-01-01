@@ -49,6 +49,7 @@
 <h3>Match pairs</h3>
 <ul>
 <li><strong>Put the closing one on the stack.</strong> In place of <code>(</code>, push the <code>)</code> that you wait for. Then the check is only <code>stack.pop() != c</code>. The next example does it. <a href="#st-match">Open</a></li>
+<li><strong>A guard at the bottom.</strong> Start the stack with −1, the "place before the text". Then <code>i - stack[-1]</code> is always a length, and there is no special case for an empty stack. <a href="#st-match">Open</a></li>
 </ul>
 <h3>Evaluate and decode</h3>
 <ul>
@@ -59,6 +60,7 @@
 <ul>
 <li><strong>Why it is O(n) with a while inside a for.</strong> Each item goes onto the stack once and comes off at most once. So all rounds of the <code>while</code> together are at most n. Interviewers ask this almost every time. <a href="#st-mono">Open</a></li>
 <li><strong>A last item that clears the stack.</strong> Add a 0 at the end (or a very large value for "next larger"). It takes everything off the stack. So the loop handles the rest, and you need no second loop. <a href="#st-mono">Open</a></li>
+<li><strong>A circle is two rounds.</strong> <code>for k in range(2 * n): i = k % n</code>. Push only in the first round. This works for most "the end is joined to the start" questions. <a href="#st-mono">Open</a></li>
 </ul>
 <h3>Build your own</h3>
 <ul>

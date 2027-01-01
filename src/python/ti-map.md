@@ -23,6 +23,7 @@ ti-ai | Trie of tokens | Allowed next tokens, longest match
 | "only these answers are allowed" | [Trie of tokens](#ti-ai) |
 | "longest match first", "tokenizer" | [Trie of tokens](#ti-ai) |
 | "is the word in the list" | A set |
+| "many words in a grid", "maximum XOR" | [Search with a trie](#ti-search) |
 
 @trick Name the simple option first
 "A sorted list with bisect finds all words with a beginning in O(log n). If words are added all the time, or each node should store something, I use a trie." This shows that you choose with a reason.

@@ -23,6 +23,7 @@ ll-merge | Dummy and tail | Merge, add, split into groups
 | "merge", "sorted lists", "add" | [Dummy node and tail](#ll-merge) |
 | "palindrome", "reorder", "first, last, second ..." | Middle, then reverse, then walk together |
 | "O(1) access" and "remove" | A dict with a [doubly linked list](#de-cache) |
+| "from place a to b", "copy", "random pointer", "remove all repeated", "rotate" | [Rewire and copy](#ll-rewire) |
 
 ## Hard problems are combinations
 ```text Three problems, the same parts

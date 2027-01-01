@@ -22,37 +22,38 @@ Below an item nothing changes while it is there. So the minimum (or maximum, or 
 "One pop can take n steps, when the second stack is empty. But each item moves only once in its whole life. So n calls together take O(n) steps, and one call takes O(1) on average." Say both numbers, the worst single call and the average.
 @end
 
-## Go deeper: a ring buffer
+## Worked example 3: a ring buffer
 A queue with a **fixed size**, in one list. Two numbers say where it starts and how many items it has. When you reach the end of the list, you go on at the start with `%`. Audio, logs and replay buffers for training work like this.
 
-```python run A queue with a fixed size
-class Ring:
-    def __init__(self, size):
-        self.data = [None] * size
-        self.start = self.count = 0
+@ladder ring_queue
 
-    def push(self, x):
-        if self.count == len(self.data):
-            return False                                    # full
-        self.data[(self.start + self.count) % len(self.data)] = x
-        self.count += 1
-        return True
-
-    def pop(self):
-        x = self.data[self.start]
-        self.start = (self.start + 1) % len(self.data)
-        self.count -= 1
-        return x
-
-r = Ring(3)
-for x in "abcd":
-    print(r.push(x), end=" ")
-print(r.pop(), r.push("d"), r.data)
-```
+@dry ring_queue
 
 @trick Store the count, not two ends
 If you store only `start` and `end`, then a full and an empty ring look the same. With `start` and `count` there is no such problem.
 @end
+
+## Go deeper: a stack from one queue
+The opposite question. After each `push`, turn the queue until the new item is at the front.
+
+```python run Push is O(n), pop is O(1)
+from collections import deque
+
+class Stack:
+    def __init__(self):
+        self.q = deque()
+    def push(self, x):
+        self.q.append(x)
+        for _ in range(len(self.q) - 1):
+            self.q.append(self.q.popleft())      # the older ones go behind it
+    def pop(self):
+        return self.q.popleft()
+
+s = Stack()
+for x in "abc":
+    s.push(x)
+print(s.pop(), s.pop(), s.pop())
+```
 
 ## Common mistakes
 - **One variable for the minimum.** When the minimum is removed, you do not know the next one.
@@ -60,4 +61,4 @@ If you store only `start` and `end`, then a full and an empty ring look the same
 - **`pop` or `top` on an empty object.** Ask what should happen.
 
 ## Practise
-{{min_stack}} {{queue_two_stacks}}
+{{min_stack}} {{queue_two_stacks}} {{ring_queue}}
