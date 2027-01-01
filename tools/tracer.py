@@ -150,7 +150,7 @@ def trace(src,call,ptr,win,hide,tab,g=None,only=None,show=(),cells=(),stack=None
         if L.lstrip().startswith('for '):        # the loop has no item left: nothing happens, so no step
             nx=next((x for x in ev[i+1:] if x[3]==fid),None);ind=lambda t:len(t)-len(t.lstrip())
             if nx is None or nx[0]=='return' and nx[1]==ln or ind(lines[nx[1]-1])<=ind(L):continue
-        txt,star=notes[ln];env=dict(ns);env.update(b.get('.outer',{}));env.update({k+'_':v for k,v in b.items() if k[0]!='.'});env.update(after)
+        txt,star=notes[ln];env=dict(ns);env.update(b.get('.outer',{}));env.update(after.get('.outer',{}));env.update({k+'_':v for k,v in b.items() if k[0]!='.'});env.update(after)
         m=re.match(r'\s*(?:if|elif|while)\s+(.*?):(?:\s.*)?$',lines[ln-1])
         if ' || ' in txt and m:
             be=dict(ns);be.update(b);ok=bool(eval(m[1],be));txt=txt.split(' || ')[0 if ok else 1]
