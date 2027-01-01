@@ -1,0 +1,96 @@
+<header class="ph"><div class="eb">Trees · Patterns</div><h1>Views of a tree</h1><p class="lead">From the side, from above, around the edge, in zigzag. All of them are one normal walk plus one piece of information for each node.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>Take photos of a tree from different sides. The tree does not change. You only decide which leaves are in the picture. In code: give each node a <strong>place</strong> (row, column, number), then choose.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>View</th>
+<th>What you keep</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Left or right side</td>
+<td>The first or the last node of each level</td>
+</tr>
+<tr>
+<td>From above</td>
+<td>The first node of each column</td>
+</tr>
+<tr>
+<td>From below</td>
+<td>The last node of each column</td>
+</tr>
+<tr>
+<td>Zigzag</td>
+<td>Every second level turned around</td>
+</tr>
+<tr>
+<td>Around the edge</td>
+<td>Left edge, leaves, right edge</td>
+</tr>
+<tr>
+<td>Width</td>
+<td>The first and the last number of each level</td>
+</tr>
+</tbody>
+</table>
+<p>The side views are on the page <a href="#tr-bfs">Level by level</a>.</p>
+<h2>Worked example 1: zigzag</h2>
+<div class="lad" data-id="zigzag"><script type="application/json">{"id": "zigzag", "t": "Zigzag Level Order", "app": [{"n": "First version: insert at the front", "t": "O(n²)", "s": "O(n)", "i": "<p>In every second level, put each value at the front of the list.<\/p>", "c": "def zigzag(root):\n    out, level = [], [root] if root else []\n    while level:\n        row = []\n        for n in level:\n            if len(out) % 2:\n                row.insert(0, n.val)\n            else:\n                row.append(n.val)\n        out.append(row)\n        level = [c for n in level for c in (n.left, n.right) if c]\n    return out\n", "k": ["<code>insert(0, x)<\/code> moves all values of the row. In a level with n/2 nodes, that is O(n²).", "Space: the lists."], "q": "What does <code>insert(0, ...)<\/code> cost? Can you do it once for the whole level?"}, {"n": "Best: turn every second level around", "t": "O(n)", "s": "O(w)", "i": "<p>Collect the level as usual, and reverse the list if the level number is odd.<\/p>", "c": "def zigzag(root):\n    out, level = [], [root] if root else []\n    while level:\n        row = [n.val for n in level]\n        out.append(row[::-1] if len(out) % 2 else row)\n        level = [c for n in level for c in (n.left, n.right) if c]\n    return out\n", "k": ["Each node once, and each level is turned at most once.", "Space: the widest level."], "q": ""}], "why": "<p>Change the <strong>output<\/strong>, not the walk. This is good advice for many problems: if you try to put the children into the queue in alternating order, you get a mess from the third level on.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Zigzag Level Order<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Zigzag Level Order","file":"zigzag.py","code":"def zigzag(root):\n    out, level = [], [root] if root else []\n    while level:\n        row = [n.val for n in level]\n        out.append(row[::-1] if len(out) % 2 else row)\n        level = [c for n in level for c in (n.left, n.right) if c]\n    return out","runs":[{"steps":[{"l":4,"n":"Read level 0 from left to right: [3].","v":[["tree",{"t":[[0,1,"9","",0],[1,0,"3","root",1],[2,2,"15","",0],[3,1,"20","",0],[4,2,"7","",0]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["out",{"a":[]}],["row",{"a":["3"]}],["this level",{"a":["3"]}]]},{"l":5,"n":"An even level: keep it as it is. Add [3].","v":[["tree",{"t":[[0,1,"9","",0],[1,0,"3","root",1],[2,2,"15","",0],[3,1,"20","",0],[4,2,"7","",0]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["out",{"g":[["3"]]}],["row",{"a":["3"]}],["this level",{"a":["3"]}]]},{"l":4,"n":"Read level 1 from left to right: [9, 20].","v":[["tree",{"t":[[0,1,"9","",0],[1,0,"3","root",1],[2,2,"15","",0],[3,1,"20","",0],[4,2,"7","",0]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["out",{"g":[["3"]]}],["row",{"a":["9","20"]}],["this level",{"a":["9","20"]}]]},{"l":5,"n":"An odd level: turn it around. Add [20, 9].","v":[["tree",{"t":[[0,1,"9","",0],[1,0,"3","root",1],[2,2,"15","",0],[3,1,"20","",0],[4,2,"7","",0]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["out",{"a":["[3]","[20, 9]"]}],["row",{"a":["9","20"]}],["this level",{"a":["9","20"]}]]},{"l":4,"n":"Read level 2 from left to right: [15, 7].","v":[["tree",{"t":[[0,1,"9","",0],[1,0,"3","root",1],[2,2,"15","",0],[3,1,"20","",0],[4,2,"7","",0]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["out",{"a":["[3]","[20, 9]"]}],["row",{"a":["15","7"]}],["this level",{"a":["15","7"]}]]},{"l":5,"n":"An even level: keep it as it is. Add [15, 7].","v":[["tree",{"t":[[0,1,"9","",0],[1,0,"3","root",1],[2,2,"15","",0],[3,1,"20","",0],[4,2,"7","",0]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["out",{"a":["[3]","[20, 9]","[15, 7]"]}],["row",{"a":["15","7"]}],["this level",{"a":["15","7"]}]]}],"res":"[[3], [20, 9], [15, 7]]","tab":null,"call":"zigzag(tree([3, 9, 20, None, None, 15, 7]))","label":"Three levels"}]}</script></div>
+<div class="trick" ><h4>Trick: Change the output, not the walk</h4><p>Do the normal walk. Turn, cut or choose at the end. Solutions that change the walk itself are long and mostly wrong.</p></div>
+<h2>Worked example 2: column by column</h2>
+<div class="lad" data-id="vertical_order"><script type="application/json">{"id": "vertical_order", "t": "Vertical Order of a Tree", "app": [{"n": "First version: a dict of columns", "t": "O(n log n)", "s": "O(n)", "i": "<p>Walk level by level and collect each level sorted by column and value.<\/p>", "c": "from collections import defaultdict\n\ndef vertical_order(root):\n    cols, level = defaultdict(list), [(0, root)] if root else []\n    while level:\n        for c, node in sorted(level, key=lambda p: (p[0], p[1].val)):\n            cols[c].append(node.val)\n        level = [(c + d, k) for c, n in level for d, k in ((-1, n.left), (1, n.right)) if k]\n    return [cols[c] for c in sorted(cols)]\n", "k": ["Each level is sorted, all together at most n log n.", "Space: all values."], "q": "Right. Is there a way with less to think about?"}, {"n": "Best: coordinates and one sort", "t": "O(n log n)", "s": "O(n)", "i": "<p>Write down column, row and value of each node. Sort the list and cut it where the column changes.<\/p>", "c": "from itertools import groupby\n\ndef vertical_order(root):\n    places = []\n    def walk(node, c, r):\n        if node:\n            places.append((c, r, node.val))\n            walk(node.left, c - 1, r + 1)\n            walk(node.right, c + 1, r + 1)\n    walk(root, 0, 0)\n    places.sort()\n    return [[v for _, _, v in g] for _, g in groupby(places, key=lambda p: p[0])]\n", "k": ["One walk O(n), one sort O(n log n).", "Space: one entry for each node."], "q": ""}], "why": "<p>Turn a picture into numbers, then sort: this trick solves the whole family. <strong>Top view<\/strong>: the first value of each column. <strong>Bottom view<\/strong>: the last one. If there is no rule for equal places, a level order with a dictionary is enough, and that is O(n).<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Vertical Order of a Tree<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Vertical Order of a Tree","file":"vertical_order.py","code":"from itertools import groupby\n\ndef vertical_order(root):\n    places = []\n    def walk(node, c, r):\n        if node:\n            places.append((c, r, node.val))\n            walk(node.left, c - 1, r + 1)\n            walk(node.right, c + 1, r + 1)\n    walk(root, 0, 0)\n    places.sort()\n    return [[v for _, _, v in g] for _, g in groupby(places, key=lambda p: p[0])]","runs":[{"steps":[{"l":7,"n":"3 is in column 0, row 0.","v":[["tree",{"t":[[0,1,"9","",0],[1,0,"3","node, root",1],[2,2,"15","",0],[3,1,"20","",0],[4,2,"7","",0]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["places",{"a":["(0, 0, 3)"]}],["call stack",{"a":["3"]}]]},{"l":7,"n":"9 is in column -1, row 1.","v":[["tree",{"t":[[0,1,"9","node",1],[1,0,"3","",1],[2,2,"15","",0],[3,1,"20","",0],[4,2,"7","",0]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["places",{"a":["(0, 0, 3)","(-1, 1, 9)"]}],["call stack",{"a":["3","9"]}]]},{"l":7,"n":"20 is in column 1, row 1.","v":[["tree",{"t":[[0,1,"9","",0],[1,0,"3","",1],[2,2,"15","",0],[3,1,"20","node",1],[4,2,"7","",0]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["places",{"a":["(0, 0, 3)","(-1, 1, 9)","(1, 1, 20)"]}],["call stack",{"a":["3","20"]}]]},{"l":7,"n":"15 is in column 0, row 2.","v":[["tree",{"t":[[0,1,"9","",0],[1,0,"3","",1],[2,2,"15","node",1],[3,1,"20","",1],[4,2,"7","",0]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["places",{"a":["(0, 0, 3)","(-1, 1, 9)","(1, 1, 20)","(0, 2, 15)"]}],["call stack",{"a":["3","20","15"]}]]},{"l":7,"n":"7 is in column 2, row 2.","v":[["tree",{"t":[[0,1,"9","",0],[1,0,"3","",1],[2,2,"15","",0],[3,1,"20","",1],[4,2,"7","node",1]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["places",{"a":["(0, 0, 3)","(-1, 1, 9)","(1, 1, 20)","(0, 2, 15)","(2, 2, 7)"]}],["call stack",{"a":["3","20","7"]}]]},{"l":11,"n":"Sort by column, then row, then value: [(-1, 1, 9), (0, 0, 3), (0, 2, 15), (1, 1, 20), (2, 2, 7)].","v":[["tree",{"t":[[0,1,"9","",0],[1,0,"3","root",1],[2,2,"15","",0],[3,1,"20","",0],[4,2,"7","",0]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["places",{"a":["(-1, 1, 9)","(0, 0, 3)","(0, 2, 15)","(1, 1, 20)","(2, 2, 7)"]}],["call stack",{"a":[]}]]},{"l":12,"n":"Cut the list where the column changes.","v":[["tree",{"t":[[0,1,"9","",0],[1,0,"3","root",1],[2,2,"15","",0],[3,1,"20","",0],[4,2,"7","",0]],"e":[[3,2],[3,4],[1,0],[1,3]],"z":[]}],["places",{"a":["(-1, 1, 9)","(0, 0, 3)","(0, 2, 15)","(1, 1, 20)","(2, 2, 7)"]}],["call stack",{"a":[]}]]}],"res":"[[9], [3, 15], [20], [7]]","tab":null,"call":"vertical_order(tree([3, 9, 20, None, None, 15, 7]))","label":"3 and 15 share a column"}]}</script></div>
+<h3>From above and from below</h3>
+<p>Without a rule for equal places, a level order is enough. Nodes come from top to bottom, so the first one in a column is seen from above, the last one from below.</p>
+<div class="io"><pre data-lang="python" data-file="Top view and bottom view"><code>def views(root):
+    top, bottom, level = {}, {}, [(0, root)]
+    while level:
+        for c, n in level:
+            top.setdefault(c, n.val)         # keep the first
+            bottom[c] = n.val                # keep the last
+        level = [(c + d, k) for c, n in level for d, k in ((-1, n.left), (1, n.right)) if k]
+    return [top[c] for c in sorted(top)], [bottom[c] for c in sorted(bottom)]
+
+print(*views(tree([1, 2, 3, 4, 5, 6, 7])), sep="\n")</code></pre><pre data-lang="out" data-file="Output"><code>[4, 2, 1, 3, 7]
+[4, 2, 6, 3, 7]</code></pre></div>
+<div class="trick" ><h4>Trick: setdefault keeps the first, = keeps the last</h4><p><code>d.setdefault(k, v)</code> writes only if the key is new. <code>d[k] = v</code> always writes. So "first" and "last" are one word apart.</p></div>
+<h2>Worked example 3: the width</h2>
+<div class="lad" data-id="max_width"><script type="application/json">{"id": "max_width", "t": "Maximum Width of a Tree", "app": [{"n": "Brute force: store the empty places", "t": "O(2^h)", "s": "O(2^h)", "i": "<p>Keep <code>None<\/code> for each missing child, and measure from the first to the last real node.<\/p>", "c": "def max_width(root):\n    best, level = 0, [root]\n    while any(level):\n        real = [i for i, n in enumerate(level) if n]\n        best = max(best, real[-1] - real[0] + 1)\n        level = [c for n in level for c in ((n.left, n.right) if n else (None, None))]\n    return best\n", "k": ["Level number h has 2^h places, also if almost all are empty.", "Space: one full level."], "q": "A chain with 50 nodes would need 2^50 places. What do you really need to know of an empty place? Only its number."}, {"n": "Best: number the places", "t": "O(n)", "s": "O(w)", "i": "<p>Keep the pair (number, node) for the real nodes only.<\/p>", "c": "def max_width(root):\n    best, level = 0, [(0, root)] if root else []\n    while level:\n        best = max(best, level[-1][0] - level[0][0] + 1)\n        level = [(2 * i + side, c) for i, n in level for side, c in enumerate((n.left, n.right)) if c]\n    return best\n", "k": ["Each node once.", "Space: the real nodes of one level."], "q": ""}], "why": "<p>Numbers in place of empty nodes: a heap in a list works in the same way. In Java or C++ the numbers overflow in deep trees, so people subtract the first number of each level. Python has large integers, but say it anyway.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Maximum Width of a Tree<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Maximum Width of a Tree","file":"max_width.py","code":"def max_width(root):\n    best, level = 0, [(0, root)] if root else []\n    while level:\n        best = max(best, level[-1][0] - level[0][0] + 1)\n        level = [(2 * i + side, c) for i, n in level for side, c in enumerate((n.left, n.right)) if c]\n    return best","runs":[{"steps":[{"l":4,"n":"From place 0 to place 0: width 1. Best so far: 1.","v":[["tree",{"t":[[0,2,"5","",0],[1,1,"3","",0],[2,0,"1","root",1],[3,1,"2","",0],[4,2,"9","",0]],"e":[[1,0],[3,4],[2,1],[2,3]],"z":[]}],["best",{"x":"1"}],["this level",{"a":["(0, 1)"]}]]},{"l":4,"n":"From place 0 to place 1: width 2. Best so far: 2.","v":[["tree",{"t":[[0,2,"5","",0],[1,1,"3","",0],[2,0,"1","root",1],[3,1,"2","",0],[4,2,"9","",0]],"e":[[1,0],[3,4],[2,1],[2,3]],"z":[]}],["best",{"x":"2"}],["this level",{"a":["(0, 3)","(1, 2)"]}]]},{"l":4,"n":"From place 0 to place 3: width 4. Best so far: 4.","v":[["tree",{"t":[[0,2,"5","",0],[1,1,"3","",0],[2,0,"1","root",1],[3,1,"2","",0],[4,2,"9","",0]],"e":[[1,0],[3,4],[2,1],[2,3]],"z":[]}],["best",{"x":"4"}],["this level",{"a":["(0, 5)","(3, 9)"]}]]}],"res":"4","tab":null,"call":"max_width(tree([1, 3, 2, 5, None, None, 9]))","label":"Two empty places in the middle"}]}</script></div>
+<h2>Go deeper: around the edge</h2>
+<p><strong>Task.</strong> Walk around the tree: down the left edge, over the leaves, up the right edge. No node twice.</p>
+<p>Split it into three simple parts. Leaves are left out of both edges, so nothing appears twice.</p>
+<div class="io"><pre data-lang="python" data-file="Boundary of a tree"><code>def boundary(root):
+    leaf = lambda n: not n.left and not n.right
+
+    def edge(n, first, second):              # one side, without the leaf
+        out = []
+        while n and not leaf(n):
+            out.append(n.val)
+            n = getattr(n, first) or getattr(n, second)
+        return out
+
+    def leaves(n):
+        if not n:
+            return []
+        return [n.val] if leaf(n) else leaves(n.left) + leaves(n.right)
+
+    if leaf(root):
+        return [root.val]
+    return ([root.val] + edge(root.left, "left", "right") + leaves(root)
+            + edge(root.right, "right", "left")[::-1])
+
+print(boundary(tree([1, 2, 3, 4, 5, 6, None, None, None, 7, 8, 9, 10])))</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2, 4, 7, 8, 9, 10, 6, 3]</code></pre></div>
+<div class="say"><h4>When a task has many parts</h4><p>"I split it: left edge, leaves, right edge from below. Each part is a small function, and I make sure that no node belongs to two of them." Interviewers want to see exactly this.</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>The right view is not "always go right".</strong> A deep left side can be visible.</li>
+<li><strong>A leaf counted twice</strong> in the boundary.</li>
+<li><strong>Empty places stored as nodes.</strong> Use numbers.</li>
+<li><strong>Negative columns</strong> as list indexes. Use a dict.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="zigzag">Zigzag Level Order</a> <a class="solve" href="#problems" data-lab="vertical_order">Vertical Order of a Tree</a> <a class="solve" href="#problems" data-lab="max_width">Maximum Width of a Tree</a> <a class="solve" href="#problems" data-lab="right_side">Binary Tree Right Side View</a></p>

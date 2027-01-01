@@ -88,20 +88,7 @@ def lca(node, p, q):
 
 root = TreeNode(8, TreeNode(3, TreeNode(1), TreeNode(6)), TreeNode(10))
 print(lca(root, 1, 6), lca(root, 1, 10))</code></pre><pre data-lang="out" data-file="Output"><code>3 8</code></pre></div>
-<h3>From a sorted list to a balanced tree</h3>
-<p>The middle value is the root. Both halves do the same.</p>
-<div class="io"><pre data-lang="python" data-file="Sorted list to search tree"><code>class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
-        self.val, self.left, self.right = val, left, right
-
-def build(a, lo, hi):
-    if lo &gt;= hi:
-        return None
-    mid = (lo + hi) // 2
-    return TreeNode(a[mid], build(a, lo, mid), build(a, mid + 1, hi))
-
-root = build([1, 3, 6, 8, 10], 0, 5)
-print(root.val, root.left.val, root.right.val)</code></pre><pre data-lang="out" data-file="Output"><code>6 3 10</code></pre></div>
+<p>Insert, delete, the iterator and building a balanced tree are on the page <a href="#tr-ops">Work with a search tree</a>.</p>
 <h2>Common mistakes</h2>
 <ul>
 <li><strong>Comparing only with the children</strong> when you check a tree.</li>

@@ -1,6 +1,6 @@
 <header class="ph"><div class="eb">Trees · Basics</div><h1>Which pattern do I use?</h1><p class="lead">Ask in which direction the information must go: up, down, or level by level.</p><div class="meta"><span>Code in Python</span></div></header>
 <h2>Ask these questions, from top to bottom</h2>
-<figure class="chz"><section class="k0"><div class="ch-q"><b>Must the children answer first?</b><span>Depth, size, "is it balanced", common ancestor.</span></div><ul><li><a href="#tr-dfs"><b>Ask both children</b><span>Results go up</span></a></li><li><a href="#tr-path"><b>Return one, store one</b><span>Paths through a node</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>Must the parent tell something?</b><span>Limits, a running sum, the path so far.</span></div><ul><li><a href="#tr-bst"><b>Pass limits down</b><span>Is it a search tree?</span></a></li><li><a href="#tr-path"><b>Pass a running sum</b><span>Paths from top to bottom</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>Is it about levels?</b><span>Level by level, the nearest, the view from a side.</span></div><ul><li><a href="#tr-bfs"><b>Queue</b><span>One level in each round</span></a></li></ul></section><section class="k3"><div class="ch-q"><b>Is it a search tree?</b><span>Smaller left, larger right.</span></div><ul><li><a href="#tr-bst"><b>One comparison, one side</b><span>Search, insert, k-th smallest</span></a></li></ul></section><section class="k0"><div class="ch-q"><b>Must a tree be made?</b><span>From lists, from text, from data.</span></div><ul><li><a href="#tr-build"><b>Build</b><span>Root first, then both sides</span></a></li><li><a href="#tr-ai"><b>Decision tree</b><span>The best split of the data</span></a></li></ul></section></figure>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>Must the children answer first?</b><span>Depth, size, "is it balanced", common ancestor.</span></div><ul><li><a href="#tr-dfs"><b>Ask both children</b><span>Results go up</span></a></li><li><a href="#tr-path"><b>Return one, store one</b><span>Paths through a node</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>Must the parent tell something?</b><span>Limits, a running sum, the path so far.</span></div><ul><li><a href="#tr-bst"><b>Pass limits down</b><span>Is it a search tree?</span></a></li><li><a href="#tr-path"><b>Pass a running sum</b><span>Paths from top to bottom</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>Is it about levels?</b><span>Level by level, the nearest, the view from a side.</span></div><ul><li><a href="#tr-bfs"><b>Queue</b><span>One level in each round</span></a></li></ul></section><section class="k3"><div class="ch-q"><b>Is it a search tree?</b><span>Smaller left, larger right.</span></div><ul><li><a href="#tr-bst"><b>One comparison, one side</b><span>Search, insert, k-th smallest</span></a></li><li><a href="#tr-ops"><b>Change or iterate</b><span>Insert, delete, next value</span></a></li></ul></section><section class="k0"><div class="ch-q"><b>Is a link missing?</b><span>To the parent, to the neighbour, to the next node.</span></div><ul><li><a href="#tr-change"><b>Add the link</b><span>Distance k, flatten, connect</span></a></li><li><a href="#tr-views"><b>Give each node a place</b><span>From above, zigzag, width</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>Must a tree be made?</b><span>From lists, from text, from data.</span></div><ul><li><a href="#tr-build"><b>Build</b><span>Root first, then both sides</span></a></li><li><a href="#tr-ai"><b>Decision tree</b><span>The best split of the data</span></a></li></ul></section></figure>
 <h2>Clue words</h2>
 <table class="stack">
 <thead>
@@ -27,8 +27,28 @@
 <td><a href="#tr-bfs">Level by level</a></td>
 </tr>
 <tr>
+<td>"in-order", "without recursion", "O(1) memory"</td>
+<td><a href="#tr-walk">Traversals</a></td>
+</tr>
+<tr>
 <td>"k-th smallest", "sorted", "search tree"</td>
 <td><a href="#tr-bst">In-order walk</a></td>
+</tr>
+<tr>
+<td>"insert", "delete", "iterator", "two values swapped"</td>
+<td><a href="#tr-ops">Work with a search tree</a></td>
+</tr>
+<tr>
+<td>"vertical", "from above", "boundary", "width"</td>
+<td><a href="#tr-views">Views</a></td>
+</tr>
+<tr>
+<td>"distance k", "burn", "parent", "flatten"</td>
+<td><a href="#tr-change">Add the missing link</a></td>
+</tr>
+<tr>
+<td>"range" and "update"</td>
+<td><a href="#tr-range">Fenwick or segment tree</a></td>
 </tr>
 <tr>
 <td>"common ancestor"</td>

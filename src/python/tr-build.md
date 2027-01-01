@@ -30,6 +30,24 @@ in-order    9 | 3 | 15 20 7        everything before 3 is left, everything after
 `roots = iter(pre)` and `next(roots)` give each call the next root. You do not have to compute where the left part ends in the pre-order list.
 @end
 
+### From in-order and post-order
+The last value of the post-order is the root. So read it from the back, and build the **right** side first.
+
+```python run In-order and post-order
+def build(ino, post):
+    at, roots = {v: i for i, v in enumerate(ino)}, iter(reversed(post))
+    def make(lo, hi):
+        if lo >= hi:
+            return None
+        node = TreeNode(next(roots))
+        node.right = make(at[node.val] + 1, hi)      # right first
+        node.left = make(lo, at[node.val])
+        return node
+    return make(0, len(ino))
+
+print(levels(build([9, 3, 15, 20, 7], [9, 15, 7, 20, 3])))
+```
+
 ## Worked example 2: save and load a tree
 @ladder serialize_tree
 

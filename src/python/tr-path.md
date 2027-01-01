@@ -52,27 +52,28 @@ Here the information goes **down**: the running sum from the root. The path from
 What you add to a shared dict or list when you enter a node, you must remove when you leave it. This is the heart of [backtracking](#bt-basics) too.
 @end
 
-## Go deeper: list all paths from root to leaf
-```python run Every path as a list
-class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
-        self.val, self.left, self.right = val, left, right
+## Worked example 4: list the paths
+@ladder path_sum_lists
 
-def all_paths(root):
-    out, path = [], []
-    def walk(node):
-        if not node:
-            return
-        path.append(node.val)
-        if not node.left and not node.right:
-            out.append(path[:])          # a copy!
-        walk(node.left)
-        walk(node.right)
-        path.pop()                       # undo
-    walk(root)
-    return out
+@dry path_sum_lists
 
-print(all_paths(TreeNode(1, TreeNode(2, None, TreeNode(5)), TreeNode(3))))
+@trick Add, go down, take away
+The same three steps as in [backtracking](#bt-basics). One path is shared by all calls, and only a path that fits is copied.
+@end
+
+## Go deeper: numbers on the way down
+Each path from the root to a leaf is a number: 1 → 2 → 5 is 125. What is the sum of all numbers? Give each child the number so far.
+
+```python run Sum of root-to-leaf numbers
+def sum_numbers(n, before=0):
+    if not n:
+        return 0
+    now = before * 10 + n.val
+    if not n.left and not n.right:
+        return now
+    return sum_numbers(n.left, now) + sum_numbers(n.right, now)
+
+print(sum_numbers(tree([1, 2, 3, None, 5])))      # 125 + 13
 ```
 
 ## Common mistakes
@@ -81,4 +82,4 @@ print(all_paths(TreeNode(1, TreeNode(2, None, TreeNode(5)), TreeNode(3))))
 - **Edges or nodes?** A path with 4 nodes has 3 edges. Ask.
 
 ## Practise
-{{diameter}} {{max_path_sum}} {{path_sum_count}}
+{{diameter}} {{max_path_sum}} {{path_sum_count}} {{path_sum_lists}}

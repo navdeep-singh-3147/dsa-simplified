@@ -59,21 +59,6 @@ while q:
 </tr>
 </tbody>
 </table>
-<h2>Go deeper: zigzag</h2>
-<p><strong>Task.</strong> Read the first level from left to right, the next one from right to left, and so on. Do <strong>not</strong> change the walk. Only turn every second level around at the end.</p>
-<div class="io"><pre data-lang="python" data-file="Zigzag order"><code>class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
-        self.val, self.left, self.right = val, left, right
-
-def zigzag(root):
-    out, level = [], [root] if root else []
-    while level:
-        values = [n.val for n in level]
-        out.append(values[::-1] if len(out) % 2 else values)
-        level = [c for n in level for c in (n.left, n.right) if c]
-    return out
-
-print(zigzag(TreeNode(3, TreeNode(9), TreeNode(20, TreeNode(15), TreeNode(7)))))</code></pre><pre data-lang="out" data-file="Output"><code>[[3], [20, 9], [15, 7]]</code></pre></div>
 <div class="trick" ><h4>Trick: Two lists in place of a queue</h4><p><code>level = [c for n in level for c in (n.left, n.right) if c]</code> does one round in one line. It is as fast as a queue and easy to read.</p></div>
 <h2>Common mistakes</h2>
 <ul>
@@ -82,4 +67,4 @@ print(zigzag(TreeNode(3, TreeNode(9), TreeNode(20, TreeNode(15), TreeNode(7)))))
 <li><strong>A list with <code>pop(0)</code>.</strong> It is O(n) for each step.</li>
 </ul>
 <h2>Practise</h2>
-<p><a class="solve" href="#problems" data-lab="level_order">Binary Tree Level Order Traversal</a> <a class="solve" href="#problems" data-lab="right_side">Binary Tree Right Side View</a></p>
+<p><a class="solve" href="#problems" data-lab="level_order">Binary Tree Level Order Traversal</a> <a class="solve" href="#problems" data-lab="right_side">Binary Tree Right Side View</a> <a class="solve" href="#problems" data-lab="zigzag">Zigzag Level Order</a> <a class="solve" href="#problems" data-lab="max_width">Maximum Width of a Tree</a></p>

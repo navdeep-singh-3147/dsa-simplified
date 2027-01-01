@@ -45,25 +45,6 @@ At the start of a round, the queue holds exactly one level. So take `len(q)` nod
 | Very wide tree | Depth first | The queue would be large |
 | Very deep tree | Breadth first | Recursion would be too deep |
 
-## Go deeper: zigzag
-**Task.** Read the first level from left to right, the next one from right to left, and so on. Do **not** change the walk. Only turn every second level around at the end.
-
-```python run Zigzag order
-class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
-        self.val, self.left, self.right = val, left, right
-
-def zigzag(root):
-    out, level = [], [root] if root else []
-    while level:
-        values = [n.val for n in level]
-        out.append(values[::-1] if len(out) % 2 else values)
-        level = [c for n in level for c in (n.left, n.right) if c]
-    return out
-
-print(zigzag(TreeNode(3, TreeNode(9), TreeNode(20, TreeNode(15), TreeNode(7)))))
-```
-
 @trick Two lists in place of a queue
 `level = [c for n in level for c in (n.left, n.right) if c]` does one round in one line. It is as fast as a queue and easy to read.
 @end
@@ -74,4 +55,4 @@ print(zigzag(TreeNode(3, TreeNode(9), TreeNode(20, TreeNode(15), TreeNode(7)))))
 - **A list with `pop(0)`.** It is O(n) for each step.
 
 ## Practise
-{{level_order}} {{right_side}}
+{{level_order}} {{right_side}} {{zigzag}} {{max_width}}

@@ -25,7 +25,33 @@ root = TreeNode(8, TreeNode(3, TreeNode(1), TreeNode(6)), TreeNode(10, None, Tre
 print(root.left.right.val)       # left child of the root, then its right child
 ```
 
-On this site, `TreeNode` is already defined in the editor. `tree([8, 3, 10, 1, 6, None, 14])` builds the same tree: level by level, `None` for a missing child. This is how LeetCode writes trees. `levels(root)` turns it back into a list.
+On this site, `TreeNode` is already defined in the editor. `tree([8, 3, 10, 1, 6, None, 14])` builds the same tree: level by level, `None` for a missing child. This is how LeetCode writes trees. `levels(root)` turns it back into a list. The code blocks of this topic use both.
+
+@more The two helpers, if you want to run a block somewhere else
+```python tree and levels
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val, self.left, self.right = val, left, right
+
+def tree(values):
+    nodes = [None if v is None else TreeNode(v) for v in values]
+    kids = iter(nodes[1:])
+    for n in nodes:
+        if n:
+            n.left, n.right = next(kids, None), next(kids, None)
+    return nodes[0] if nodes else None
+
+def levels(root):
+    out, level = [], [root]
+    for n in level:
+        out.append(n.val if n else None)
+        level += [n.left, n.right] if n else []
+    while out and out[-1] is None:
+        out.pop()
+    return out
+```
+@end
+
 
 ## Think of one node only
 This is the whole secret of tree problems. Do not try to follow all calls in your head. Ask three questions:
@@ -56,34 +82,42 @@ print(size(root), total(root), depth(root))
 Write `left = f(node.left)` and believe that it is correct. Then you only think about one node. If the empty case is right and the last line is right, the whole function is right.
 @end
 
+## Kinds of trees
+Interviewers use these words, and each one is a hint.
+
+| Word | Meaning | Why it matters |
+|---|---|---|
+| **Binary tree** | At most two children | Nothing is sorted |
+| **Binary search tree** (BST) | Smaller values on the left, larger on the right, at **every** node | [Search in O(h)](#tr-bst) |
+| **Balanced** | Both sides have about the same height | h is log n |
+| **Complete** | All levels full, the last one from the left | Fits into a list. A [heap](#hp-basics) is one |
+| **Full** | Each node has 0 or 2 children | Formulas: a number or an operator |
+| **Perfect** | All levels are full | It has 2^h − 1 nodes |
+| **N-ary tree** | Any number of children | Folders, a web page. `for c in node.children` |
+
+@tree 1 2 3 4 5 6 . | hi=4,5,6 | A complete tree: the last level is filled from the left. It is not perfect, because one place is free.
+
+### The same code for more than two children
+```python run An n-ary tree
+class Node:
+    def __init__(self, val, children=()):
+        self.val, self.children = val, children
+
+def depth(node):
+    return 1 + max((depth(c) for c in node.children), default=0)
+
+print(depth(Node("html", [Node("head"), Node("body", [Node("p"), Node("p")])])))
+```
+
 ## Four ways to walk through a tree
 ```text The tree [4, 2, 6, 1, 3]
-pre-order      node, left, right     4 2 1 3 6     copy or save a tree
-in-order       left, node, right     1 2 3 4 6     sorted, if it is a search tree
-post-order     left, right, node     1 3 2 6 4     the children first: depth, size, delete
-level order    line by line          4 2 6 1 3     shortest way, levels
+pre-order      node, left, right     4 2 1 3 6
+in-order       left, node, right     1 2 3 4 6
+post-order     left, right, node     1 3 2 6 4
+level order    line by line          4 2 6 1 3
 ```
 
-The first three are **depth first**: go down as far as possible, then come back. They differ only in the place where you use the node. The last one is **breadth first**: it uses a queue.
-
-```python run One function, three orders
-class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
-        self.val, self.left, self.right = val, left, right
-
-def walk(node, pre, ino, post):
-    if not node:
-        return
-    pre.append(node.val)
-    walk(node.left, pre, ino, post)
-    ino.append(node.val)
-    walk(node.right, pre, ino, post)
-    post.append(node.val)
-
-pre, ino, post = [], [], []
-walk(TreeNode(4, TreeNode(2, TreeNode(1), TreeNode(3)), TreeNode(6)), pre, ino, post)
-print(pre, ino, post, sep="\n")
-```
+The first three are **depth first**: go down as far as possible, then come back. The last one is **breadth first**, with a queue. The next page, [pre-order, in-order, post-order](#tr-walk), explains them in detail, with and without recursion.
 
 ## Time and space
 Each node is visited once, so a walk is O(n). The space is the number of **open calls**, and that is the height `h`:
@@ -97,24 +131,7 @@ Each node is visited once, so a walk is O(n). The space is the number of **open 
 "The space is O(h). That is O(log n) for a balanced tree and O(n) in the worst case." This is more exact than O(n) alone, and interviewers notice it.
 @end
 
-Python stops at about 1,000 open calls. For a very deep tree, use your own stack:
-
-```python run Pre-order with your own stack
-class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
-        self.val, self.left, self.right = val, left, right
-
-def pre_order(root):
-    out, stack = [], [root]
-    while stack:
-        node = stack.pop()
-        if node:
-            out.append(node.val)
-            stack += [node.right, node.left]     # left must be on top
-    return out
-
-print(pre_order(TreeNode(4, TreeNode(2, TreeNode(1), TreeNode(3)), TreeNode(6))))
-```
+Python stops at about 1,000 open calls. For a very deep tree, use [your own stack](#tr-walk).
 
 ## Common mistakes
 - **No check for an empty node.** The first line of every function is `if not node`.

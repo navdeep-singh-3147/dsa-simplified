@@ -46,7 +46,27 @@
 
 root = TreeNode(8, TreeNode(3, TreeNode(1), TreeNode(6)), TreeNode(10, None, TreeNode(14)))
 print(root.left.right.val)       # left child of the root, then its right child</code></pre><pre data-lang="out" data-file="Output"><code>6</code></pre></div>
-<p>On this site, <code>TreeNode</code> is already defined in the editor. <code>tree([8, 3, 10, 1, 6, None, 14])</code> builds the same tree: level by level, <code>None</code> for a missing child. This is how LeetCode writes trees. <code>levels(root)</code> turns it back into a list.</p>
+<p>On this site, <code>TreeNode</code> is already defined in the editor. <code>tree([8, 3, 10, 1, 6, None, 14])</code> builds the same tree: level by level, <code>None</code> for a missing child. This is how LeetCode writes trees. <code>levels(root)</code> turns it back into a list. The code blocks of this topic use both.</p>
+<details class="qa more"><summary><span>The two helpers, if you want to run a block somewhere else</span></summary><div><pre data-lang="python" data-file="tree and levels"><code>class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val, self.left, self.right = val, left, right
+
+def tree(values):
+    nodes = [None if v is None else TreeNode(v) for v in values]
+    kids = iter(nodes[1:])
+    for n in nodes:
+        if n:
+            n.left, n.right = next(kids, None), next(kids, None)
+    return nodes[0] if nodes else None
+
+def levels(root):
+    out, level = [], [root]
+    for n in level:
+        out.append(n.val if n else None)
+        level += [n.left, n.right] if n else []
+    while out and out[-1] is None:
+        out.pop()
+    return out</code></pre></div></details>
 <h2>Think of one node only</h2>
 <p>This is the whole secret of tree problems. Do not try to follow all calls in your head. Ask three questions:</p>
 <ol>
@@ -70,30 +90,70 @@ def depth(node):
 root = TreeNode(8, TreeNode(3, TreeNode(1), TreeNode(6)), TreeNode(10, None, TreeNode(14)))
 print(size(root), total(root), depth(root))</code></pre><pre data-lang="out" data-file="Output"><code>6 42 3</code></pre></div>
 <div class="trick" ><h4>Trick: Trust the call</h4><p>Write <code>left = f(node.left)</code> and believe that it is correct. Then you only think about one node. If the empty case is right and the last line is right, the whole function is right.</p></div>
+<h2>Kinds of trees</h2>
+<p>Interviewers use these words, and each one is a hint.</p>
+<table class="stack">
+<thead>
+<tr>
+<th>Word</th>
+<th>Meaning</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Binary tree</strong></td>
+<td>At most two children</td>
+<td>Nothing is sorted</td>
+</tr>
+<tr>
+<td><strong>Binary search tree</strong> (BST)</td>
+<td>Smaller values on the left, larger on the right, at <strong>every</strong> node</td>
+<td><a href="#tr-bst">Search in O(h)</a></td>
+</tr>
+<tr>
+<td><strong>Balanced</strong></td>
+<td>Both sides have about the same height</td>
+<td>h is log n</td>
+</tr>
+<tr>
+<td><strong>Complete</strong></td>
+<td>All levels full, the last one from the left</td>
+<td>Fits into a list. A <a href="#hp-basics">heap</a> is one</td>
+</tr>
+<tr>
+<td><strong>Full</strong></td>
+<td>Each node has 0 or 2 children</td>
+<td>Formulas: a number or an operator</td>
+</tr>
+<tr>
+<td><strong>Perfect</strong></td>
+<td>All levels are full</td>
+<td>It has 2^h − 1 nodes</td>
+</tr>
+<tr>
+<td><strong>N-ary tree</strong></td>
+<td>Any number of children</td>
+<td>Folders, a web page. <code>for c in node.children</code></td>
+</tr>
+</tbody>
+</table>
+<figure class="dg"><svg viewBox="0 0 280 156" role="img" aria-label="A tree with the values 1 2 3 4 5 6" style="max-width:280px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M146.7 33.4L89.3 68.6"/><path class="pl0" d="M177.3 33.4L234.7 68.6"/><path class="pl0" d="M62.6 92.0L41.4 118.0"/><path class="pl0" d="M85.4 92.0L106.6 118.0"/><path class="pl0" d="M238.6 92.0L217.4 118.0"/><circle class="pb " cx="30" cy="132" r="18"/><text class="pt" x="30" y="136.5">4</text><circle class="pb " cx="74" cy="78" r="18"/><text class="pt" x="74" y="82.5">2</text><circle class="pb " cx="118" cy="132" r="18"/><text class="pt" x="118" y="136.5">5</text><circle class="pb " cx="162" cy="24" r="18"/><text class="pt" x="162" y="28.5">1</text><circle class="pb " cx="206" cy="132" r="18"/><text class="pt" x="206" y="136.5">6</text><circle class="pb " cx="250" cy="78" r="18"/><text class="pt" x="250" y="82.5">3</text></svg><figcaption>A complete tree: the last level is filled from the left. It is not perfect, because one place is free.</figcaption></figure>
+<h3>The same code for more than two children</h3>
+<div class="io"><pre data-lang="python" data-file="An n-ary tree"><code>class Node:
+    def __init__(self, val, children=()):
+        self.val, self.children = val, children
+
+def depth(node):
+    return 1 + max((depth(c) for c in node.children), default=0)
+
+print(depth(Node("html", [Node("head"), Node("body", [Node("p"), Node("p")])])))</code></pre><pre data-lang="out" data-file="Output"><code>3</code></pre></div>
 <h2>Four ways to walk through a tree</h2>
-<pre data-lang="text" data-file="The tree [4, 2, 6, 1, 3]"><code>pre-order      node, left, right     4 2 1 3 6     copy or save a tree
-in-order       left, node, right     1 2 3 4 6     sorted, if it is a search tree
-post-order     left, right, node     1 3 2 6 4     the children first: depth, size, delete
-level order    line by line          4 2 6 1 3     shortest way, levels</code></pre>
-<p>The first three are <strong>depth first</strong>: go down as far as possible, then come back. They differ only in the place where you use the node. The last one is <strong>breadth first</strong>: it uses a queue.</p>
-<div class="io"><pre data-lang="python" data-file="One function, three orders"><code>class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
-        self.val, self.left, self.right = val, left, right
-
-def walk(node, pre, ino, post):
-    if not node:
-        return
-    pre.append(node.val)
-    walk(node.left, pre, ino, post)
-    ino.append(node.val)
-    walk(node.right, pre, ino, post)
-    post.append(node.val)
-
-pre, ino, post = [], [], []
-walk(TreeNode(4, TreeNode(2, TreeNode(1), TreeNode(3)), TreeNode(6)), pre, ino, post)
-print(pre, ino, post, sep="\n")</code></pre><pre data-lang="out" data-file="Output"><code>[4, 2, 1, 3, 6]
-[1, 2, 3, 4, 6]
-[1, 3, 2, 6, 4]</code></pre></div>
+<pre data-lang="text" data-file="The tree [4, 2, 6, 1, 3]"><code>pre-order      node, left, right     4 2 1 3 6
+in-order       left, node, right     1 2 3 4 6
+post-order     left, right, node     1 3 2 6 4
+level order    line by line          4 2 6 1 3</code></pre>
+<p>The first three are <strong>depth first</strong>: go down as far as possible, then come back. The last one is <strong>breadth first</strong>, with a queue. The next page, <a href="#tr-walk">pre-order, in-order, post-order</a>, explains them in detail, with and without recursion.</p>
 <h2>Time and space</h2>
 <p>Each node is visited once, so a walk is O(n). The space is the number of <strong>open calls</strong>, and that is the height <code>h</code>:</p>
 <table class="stack">
@@ -118,21 +178,7 @@ print(pre, ino, post, sep="\n")</code></pre><pre data-lang="out" data-file="Outp
 </tbody>
 </table>
 <div class="trick" ><h4>Trick: Say h, then explain it</h4><p>"The space is O(h). That is O(log n) for a balanced tree and O(n) in the worst case." This is more exact than O(n) alone, and interviewers notice it.</p></div>
-<p>Python stops at about 1,000 open calls. For a very deep tree, use your own stack:</p>
-<div class="io"><pre data-lang="python" data-file="Pre-order with your own stack"><code>class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
-        self.val, self.left, self.right = val, left, right
-
-def pre_order(root):
-    out, stack = [], [root]
-    while stack:
-        node = stack.pop()
-        if node:
-            out.append(node.val)
-            stack += [node.right, node.left]     # left must be on top
-    return out
-
-print(pre_order(TreeNode(4, TreeNode(2, TreeNode(1), TreeNode(3)), TreeNode(6))))</code></pre><pre data-lang="out" data-file="Output"><code>[4, 2, 1, 3, 6]</code></pre></div>
+<p>Python stops at about 1,000 open calls. For a very deep tree, use <a href="#tr-walk">your own stack</a>.</p>
 <h2>Common mistakes</h2>
 <ul>
 <li><strong>No check for an empty node.</strong> The first line of every function is <code>if not node</code>.</li>

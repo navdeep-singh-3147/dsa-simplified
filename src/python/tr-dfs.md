@@ -73,29 +73,38 @@ It is O(n · m) in the worst case. Say that, and mention that comparing two save
 Let a call return the thing it found, or None. Then `left or right` passes it up, and `left and right` tells you that both sides have something.
 @end
 
-## Go deeper: is it balanced?
-**Task.** At every node, the depths of both sides may differ by at most 1. The slow way computes the depth again at each node. The fast way returns the depth, or −1 as a sign for "not balanced".
+## Worked example 5: a mirror
+Two nodes walk at the same time, in opposite directions.
 
-```python run Balanced, in one walk
-class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
-        self.val, self.left, self.right = val, left, right
+@ladder is_symmetric
 
-def depth(node):
-    if not node:
-        return 0
-    left, right = depth(node.left), depth(node.right)
-    if left < 0 or right < 0 or abs(left - right) > 1:
-        return -1                     # not balanced, pass it up
-    return 1 + max(left, right)
+@dry is_symmetric
 
-print(depth(TreeNode(1, TreeNode(2), TreeNode(3))) >= 0)
-print(depth(TreeNode(1, TreeNode(2, TreeNode(3)))) >= 0)
-```
+## Worked example 6: is it balanced?
+@ladder is_balanced
+
+@dry is_balanced
+
+@trick One return value with two meanings
+A height is never negative. So −1 can say "broken", and it goes up to the top by itself. This turns many O(n · h) solutions into O(n).
+@end
+
+## Go deeper
+### Is one tree inside another?
+@ladder is_subtree
+
+@dry is_subtree
+
+### Count without visiting every node
+In a complete tree, at least one side of each node is full, and a full tree has 2^h − 1 nodes.
+
+@ladder count_complete
+
+@dry count_complete
 
 ## Common mistakes
 - **Forgetting the `return`** before a recursive call. Then the result is lost, and you get None.
 - **Calling the function twice** for the same child: `if f(node.left): return f(node.left)`. This makes the cost explode. Store the result.
 
 ## Practise
-{{max_depth}} {{invert_tree}} {{same_tree}} {{lowest_common_ancestor}}
+{{max_depth}} {{invert_tree}} {{same_tree}} {{lowest_common_ancestor}} {{is_symmetric}} {{is_balanced}} {{is_subtree}} {{count_complete}}

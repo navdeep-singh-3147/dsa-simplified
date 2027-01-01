@@ -56,7 +56,7 @@ def flow(pid,k,cap,body):
 def run(code):
     if code in RC:return RC[code]
     with tempfile.TemporaryDirectory() as d:
-        r=subprocess.run([sys.executable,'-c',code],capture_output=True,text=True,timeout=240,cwd=d)
+        r=subprocess.run([sys.executable,'-c',(__import__('helpers').NODES if re.search(r'\b(tree|levels|linked|TreeNode|ListNode)\(',code) and not re.search(r'class (Tree|List)Node',code) else '')+code],capture_output=True,text=True,timeout=240,cwd=d)
     if r.returncode:raise SystemExit(r.stderr+code[:300])
     RC[code]=r.stdout;return r.stdout
 SKIP={'header','small','pre','code','a','button','summary','h2','h3','h4','svg','script','th','figure','textarea'}

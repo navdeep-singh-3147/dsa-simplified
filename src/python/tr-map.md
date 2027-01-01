@@ -13,6 +13,10 @@ col: Is it about levels? | Level by level, the nearest, the view from a side.
 tr-bfs | Queue | One level in each round
 col: Is it a search tree? | Smaller left, larger right.
 tr-bst | One comparison, one side | Search, insert, k-th smallest
+tr-ops | Change or iterate | Insert, delete, next value
+col: Is a link missing? | To the parent, to the neighbour, to the next node.
+tr-change | Add the link | Distance k, flatten, connect
+tr-views | Give each node a place | From above, zigzag, width
 col: Must a tree be made? | From lists, from text, from data.
 tr-build | Build | Root first, then both sides
 tr-ai | Decision tree | The best split of the data
@@ -25,7 +29,12 @@ tr-ai | Decision tree | The best split of the data
 | "longest path", "maximum path sum" | [Return one, store one](#tr-path) |
 | "path with the sum k" | [Running sum going down](#tr-path) |
 | "level", "side view", "zigzag", "nearest leaf" | [Level by level](#tr-bfs) |
+| "in-order", "without recursion", "O(1) memory" | [Traversals](#tr-walk) |
 | "k-th smallest", "sorted", "search tree" | [In-order walk](#tr-bst) |
+| "insert", "delete", "iterator", "two values swapped" | [Work with a search tree](#tr-ops) |
+| "vertical", "from above", "boundary", "width" | [Views](#tr-views) |
+| "distance k", "burn", "parent", "flatten" | [Add the missing link](#tr-change) |
+| "range" and "update" | [Fenwick or segment tree](#tr-range) |
 | "common ancestor" | [Both sides report](#tr-dfs) |
 | "save", "send", "rebuild" | [Pre-order with marks](#tr-build) |
 | "threshold", "Gini", "information gain" | [Best split](#tr-ai) |

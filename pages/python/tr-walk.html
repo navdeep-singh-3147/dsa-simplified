@@ -1,0 +1,194 @@
+<header class="ph"><div class="eb">Trees · Basics</div><h1>Pre-order, in-order, post-order</h1><p class="lead">Three ways to walk through a tree, each with recursion and with your own stack. They are the basis of almost every other tree problem.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>You visit a house with many rooms. At each door, you can write down the name of the room at three moments: when you <strong>enter</strong> it, when you come back from the <strong>left</strong> part, or when you <strong>leave</strong> it for the last time. The way through the house is always the same. Only the moment of writing changes.</p>
+<figure class="dg"><svg viewBox="0 0 324 156" role="img" aria-label="A tree with the values 4 2 6 1 3 5 7" style="max-width:324px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><path class="pl0" d="M146.7 33.4L89.3 68.6"/><path class="pl0" d="M177.3 33.4L234.7 68.6"/><path class="pl0" d="M62.6 92.0L41.4 118.0"/><path class="pl0" d="M85.4 92.0L106.6 118.0"/><path class="pl0" d="M238.6 92.0L217.4 118.0"/><path class="pl0" d="M261.4 92.0L282.6 118.0"/><circle class="pb " cx="30" cy="132" r="18"/><text class="pt" x="30" y="136.5">1</text><circle class="pb " cx="74" cy="78" r="18"/><text class="pt" x="74" y="82.5">2</text><circle class="pb " cx="118" cy="132" r="18"/><text class="pt" x="118" y="136.5">3</text><circle class="pb hi" cx="162" cy="24" r="18"/><text class="pt" x="162" y="28.5">4</text><circle class="pb " cx="206" cy="132" r="18"/><text class="pt" x="206" y="136.5">5</text><circle class="pb " cx="250" cy="78" r="18"/><text class="pt" x="250" y="82.5">6</text><circle class="pb " cx="294" cy="132" r="18"/><text class="pt" x="294" y="136.5">7</text></svg><figcaption>The walk goes around the tree, always left first.</figcaption></figure>
+<table class="stack">
+<thead>
+<tr>
+<th>Order</th>
+<th>When do you use the node?</th>
+<th>Result here</th>
+<th>Use it to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pre-order</strong></td>
+<td>Before both sides</td>
+<td>4 2 1 3 6 5 7</td>
+<td>Copy, save, print folders</td>
+</tr>
+<tr>
+<td><strong>In-order</strong></td>
+<td>Between the sides</td>
+<td>1 2 3 4 5 6 7</td>
+<td>Read a search tree in sorted order</td>
+</tr>
+<tr>
+<td><strong>Post-order</strong></td>
+<td>After both sides</td>
+<td>1 3 2 5 7 6 4</td>
+<td>Size, depth, delete, evaluate</td>
+</tr>
+<tr>
+<td><strong>Level order</strong></td>
+<td>Line by line, with a queue</td>
+<td>4 2 6 1 3 5 7</td>
+<td><a href="#tr-bfs">Levels, shortest way</a></td>
+</tr>
+</tbody>
+</table>
+<div class="trick" ><h4>Trick: The name tells you where the node is</h4><p><strong>Pre</strong> = the node is before its children. <strong>In</strong> = in the middle. <strong>Post</strong> = after. Left always comes before right. So you never have to learn the orders by heart.</p></div>
+<h2>With recursion: move one line</h2>
+<div class="io"><pre data-lang="python" data-file="The same function, three times"><code>root = tree([4, 2, 6, 1, 3, 5, 7])
+
+def pre(n):
+    return [n.val] + pre(n.left) + pre(n.right) if n else []
+
+def ino(n):
+    return ino(n.left) + [n.val] + ino(n.right) if n else []
+
+def post(n):
+    return post(n.left) + post(n.right) + [n.val] if n else []
+
+print(pre(root), ino(root), post(root), sep="\n")</code></pre><pre data-lang="out" data-file="Output"><code>[4, 2, 1, 3, 6, 5, 7]
+[1, 2, 3, 4, 5, 6, 7]
+[1, 3, 2, 5, 7, 6, 4]</code></pre></div>
+<p>These short versions copy lists with <code>+</code>. For a clean O(n), use one shared list and <code>append</code>, as in the solutions below. Another good form is a generator:</p>
+<div class="io"><pre data-lang="python" data-file="A generator, good for stopping early"><code>def walk(n):
+    if n:
+        yield from walk(n.left)
+        yield n.val
+        yield from walk(n.right)
+
+it = walk(tree([4, 2, 6, 1, 3, 5, 7]))
+print(next(it), next(it))            # the two smallest, without reading the rest</code></pre><pre data-lang="out" data-file="Output"><code>1 2</code></pre></div>
+<p>"Now without recursion" is the normal follow-up. All three are asked.</p>
+<h2>Pre-order with a stack: the easy one</h2>
+<p>No node has to wait for its children. Take it, write it down, and put its children on the stack.</p>
+<div class="lad" data-id="preorder"><script type="application/json">{"id": "preorder", "t": "Pre-order Traversal", "app": [{"n": "First version: recursion", "t": "O(n)", "s": "O(h)", "i": "<p>Take the value first, then walk both sides.<\/p>", "c": "def preorder(root):\n    return [root.val] + preorder(root.left) + preorder(root.right) if root else []\n", "k": ["Each node is visited once. But joining lists copies values: up to O(n · h) in a chain.", "Space: one open call for each level, and the lists."], "q": "One line, and nice to read. But each <code>+<\/code> copies. And what about a tree with 100,000 levels?"}, {"n": "Best: a stack, right child first", "t": "O(n)", "s": "O(h)", "i": "<p>Take a node, write it down, and put its children on the stack. The left one must be on top.<\/p>", "c": "def preorder(root):\n    out, stack = [], [root] if root else []\n    while stack:\n        node = stack.pop()\n        out.append(node.val)\n        if node.right:\n            stack.append(node.right)\n        if node.left:\n            stack.append(node.left)\n    return out\n", "k": ["Each node goes onto the stack once.", "Space: at most one waiting node for each level, plus one."], "q": ""}], "why": "<p>The parent comes before its children. So you use this order when you <strong>copy<\/strong> or <strong>save<\/strong> a tree, or print the folders of a disk with their content below. It is the easiest one without recursion, because no node has to wait for its own children.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Pre-order Traversal<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Pre-order Traversal","file":"preorder.py","code":"def preorder(root):\n    out, stack = [], [root] if root else []\n    while stack:\n        node = stack.pop()\n        out.append(node.val)\n        if node.right:\n            stack.append(node.right)\n        if node.left:\n            stack.append(node.left)\n    return out","runs":[{"steps":[{"l":5,"n":"Take 4 from the top of the stack and write it down.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","node, root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["4"]}],["stack",{"a":[]}]]},{"l":7,"n":"Its right child 6 must wait, so it goes on first.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","node, root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["4"]}],["stack",{"a":["6"]}]]},{"l":9,"n":"Its left child 2 goes on top. It is the next one.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","node, root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["4"]}],["stack",{"a":["6","2"]}]]},{"l":5,"n":"Take 2 from the top of the stack and write it down.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","node",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["4","2"]}],["stack",{"a":["6"]}]]},{"l":7,"n":"Its right child 3 must wait, so it goes on first.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","node",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["4","2"]}],["stack",{"a":["6","3"]}]]},{"l":9,"n":"Its left child 1 goes on top. It is the next one.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","node",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["4","2"]}],["stack",{"a":["6","3","1"]}]]},{"l":5,"n":"Take 1 from the top of the stack and write it down.","v":[["tree",{"t":[[0,2,"1","node",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["4","2","1"]}],["stack",{"a":["6","3"]}]]},{"l":5,"n":"Take 3 from the top of the stack and write it down.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","node",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["4","2","1","3"]}],["stack",{"a":["6"]}]]},{"l":5,"n":"Take 6 from the top of the stack and write it down.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","node",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["4","2","1","3","6"]}],["stack",{"a":[]}]]}],"res":"[4, 2, 1, 3, 6]","tab":null,"call":"preorder(tree([4, 2, 6, 1, 3]))","label":"Five nodes"}]}</script></div>
+<h2>In-order with a stack: the important one</h2>
+<p>A node must wait until its left side is finished. So it goes onto the stack on the way down.</p>
+<div class="lad" data-id="inorder"><script type="application/json">{"id": "inorder", "t": "In-order Traversal", "app": [{"n": "First version: recursion", "t": "O(n)", "s": "O(h)", "i": "<p>Walk the left side, take the value, walk the right side.<\/p>", "c": "def inorder(root):\n    out = []\n    def walk(node):\n        if node:\n            walk(node.left)\n            out.append(node.val)\n            walk(node.right)\n    walk(root)\n    return out\n", "k": ["Each node is visited once.", "Space: one open call for each level, O(h)."], "q": "Good. Now without recursion. What does Python remember for you while it is on the left side?"}, {"n": "Best: your own stack", "t": "O(n)", "s": "O(h)", "i": "<p>The stack holds all nodes whose left side is not finished.<\/p>", "c": "def inorder(root):\n    out, stack, node = [], [], root\n    while node or stack:\n        while node:\n            stack.append(node)\n            node = node.left\n        node = stack.pop()\n        out.append(node.val)\n        node = node.right\n    return out\n", "k": ["Each node goes onto the stack once and comes off once.", "Space: the nodes on one path, O(h). No limit of 1,000 levels."], "q": ""}], "why": "<p>In a search tree, this order is <strong>sorted<\/strong>. That is why so many questions about search trees are in-order walks: k-th smallest, check, smallest difference, next larger value. Learn the loop by heart: \"go left, take one, go right\".<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>In-order Traversal<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"In-order Traversal","file":"inorder.py","code":"def inorder(root):\n    out, stack, node = [], [], root\n    while node or stack:\n        while node:\n            stack.append(node)\n            node = node.left\n        node = stack.pop()\n        out.append(node.val)\n        node = node.right\n    return out","runs":[{"steps":[{"l":5,"n":"4 must wait. Put it on the stack and go to its left child.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","node, root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":[]}],["stack",{"a":["4"]}]]},{"l":5,"n":"2 must wait. Put it on the stack and go to its left child.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","node",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":[]}],["stack",{"a":["4","2"]}]]},{"l":5,"n":"1 must wait. Put it on the stack and go to its left child.","v":[["tree",{"t":[[0,2,"1","node",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":[]}],["stack",{"a":["4","2","1"]}]]},{"l":8,"n":"Nothing more on the left. Take 1 from the stack and write it down.","v":[["tree",{"t":[[0,2,"1","node",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["1"]}],["stack",{"a":["4","2"]}]]},{"l":9,"n":"Now its right side. It has none, so the next one comes from the stack.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1"]}],["stack",{"a":["4","2"]}]]},{"l":8,"n":"Nothing more on the left. Take 2 from the stack and write it down.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","node",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["1","2"]}],["stack",{"a":["4"]}]]},{"l":9,"n":"Now its right side. Go to 3.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","node",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["1","2"]}],["stack",{"a":["4"]}]]},{"l":5,"n":"3 must wait. Put it on the stack and go to its left child.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","node",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["1","2"]}],["stack",{"a":["4","3"]}]]},{"l":8,"n":"Nothing more on the left. Take 3 from the stack and write it down.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","node",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["1","2","3"]}],["stack",{"a":["4"]}]]},{"l":9,"n":"Now its right side. It has none, so the next one comes from the stack.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","2","3"]}],["stack",{"a":["4"]}]]},{"l":8,"n":"Nothing more on the left. Take 4 from the stack and write it down.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","node, root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["1","2","3","4"]}],["stack",{"a":[]}]]},{"l":9,"n":"Now its right side. Go to 6.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","node",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["1","2","3","4"]}],["stack",{"a":[]}]]},{"l":5,"n":"6 must wait. Put it on the stack and go to its left child.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","node",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["1","2","3","4"]}],["stack",{"a":["6"]}]]},{"l":8,"n":"Nothing more on the left. Take 6 from the stack and write it down.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","node",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["1","2","3","4","6"]}],["stack",{"a":[]}]]},{"l":9,"n":"Now its right side. It has none, so the next one comes from the stack.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","2","3","4","6"]}],["stack",{"a":[]}]]}],"res":"[1, 2, 3, 4, 6]","tab":null,"call":"inorder(tree([4, 2, 6, 1, 3]))","label":"A search tree: the result is sorted"},{"steps":[{"l":5,"n":"1 must wait. Put it on the stack and go to its left child.","v":[["tree",{"t":[[0,0,"1","node, root",1],[1,2,"3","",0],[2,1,"2","",0]],"e":[[2,1],[0,2]],"z":[]}],["out",{"a":[]}],["stack",{"a":["1"]}]]},{"l":8,"n":"Nothing more on the left. Take 1 from the stack and write it down.","v":[["tree",{"t":[[0,0,"1","node, root",1],[1,2,"3","",0],[2,1,"2","",0]],"e":[[2,1],[0,2]],"z":[]}],["out",{"a":["1"]}],["stack",{"a":[]}]]},{"l":9,"n":"Now its right side. Go to 2.","v":[["tree",{"t":[[0,0,"1","root",1],[1,2,"3","",0],[2,1,"2","node",0]],"e":[[2,1],[0,2]],"z":[]}],["out",{"a":["1"]}],["stack",{"a":[]}]]},{"l":5,"n":"2 must wait. Put it on the stack and go to its left child.","v":[["tree",{"t":[[0,0,"1","root",1],[1,2,"3","",0],[2,1,"2","node",0]],"e":[[2,1],[0,2]],"z":[]}],["out",{"a":["1"]}],["stack",{"a":["2"]}]]},{"l":5,"n":"3 must wait. Put it on the stack and go to its left child.","v":[["tree",{"t":[[0,0,"1","root",1],[1,2,"3","node",0],[2,1,"2","",0]],"e":[[2,1],[0,2]],"z":[]}],["out",{"a":["1"]}],["stack",{"a":["2","3"]}]]},{"l":8,"n":"Nothing more on the left. Take 3 from the stack and write it down.","v":[["tree",{"t":[[0,0,"1","root",1],[1,2,"3","node",0],[2,1,"2","",0]],"e":[[2,1],[0,2]],"z":[]}],["out",{"a":["1","3"]}],["stack",{"a":["2"]}]]},{"l":9,"n":"Now its right side. It has none, so the next one comes from the stack.","v":[["tree",{"t":[[0,0,"1","root",1],[1,2,"3","",0],[2,1,"2","",0]],"e":[[2,1],[0,2]],"z":["node"]}],["out",{"a":["1","3"]}],["stack",{"a":["2"]}]]},{"l":8,"n":"Nothing more on the left. Take 2 from the stack and write it down.","v":[["tree",{"t":[[0,0,"1","root",1],[1,2,"3","",0],[2,1,"2","node",0]],"e":[[2,1],[0,2]],"z":[]}],["out",{"a":["1","3","2"]}],["stack",{"a":[]}]]},{"l":9,"n":"Now its right side. It has none, so the next one comes from the stack.","v":[["tree",{"t":[[0,0,"1","root",1],[1,2,"3","",0],[2,1,"2","",0]],"e":[[2,1],[0,2]],"z":["node"]}],["out",{"a":["1","3","2"]}],["stack",{"a":[]}]]}],"res":"[1, 3, 2]","tab":null,"call":"inorder(tree([1, None, 2, 3]))","label":"The left side of a right child"}]}</script></div>
+<div class="trick" ><h4>Trick: Go left, take one, go right</h4><p>Say it while you write: <code>while node: push, go left</code>, then <code>pop and use</code>, then <code>node = node.right</code>. The outer condition is <code>while node or stack</code>. With only <code>while stack</code>, the loop does not start.</p></div>
+<h2>Post-order with a stack: the hard one</h2>
+<p>You come back to a node twice. Only after the second time may you use it.</p>
+<div class="lad" data-id="postorder"><script type="application/json">{"id": "postorder", "t": "Post-order Traversal", "app": [{"n": "First version: turn a pre-order around", "t": "O(n)", "s": "O(n)", "i": "<p>Walk \"node, right, left\", and reverse the list at the end.<\/p>", "c": "def postorder(root):\n    out, stack = [], [root] if root else []\n    while stack:\n        node = stack.pop()\n        out.append(node.val)\n        stack += [c for c in (node.left, node.right) if c]\n    return out[::-1]\n", "k": ["Each node once, and one reversal.", "Space: the list must be complete before you can turn it."], "q": "A clever trick. But if I want to free each node after its children, this order is wrong while you walk. Can you visit them in the real order?"}, {"n": "Best: a stack and the last finished node", "t": "O(n)", "s": "O(h)", "i": "<p>Look at the top of the stack. If it has a right side that is not finished, go there first. Otherwise take it.<\/p>", "c": "def postorder(root):\n    out, stack, node, last = [], [], root, None\n    while node or stack:\n        while node:\n            stack.append(node)\n            node = node.left\n        top = stack[-1]\n        if top.right and top.right is not last:\n            node = top.right\n        else:\n            last = stack.pop()\n            out.append(last.val)\n    return out\n", "k": ["Each node goes onto the stack once and comes off once. It is looked at twice.", "Space: one path, O(h)."], "q": ""}], "why": "<p>The children come before their parent. So you need this order whenever a node needs the answers of its children: size, depth, deleting a tree, evaluating a formula. The turned-around pre-order gives the right <strong>list<\/strong>, but it does not visit the nodes in the right <strong>order<\/strong>. If the interviewer wants to delete nodes while walking, you need the second way.<\/p>"}</script></div>
+<p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Post-order Traversal<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Post-order Traversal","file":"postorder.py","code":"def postorder(root):\n    out, stack, node, last = [], [], root, None\n    while node or stack:\n        while node:\n            stack.append(node)\n            node = node.left\n        top = stack[-1]\n        if top.right and top.right is not last:\n            node = top.right\n        else:\n            last = stack.pop()\n            out.append(last.val)\n    return out","runs":[{"steps":[{"l":5,"n":"Put 4 on the stack and go left.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","node, root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":[]}],["stack",{"a":["4"]}]]},{"l":5,"n":"Put 2 on the stack and go left.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","node",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":[]}],["stack",{"a":["4","2"]}]]},{"l":5,"n":"Put 1 on the stack and go left.","v":[["tree",{"t":[[0,2,"1","node",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":[]}],["stack",{"a":["4","2","1"]}]]},{"l":7,"n":"Look at 1, but leave it on the stack.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":[]}],["stack",{"a":["4","2","1"]}]]},{"l":8,"n":"Nothing is left to do below 1.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":[]}],["stack",{"a":["4","2","1"]}]]},{"l":12,"n":"Take 1 and write it down. Both sides are finished.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1"]}],["stack",{"a":["4","2"]}],["finished last",{"x":"1"}]]},{"l":7,"n":"Look at 2, but leave it on the stack.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1"]}],["stack",{"a":["4","2"]}],["finished last",{"x":"1"}]]},{"l":8,"n":"It has a right side that is not finished. Go there first.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1"]}],["stack",{"a":["4","2"]}],["finished last",{"x":"1"}]]},{"l":5,"n":"Put 3 on the stack and go left.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","node",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["1"]}],["stack",{"a":["4","2","3"]}],["finished last",{"x":"1"}]]},{"l":7,"n":"Look at 3, but leave it on the stack.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1"]}],["stack",{"a":["4","2","3"]}],["finished last",{"x":"1"}]]},{"l":8,"n":"Nothing is left to do below 3.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1"]}],["stack",{"a":["4","2","3"]}],["finished last",{"x":"1"}]]},{"l":12,"n":"Take 3 and write it down. Both sides are finished.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","3"]}],["stack",{"a":["4","2"]}],["finished last",{"x":"3"}]]},{"l":7,"n":"Look at 2, but leave it on the stack.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","3"]}],["stack",{"a":["4","2"]}],["finished last",{"x":"3"}]]},{"l":8,"n":"Nothing is left to do below 2.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","3"]}],["stack",{"a":["4","2"]}],["finished last",{"x":"3"}]]},{"l":12,"n":"Take 2 and write it down. Both sides are finished.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","3","2"]}],["stack",{"a":["4"]}],["finished last",{"x":"2"}]]},{"l":7,"n":"Look at 4, but leave it on the stack.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","3","2"]}],["stack",{"a":["4"]}],["finished last",{"x":"2"}]]},{"l":8,"n":"It has a right side that is not finished. Go there first.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","3","2"]}],["stack",{"a":["4"]}],["finished last",{"x":"2"}]]},{"l":5,"n":"Put 6 on the stack and go left.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","node",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":[]}],["out",{"a":["1","3","2"]}],["stack",{"a":["4","6"]}],["finished last",{"x":"2"}]]},{"l":7,"n":"Look at 6, but leave it on the stack.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","3","2"]}],["stack",{"a":["4","6"]}],["finished last",{"x":"2"}]]},{"l":8,"n":"Nothing is left to do below 6.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","3","2"]}],["stack",{"a":["4","6"]}],["finished last",{"x":"2"}]]},{"l":12,"n":"Take 6 and write it down. Both sides are finished.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","3","2","6"]}],["stack",{"a":["4"]}],["finished last",{"x":"6"}]]},{"l":7,"n":"Look at 4, but leave it on the stack.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","3","2","6"]}],["stack",{"a":["4"]}],["finished last",{"x":"6"}]]},{"l":8,"n":"Nothing is left to do below 4.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","3","2","6"]}],["stack",{"a":["4"]}],["finished last",{"x":"6"}]]},{"l":12,"n":"Take 4 and write it down. Both sides are finished.","v":[["tree",{"t":[[0,2,"1","",0],[1,1,"2","",0],[2,2,"3","",0],[3,0,"4","root",1],[4,1,"6","",0]],"e":[[1,0],[1,2],[3,1],[3,4]],"z":["node"]}],["out",{"a":["1","3","2","6","4"]}],["stack",{"a":[]}],["finished last",{"x":"4"}]]}],"res":"[1, 3, 2, 6, 4]","tab":null,"call":"postorder(tree([4, 2, 6, 1, 3]))","label":"Five nodes"}]}</script></div>
+<h3>One loop for all three</h3>
+<p>If you forget the loops in the interview, use this. Put a mark next to each node: "was I here before?" The order of the three pushes is the order of the walk, backwards.</p>
+<div class="io"><pre data-lang="python" data-file="One pattern, three orders"><code>def walk(root, order):
+    out, stack = [], [(root, False)]
+    while stack:
+        node, seen = stack.pop()
+        if not node:
+            continue
+        if seen:
+            out.append(node.val)
+            continue
+        parts = {"L": (node.left, False), "N": (node, True), "R": (node.right, False)}
+        stack += [parts[x] for x in reversed(order)]      # the first one must be on top
+    return out
+
+root = tree([4, 2, 6, 1, 3, 5, 7])
+for order in ("NLR", "LNR", "LRN"):
+    print(order, walk(root, order))</code></pre><pre data-lang="out" data-file="Output"><code>NLR [4, 2, 1, 3, 6, 5, 7]
+LNR [1, 2, 3, 4, 5, 6, 7]
+LRN [1, 3, 2, 5, 7, 6, 4]</code></pre></div>
+<h2>Without a stack: the Morris walk</h2>
+<p>"Can you do it with O(1) memory?" This is a rare follow-up, but a famous one. The idea: when you go left, you must find the way back. So you lay a <strong>thread</strong>: the last node of the left side has an empty <code>right</code>. Let it point to the current node. When you come back over the thread, remove it.</p>
+<ol class="walk">
+<li>The node has <strong>no left side</strong>: use it, go right.</li>
+<li>It has one: find the <strong>last</strong> node of the left side (always right).</li>
+<li>Its <code>right</code> is empty: lay the thread and go left.</li>
+<li>Its <code>right</code> already points to you: you are back. Remove the thread, use the node, go right.</li>
+</ol>
+<div class="io"><pre data-lang="python" data-file="In-order with O(1) memory"><code>def morris(root):
+    out, node = [], root
+    while node:
+        if not node.left:
+            out.append(node.val)
+            node = node.right
+            continue
+        last = node.left
+        while last.right and last.right is not node:
+            last = last.right
+        if not last.right:
+            last.right = node            # lay the thread
+            node = node.left
+        else:
+            last.right = None            # back again: remove it
+            out.append(node.val)
+            node = node.right
+    return out
+
+root = tree([4, 2, 6, 1, 3, 5, 7])
+print(morris(root), levels(root))        # the tree is unchanged</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2, 3, 4, 5, 6, 7] [4, 2, 6, 1, 3, 5, 7]</code></pre></div>
+<p>The time is still O(n), because each edge is walked at most three times. The disadvantage: the tree is changed for a short time. Nobody else may read it at that moment.</p>
+<h2>Which order for which question?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>The question</th>
+<th>Order</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sorted values, k-th smallest, is it a search tree?</td>
+<td>In-order</td>
+<td>Sorted in a search tree</td>
+</tr>
+<tr>
+<td>Depth, size, balance, longest path</td>
+<td>Post-order</td>
+<td>Children must answer first</td>
+</tr>
+<tr>
+<td>Save, copy, print with indentation</td>
+<td>Pre-order</td>
+<td>The parent comes first</td>
+</tr>
+<tr>
+<td>Evaluate a formula such as (3 + 4) · 2</td>
+<td>Post-order</td>
+<td>First the numbers, then the operator</td>
+</tr>
+<tr>
+<td>Shortest way, side view, width</td>
+<td>Level order</td>
+<td>Level by level</td>
+</tr>
+</tbody>
+</table>
+<div class="io"><pre data-lang="python" data-file="Print folders, and compute their size"><code>disk = ("home", 0, [("photos", 0, [("a.jpg", 5, []), ("b.jpg", 3, [])]), ("notes.txt", 1, [])])
+
+def show(node, depth=0):                 # pre-order: the name first, then the content
+    name, size, kids = node
+    print("  " * depth + name)
+    for k in kids:
+        show(k, depth + 1)
+
+def size(node):                          # post-order: the content first, then the sum
+    return node[1] + sum(size(k) for k in node[2])
+
+show(disk)
+print(size(disk))</code></pre><pre data-lang="out" data-file="Output"><code>home
+  photos
+    a.jpg
+    b.jpg
+  notes.txt
+9</code></pre></div>
+<div class="say"><h4>"Which walk would you use here?"</h4><p>"Each node needs the heights of its children, so the children must be finished first. That is post-order." Name the order <strong>and</strong> the reason.</p></div>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>while stack</code> alone</strong> in the in-order loop. It must be <code>while node or stack</code>.</li>
+<li><strong>The left child pushed first</strong> in the pre-order loop.</li>
+<li><strong><code>if node.right: node = node.right</code></strong> at the end of the in-order loop. Go there also if it is empty. Otherwise you walk down the left side again.</li>
+<li><strong>One order is not enough</strong> to rebuild a tree. You need in-order plus one of the others. See <a href="#tr-build">Build and save</a>.</li>
+</ul>
+<h2>Practise</h2>
+<p><a class="solve" href="#problems" data-lab="inorder">In-order Traversal</a> <a class="solve" href="#problems" data-lab="preorder">Pre-order Traversal</a> <a class="solve" href="#problems" data-lab="postorder">Post-order Traversal</a> <a class="solve" href="#problems" data-lab="kth_bst">Kth Smallest Element in a BST</a></p>

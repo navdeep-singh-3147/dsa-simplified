@@ -10,6 +10,11 @@
 </thead>
 <tbody>
 <tr>
+<td><a href="#tr-walk">Pre-, in-, post-order</a></td>
+<td>The node before, between, or after its sides</td>
+<td>O(n), O(h)</td>
+</tr>
+<tr>
 <td><a href="#tr-dfs">Ask both children</a></td>
 <td>Empty case, two calls, one line that joins</td>
 <td>O(n), O(h)</td>
@@ -40,6 +45,26 @@
 <td>O(n)</td>
 </tr>
 <tr>
+<td><a href="#tr-views">Views</a></td>
+<td>Give each node a row, a column or a number, then sort or group</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><a href="#tr-ops">Change a search tree</a></td>
+<td><code>node.left = f(node.left)</code>, and return the node</td>
+<td>O(h)</td>
+</tr>
+<tr>
+<td><a href="#tr-change">Walk upwards</a></td>
+<td>Store the parents. Now it is a graph</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><a href="#tr-range">Range with updates</a></td>
+<td><code>i += i &amp; -i</code> and <code>i -= i &amp; -i</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
 <td><a href="#tr-ai">Best split</a></td>
 <td>Sort once, move one row at a time</td>
 <td>O(n log n)</td>
@@ -52,6 +77,11 @@
 <li><strong>Trust the call.</strong> Write <code>left = f(node.left)</code> and believe that it is correct. Then you only think about one node. If the empty case is right and the last line is right, the whole function is right. <a href="#tr-basics">Open</a></li>
 <li><strong>Say h, then explain it.</strong> "The space is O(h). That is O(log n) for a balanced tree and O(n) in the worst case." This is more exact than O(n) alone, and interviewers notice it. <a href="#tr-basics">Open</a></li>
 </ul>
+<h3>Pre-order, in-order, post-order</h3>
+<ul>
+<li><strong>The name tells you where the node is.</strong> <strong>Pre</strong> = the node is before its children. <strong>In</strong> = in the middle. <strong>Post</strong> = after. Left always comes before right. So you never have to learn the orders by heart. <a href="#tr-walk">Open</a></li>
+<li><strong>Go left, take one, go right.</strong> Say it while you write: <code>while node: push, go left</code>, then <code>pop and use</code>, then <code>node = node.right</code>. The outer condition is <code>while node or stack</code>. With only <code>while stack</code>, the loop does not start. <a href="#tr-walk">Open</a></li>
+</ul>
 <h3>Which pattern do I use?</h3>
 <ul>
 <li><strong>Say what the function returns.</strong> Before you write, say one sentence: "depth(node) returns the number of levels below and including node." Most wrong tree solutions mix up what is returned and what is stored. <a href="#tr-map">Open</a></li>
@@ -59,27 +89,48 @@
 <h3>Ask both children</h3>
 <ul>
 <li><strong>None means "nothing here".</strong> Let a call return the thing it found, or None. Then <code>left or right</code> passes it up, and <code>left and right</code> tells you that both sides have something. <a href="#tr-dfs">Open</a></li>
+<li><strong>One return value with two meanings.</strong> A height is never negative. So −1 can say "broken", and it goes up to the top by itself. This turns many O(n · h) solutions into O(n). <a href="#tr-dfs">Open</a></li>
 </ul>
 <h3>Paths in a tree</h3>
 <ul>
 <li><strong>nonlocal, or a list.</strong> An inner function can read outer variables but not set them. Write <code>nonlocal best</code>, or use a list: <code>best = [0]</code> and <code>best[0] = ...</code>. Without this, Python makes a new local variable, and you get an error or a 0. <a href="#tr-path">Open</a></li>
 <li><strong>Cut off what does harm.</strong> <code>max(0, side)</code> means "take this side only if it helps". It is the same thought as in the <a href="#kadane">running best</a> for arrays. <a href="#tr-path">Open</a></li>
 <li><strong>Undo when you leave.</strong> What you add to a shared dict or list when you enter a node, you must remove when you leave it. This is the heart of <a href="#bt-basics">backtracking</a> too. <a href="#tr-path">Open</a></li>
+<li><strong>Add, go down, take away.</strong> The same three steps as in <a href="#bt-basics">backtracking</a>. One path is shared by all calls, and only a path that fits is copied. <a href="#tr-path">Open</a></li>
 </ul>
 <h3>Level by level</h3>
 <ul>
 <li><strong>The length marks the end of the level.</strong> At the start of a round, the queue holds exactly one level. So take <code>len(q)</code> nodes. You need no second queue and no marks. <a href="#tr-bfs">Open</a></li>
 <li><strong>Two lists in place of a queue.</strong> <code>level = [c for n in level for c in (n.left, n.right) if c]</code> does one round in one line. It is as fast as a queue and easy to read. <a href="#tr-bfs">Open</a></li>
 </ul>
+<h3>Views of a tree</h3>
+<ul>
+<li><strong>Change the output, not the walk.</strong> Do the normal walk. Turn, cut or choose at the end. Solutions that change the walk itself are long and mostly wrong. <a href="#tr-views">Open</a></li>
+<li><strong>setdefault keeps the first, = keeps the last.</strong> <code>d.setdefault(k, v)</code> writes only if the key is new. <code>d[k] = v</code> always writes. So "first" and "last" are one word apart. <a href="#tr-views">Open</a></li>
+</ul>
 <h3>Binary search trees</h3>
 <ul>
 <li><strong>Pass limits down.</strong> Each step to the left sets a new upper limit, each step to the right a new lower one. So every node knows what all nodes above it allow. <a href="#tr-bst">Open</a></li>
 <li><strong>In-order means sorted.</strong> "Left, node, right" gives the values of a search tree in sorted order. So k-th smallest, smallest difference, two swapped nodes and "is it valid" all become simple list problems. <a href="#tr-bst">Open</a></li>
 </ul>
+<h3>Insert, delete, iterate</h3>
+<ul>
+<li><strong>Store a candidate, then look for a better one.</strong> <code>next_larger</code> is binary search in a tree: if the value fits, remember it and go to the side where a closer one could be. "Floor", "ceiling" and "closest value" work in the same way. <a href="#tr-ops">Open</a></li>
+<li><strong>node.left = f(node.left).</strong> Every function that changes a tree returns the new top of its part, and the parent connects it again. So you never need a link to the parent. <a href="#tr-ops">Open</a></li>
+<li><strong>A search tree is a sorted list.</strong> Read it in-order, and ask the same question about a sorted list: a drop, the smallest gap, two values with a sum, the k-th value. Mostly you need only the value before. <a href="#tr-ops">Open</a></li>
+</ul>
 <h3>Build and save trees</h3>
 <ul>
 <li><strong>One iterator for all calls.</strong> <code>roots = iter(pre)</code> and <code>next(roots)</code> give each call the next root. You do not have to compute where the left part ends in the pre-order list. <a href="#tr-build">Open</a></li>
 <li><strong>Write the empty places too.</strong> With a mark for each missing child, one order is enough, and equal values are no problem. <a href="#tr-build">Open</a></li>
+</ul>
+<h3>Parents and links</h3>
+<ul>
+<li><strong>With parents, a tree is a graph.</strong> Then every node has up to three neighbours, and you need a set of visited nodes. Everything from <a href="#gr-bfs">graphs</a> works: fewest steps, rings, several starts. <a href="#tr-change">Open</a></li>
+</ul>
+<h3>Range queries with updates</h3>
+<ul>
+<li><strong>i &amp; -i is the length of the block.</strong> Going <strong>up</strong> to all blocks that contain a number: <code>i += i &amp; -i</code>. Going <strong>left</strong> to add a <button type="button" class="tm" data-n="Prefix" data-x="The beginning of a text or list, such as &quot;to&quot; in &quot;token&quot;.">prefix</button>: <code>i -= i &amp; -i</code>. Place 0 is never used, otherwise the loop does not end. <a href="#tr-range">Open</a></li>
 </ul>
 <h3>Decision trees from scratch</h3>
 <ul>
@@ -91,7 +142,9 @@ level = [c for n in level for c in (n.left, n.right) if c]   # next level
 n.left, n.right = n.right, n.left                            # swap
 node = node.left if x &lt; node.val else node.right             # search tree
 if not low &lt; node.val &lt; high: return False                   # check
-while node: stack.append(node); node = node.left             # in-order</code></pre>
+while node: stack.append(node); node = node.left             # in-order
+stack += [c for c in (n.right, n.left) if c]                 # pre-order: left on top
+cols[c].append(n.val)                                        # column: c - 1 left, c + 1 right</code></pre>
 <h2>Before you say "done"</h2>
 <ol>
 <li>Empty tree, one node, a chain?</li>
