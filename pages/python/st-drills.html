@@ -1,0 +1,34 @@
+<header class="ph"><div class="eb">Stacks and queues · Revise</div><h1>Code drills for stacks and queues</h1><p class="lead">Twelve short exercises. Draw the stack on paper after each step.</p><div class="meta"><span>Code in Python</span></div></header>
+<div id="drillUI" data-topic="Stacks and queues"></div>
+
+<h2>What to look for</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>In the code</th>
+<th>Ask yourself</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stack[-1]</code> or <code>stack.pop()</code></td>
+<td>Can the stack be empty here?</td>
+</tr>
+<tr>
+<td><code>return True</code> at the end</td>
+<td>May something still be open?</td>
+</tr>
+<tr>
+<td><code>a.pop(0)</code></td>
+<td>Should it be a <code>deque</code>?</td>
+</tr>
+<tr>
+<td><code>a, b = s.pop(), s.pop()</code></td>
+<td>Which one is the right number?</td>
+</tr>
+<tr>
+<td><code>while</code> inside <code>for</code></td>
+<td>Does each item go on and off only once?</td>
+</tr>
+</tbody>
+</table>

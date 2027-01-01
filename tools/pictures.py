@@ -20,6 +20,61 @@ S['trie']=svg(250,134,(lambda P:''.join(edge(P[a][:2],P[b][:2],13) for a,b in('r
 G={'a':(40,34,'D'),'b':(112,16,'M'),'c':(100,88,'U'),'d':(178,92,'P'),'e':(210,34,'L')}
 S['graph']=svg(250,116,''.join(edge(G[a][:2],G[b][:2],16,1) for a,b in('ab','ac','be','cd','de'))+''.join(dot(x,y,t,'hi' if k in 'abe' else '',16) for k,(x,y,t) in G.items()),'Five cities with one-way links between them')
 S['union']=svg(250,104,tree({'a':(70,22,'c'),'b':(42,72,'a'),'c':(98,72,'b'),'d':(192,46,'d')},['ba','ca'],'a')+sm(70,103,'one group')+sm(192,84,'another group'),'Two groups. a and b point to c')
+def choose(body):
+    """col: title | hint   then lines: page | name | description"""
+    rows=[]
+    for l in body.strip().split('\n'):
+        if l.startswith('col: '):q,h=l[5:].split(' | ');rows.append([f'k{len(rows)%4}',q,h,[]])
+        else:i,n,d=[x.strip() for x in l.split(' | ')];rows[-1][3].append((to(i),n,d))
+    return opts(rows)
+def parts(x):
+    o=[y.strip() for y in x.split(' | ')];hi=set();cap=''
+    for y in o[1:]:
+        if y.startswith('hi='):hi=set(y[3:].split())
+        else:cap=y
+    return o[0],hi,cap
+fig=lambda s,cap:f'<figure class="dg">{s}'+(f'<figcaption>{cap}</figcaption>' if cap else '')+'</figure>'
+def tree_fig(x):
+    """@tree 8 3 10 . 6 | hi=3 | caption     level by level, a dot for a missing child"""
+    v,hi,cap=parts(x);v=v.split();ch={};lev=[0];i=1
+    for n in lev:
+        ch[n]=[]
+        for _ in(0,1):
+            if i<len(v) and v[i]!='.':ch[n].append(i);lev.append(i)
+            else:ch[n].append(None)
+            i+=1
+    P={};k=[0]
+    def go(n,d):
+        if ch[n][0]:go(ch[n][0],d+1)
+        P[n]=(30+k[0]*44,24+d*54,v[n]);k[0]+=1
+        if ch[n][1]:go(ch[n][1],d+1)
+    go(0,0);E=[(a,c) for a in ch for c in ch[a] if c]
+    b=tree(P,E,{n for n in P if v[n] in hi},18);w=max(p[0] for p in P.values())+30;h=max(p[1] for p in P.values())+24
+    return fig(svg(w,h,b,'A tree with the values '+' '.join(x for x in v if x!='.')),cap)
+def chain_fig(x):
+    """@chain 1 2 3 None | hi=2 | caption"""
+    v,hi,cap=parts(x);v=v.split();b='';X=8
+    for i,c in enumerate(v):
+        last=i==len(v)-1
+        if c in('None','...'):b+=sm(X+4,41,c,'start');X+=44
+        else:b+=box(X,20,c,42,32,'hi' if c in hi else '');X+=42
+        if not last:b+=ln(X+3,36,X+25,36,1);X+=30
+    return fig(svg(X+8,66,b,'A linked list: '+' to '.join(v)),cap)
+def graph_fig(head,body):
+    """@graph caption | hi=A     lines: node NAME x y   and   edge A B [text] [->]"""
+    o=[y.strip() for y in head.split(' | ')];hi=set();cap=o[0]
+    for y in o[1:]:
+        if y.startswith('hi='):hi=set(y[3:].split())
+    P={};E=''
+    for l in body.strip().split('\n'):
+        q=l.split()
+        if q[0]=='node':P[q[1]]=(int(q[2]),int(q[3]),q[1])
+        else:
+            a,c=P[q[1]],P[q[2]];ar='->' in q;t=[z for z in q[3:] if z!='->'];E+=edge(a[:2],c[:2],19,int(ar))
+            if t:
+                mx,my=(a[0]+c[0])/2,(a[1]+c[1])/2;dx,dy=c[0]-a[0],c[1]-a[1];L=(dx*dx+dy*dy)**.5;E+=sm(round(mx-dy/L*11,1),round(my+dx/L*11+4,1) if dx<=0 else round(my-dx/L*11+4,1),' '.join(t))
+    b=E+''.join(dot(x,y,t,'hi' if t in hi else '',19) for x,y,t in P.values());w=max(p[0] for p in P.values())+32;h=max(p[1] for p in P.values())+30
+    return fig(svg(w,h,b,'A graph with the nodes '+' '.join(P)),cap)
 def card(pic,fast,slow,clues):
     return f'<figure class="ds"><div class="ds-p">{S[pic]}</div><dl><dt>Fast</dt><dd>{fast}</dd><dt>Slow</dt><dd>{slow}</dd><dt>Clues in the question</dt><dd class="cl0">'+''.join(f'<span>{c.strip()}</span>' for c in clues.split(','))+'</dd></dl></figure>'
 def opts(rows):
@@ -62,3 +117,5 @@ PIC={
 'c-trie':card('trie','all words with the same start','memory: one node per letter','prefix, autocomplete, word list, tokenizer'),
 'c-graph':card('graph','visit all neighbours of a node','questions about the whole graph','connected, reachable, depends on, shortest path, islands'),
 'c-union':card('union','join two groups, ask "same group?"','split a group again','groups that grow, connected parts, duplicate accounts')}
+two=lambda *q:'<div class="duo">'+''.join(f'<figure class="dg">{S[k]}<figcaption>{c}</figcaption></figure>' for k,c in q)+'</div>'
+PIC['stack-queue']=two(('stack','A stack: only the top is used'),('queue','A queue: add on the right, take on the left'))

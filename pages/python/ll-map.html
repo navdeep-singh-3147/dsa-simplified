@@ -1,0 +1,55 @@
+<header class="ph"><div class="eb">Linked lists · Basics</div><h1>Which pattern do I use?</h1><p class="lead">There are only four tools for linked lists. Hard problems combine two or three of them.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Ask these questions, from top to bottom</h2>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>Must the order change?</b><span>Turn around, swap, or go backwards.</span></div><ul><li><a href="#ll-reverse"><b>Reverse</b><span>Turn each arrow, with prev and cur</span></a></li><li><a href="#ll-reverse"><b>Reverse a part</b><span>Connect both ends again</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>Do you need a special place?</b><span>The middle, a circle, or n from the end.</span></div><ul><li><a href="#ll-fast"><b>Slow and fast</b><span>The middle, or a circle</span></a></li><li><a href="#ll-fast"><b>Two with a gap</b><span>The n-th node from the end</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>Do you build or join lists?</b><span>The result grows node by node.</span></div><ul><li><a href="#ll-merge"><b>Dummy and tail</b><span>Merge, add, split into groups</span></a></li></ul></section></figure>
+<h2>Clue words</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Words in the question</th>
+<th>First idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"reverse", "in pairs", "in groups"</td>
+<td><a href="#ll-reverse">Reverse</a></td>
+</tr>
+<tr>
+<td>"middle", "second half"</td>
+<td><a href="#ll-fast">Slow and fast</a></td>
+</tr>
+<tr>
+<td>"cycle", "circle", "loop"</td>
+<td><a href="#ll-fast">Slow and fast</a></td>
+</tr>
+<tr>
+<td>"n-th from the end", "in one pass"</td>
+<td><a href="#ll-fast">Two pointers with a gap</a></td>
+</tr>
+<tr>
+<td>"merge", "sorted lists", "add"</td>
+<td><a href="#ll-merge">Dummy node and tail</a></td>
+</tr>
+<tr>
+<td>"palindrome", "reorder", "first, last, second ..."</td>
+<td>Middle, then reverse, then walk together</td>
+</tr>
+<tr>
+<td>"O(1) access" and "remove"</td>
+<td>A dict with a doubly linked list</td>
+</tr>
+</tbody>
+</table>
+<h2>Hard problems are combinations</h2>
+<pre data-lang="text" data-file="Three problems, the same parts"><code>palindrome list     find the middle + reverse the half + compare
+reorder list        find the middle + reverse the half + merge in turn
+sort a list         find the middle + sort both halves + merge</code></pre>
+<div class="trick" ><h4>Trick: Say the parts first</h4><p>"I find the middle, reverse the second half, then merge." One sentence like this shows that you have a plan. Then write each part as its own small function if you have time.</p></div>
+<h2>The easy way first</h2>
+<p>For every linked list problem there is a first version: copy the values into a Python list, solve it there, and build a new list. It is O(n) time and O(n) space. Say it in one sentence. The interviewer will then ask for O(1) space, and that is where these patterns begin.</p>
+<h2>Three tests for every solution</h2>
+<ol>
+<li>An empty list: does <code>None</code> work?</li>
+<li>One node: does <code>node.next</code> exist?</li>
+<li>Two nodes, or an even and an odd count: is the middle where you think it is?</li>
+</ol>

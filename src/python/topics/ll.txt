@@ -1,0 +1,755 @@
+@topic Linked lists
+#### reverse_list | Reverse Linked List | 206 | Linked list | must | 12 | ll-reverse
+Turn a linked list around and return the new first node. `ll` makes a linked list for the tests, `vals` turns it back into a Python list.
+
+```
+1 -> 2 -> 3 -> None   becomes   3 -> 2 -> 1 -> None
+```
+== hints
+Each arrow has to point the other way. What do you lose when you turn the first arrow?
+Remember the next node before you change `cur.next`.
+Keep two names: `prev` for the part that is finished, `cur` for the node you work on.
+== tests
+vals(reverse(ll([1, 2, 3]))) -> [3, 2, 1]
+vals(reverse(ll([1]))) -> [1]
+vals(reverse(ll([]))) -> []
+vals(reverse(ll([1, 1, 2]))) -> [2, 1, 1]
+big: vals(reverse(ll(range(100000))))[:3] -> [99999, 99998, 99997]
+== why
+At the end `cur` is None, so you must return `prev`. Recursion also works, but it needs O(n) space for the calls, and Python stops after about 1,000 of them.
+== ask
+Can the list be empty? | Yes. Then return None.
+May I change the list? | Yes.
+== way Brute force: copy the values | O(n) | O(n)
+Write all values into a Python list. Then build a new linked list from the back.
+---code
+def reverse(head):
+    values = []
+    while head:
+        values.append(head.val)
+        head = head.next
+    new = None
+    for v in values:
+        new = ListNode(v, new)
+    return new
+---count
+One pass to read, one pass to build: O(n).
+Space: a Python list and n new nodes, O(n).
+---next
+It is fast enough, but you build everything twice. Can you use the nodes that are already there?
+== best O(n) | O(1) | Best: turn each arrow
+Walk through the list once. At each node, turn its arrow to the node before it.
+---count
+Each node is visited once, with four small steps: O(n).
+Space: three names, O(1).
+== run
+run: vals(reverse(ll([1, 2, 3]))) | Three nodes
+run: vals(reverse(ll([7]))) | One node
+run: vals(reverse(ll([]))) | Empty list
+---
+def reverse(head):
+    prev, cur = None, head           #: `prev` is the finished part. It is empty at the start. `cur` is the first node.
+    while cur:
+        after = cur.next             #: Remember the rest first: after {cur} comes {after}.
+        cur.next = prev              #: Turn the arrow. {cur} now points to {prev}.
+        prev = cur                   #: The finished part now starts with {prev}.
+        cur = after                  #: Go on with {cur}. {"That was the last node." if cur is None else ""}
+    return prev                      #: `cur` is None, so everything is turned. The new first node is {prev}.
+#### reverse_k | Reverse Nodes in k-Group | 25 | Linked list | extra | 30 | ll-reverse
+Turn the list around in groups of `k` nodes. If fewer than `k` nodes are left at the end, leave them as they are.
+
+```
+reverse_k([1, 2, 3, 4, 5], 2)  ->  [2, 1, 4, 3, 5]
+```
+== hints
+First check that `k` nodes are left. If not, you are done.
+Turning one group is the normal reversal, but it starts with the rest of the list in place of None.
+Use a dummy node, and remember the last node before the group.
+== tests
+vals(reverse_k(ll([1, 2, 3, 4, 5]), 2)) -> [2, 1, 4, 3, 5]
+vals(reverse_k(ll([1, 2, 3, 4, 5]), 3)) -> [3, 2, 1, 4, 5]
+vals(reverse_k(ll([1, 2]), 2)) -> [2, 1]
+vals(reverse_k(ll([1, 2]), 1)) -> [1, 2]
+vals(reverse_k(ll([]), 2)) -> []
+big: vals(reverse_k(ll(range(100000)), 50000))[:2] -> [49999, 49998]
+== why
+Draw three boxes: before, group, rest. After the turn, the old first node of the group is its last node. So it is the "before" of the next group.
+== ask
+What happens with a rest shorter than k? | It stays as it is.
+== way Brute force: Python list | O(n) | O(n)
+Copy the values, turn each slice, and build a new linked list.
+---code
+def reverse_k(head, k):
+    a = []
+    while head:
+        a.append(head.val)
+        head = head.next
+    for i in range(0, len(a) - k + 1, k):
+        a[i:i + k] = a[i:i + k][::-1]
+    new = None
+    for v in reversed(a):
+        new = ListNode(v, new)
+    return new
+---count
+Each value is copied, turned and built once: O(n).
+Space: all values, O(n).
+---next
+Please use only the nodes that exist.
+== best O(n) | O(1) | Best: turn group by group
+Look ahead to see whether `k` nodes are left. Turn them, and connect both ends with the rest.
+---count
+Each node is counted once and turned once: O(n).
+Space: a few names, O(1).
+== run
+hide: k, _
+run: vals(reverse_k(ll([1, 2, 3, 4, 5]), 2)) | Groups of two
+run: vals(reverse_k(ll([1, 2]), 3)) | Too short
+---
+def reverse_k(head, k):
+    dummy = before = ListNode(0, head)       #: A dummy node (0) stands in front, so that the first group is not special.
+    while True:
+        end = before
+        for _ in range(k):                   # are k nodes left?
+            end = end.next
+            if not end:
+                return dummy.next            #: Fewer than {k} nodes are left. Leave them and stop.
+        rest = end.next                      #: This group ends at {end}. After it comes {rest}.
+        prev, cur = rest, before.next
+        while cur is not rest:
+            cur.next, prev, cur = prev, cur, cur.next     #: Turn one arrow: {prev} now points to {prev.next}.
+        first = before.next                  # it is the last one of its group now
+        before.next = prev                   #: Connect the front: {before} points to {prev}.
+        before = first                       #: {before} is now the last node of this group. The next group starts after it.
+#### middle_node | Middle of the Linked List | 876 | Linked list | must | 8 | ll-fast
+Return the middle node. With an even count, return the second of the two in the middle.
+
+```
+middle([1, 2, 3, 4, 5])  ->  3
+middle([1, 2, 3, 4])     ->  3
+```
+== hints
+You could count first and then walk half the way. Can you do it in one walk?
+Two people start together. One is twice as fast. Where is the slow one when the fast one arrives?
+== tests
+middle(ll([1, 2, 3, 4, 5])).val -> 3
+middle(ll([1, 2, 3, 4])).val -> 3
+middle(ll([9])).val -> 9
+middle(ll([1, 2])).val -> 2
+middle(ll([])) -> None
+== why
+For the **first** middle of an even list, use `while fast.next and fast.next.next`. Ask which one they want. You need this when you cut a list into two halves.
+== ask
+Which one, if the count is even? | The second one.
+== way Brute force: count first | O(n) | O(1)
+Count all nodes. Then walk again, half of the way.
+---code
+def middle(head):
+    n, node = 0, head
+    while node:
+        n += 1
+        node = node.next
+    for _ in range(n // 2):
+        head = head.next
+    return head
+---count
+One walk over n nodes and one over n / 2: O(n).
+Space: O(1).
+---next
+Good. Can you do it in one walk?
+== best O(n) | O(1) | Best: slow and fast pointer
+`slow` goes one step, `fast` goes two. When `fast` is at the end, `slow` is in the middle.
+---count
+`fast` makes n / 2 moves: O(n). It is the same class as before, but only one walk.
+Space: two names, O(1).
+== run
+run: middle(ll([1, 2, 3, 4, 5])) | Odd count
+run: middle(ll([1, 2, 3, 4])) | Even count
+---
+def middle(head):
+    slow = fast = head               #: Both start at the first node.
+    while fast and fast.next:        #: `fast` can still go two steps. || `fast` is at the end.
+        slow = slow.next
+        fast = fast.next.next        #: `slow` goes one step to {slow}. `fast` goes two steps to {fast}.
+    return slow                      #: `slow` stands in the middle, at {slow}.
+#### has_cycle | Linked List Cycle | 141 | Linked list | must | 12 | ll-fast
+Return whether the list has a circle: a node that you reach again by following `next`.
+
+`ll([3, 2, 0, 4], back=1)` makes a list whose last node points back to position 1.
+== hints
+Without a circle, the walk ends at None. With a circle, it never ends.
+You could remember every node you have seen. How much space is that?
+Two runners on a round track: does the fast one always catch the slow one?
+== tests
+has_cycle(ll([3, 2, 0, 4], back=1)) -> True
+has_cycle(ll([1, 2, 3])) -> False
+has_cycle(ll([1], back=0)) -> True
+has_cycle(ll([])) -> False
+has_cycle(ll([1, 1, 1])) -> False
+big: has_cycle(ll(range(100000), back=99999)) -> True
+== why
+Compare **nodes** with `is`, not values. Different nodes can hold the same value. In each step the distance between the two gets smaller by 1, so `fast` cannot jump over `slow`.
+== ask
+Can values repeat? | Yes.
+== way Brute force: remember every node | O(n) | O(n)
+Put each node into a set. If you meet one again, there is a circle.
+---code
+def has_cycle(head):
+    seen = set()
+    while head:
+        if head in seen:
+            return True
+        seen.add(head)
+        head = head.next
+    return False
+---count
+Each node is added once, and a lookup in a set is O(1): O(n).
+Space: all nodes in the set, O(n).
+---next
+Can you do it with O(1) space?
+== best O(n) | O(1) | Best: slow and fast pointer
+If there is a circle, both end up inside it. The fast one comes closer by one step each time, until they meet.
+---count
+`slow` needs at most n steps to enter the circle. Then they meet within one round: O(n).
+Space: two names, O(1).
+== run
+run: has_cycle(ll([3, 2, 0, 4], back=1)) | With a circle
+run: has_cycle(ll([1, 2, 3])) | Without
+---
+def has_cycle(head):
+    slow = fast = head               #: Both start at the first node.
+    while fast and fast.next:        #: `fast` has room for two more steps. || `fast` has reached the end.
+        slow = slow.next
+        fast = fast.next.next        #: `slow` is at {slow}, `fast` is at {fast}.
+        if slow is fast:             #: They stand on the same node. So there is a circle. || Two different nodes. Go on.
+            return True
+    return False                     #: The list has an end, so there is no circle.
+#### cycle_start | Linked List Cycle II | 142 | Linked list | extra | 22 | ll-fast
+Return the node where the circle begins, or None.
+
+```
+cycle_start(ll([3, 2, 0, 4], back=1))  ->  the node 2
+```
+== hints
+First find the meeting point with a slow and a fast pointer.
+At the meeting, `fast` has walked exactly twice as far as `slow`. So the way of `slow` is a whole number of rounds.
+Start one pointer again at the head. Move both one step at a time.
+== tests
+cycle_start(ll([3, 2, 0, 4], back=1)).val -> 2
+cycle_start(ll([1, 2], back=0)).val -> 1
+cycle_start(ll([1, 2, 3])) -> None
+cycle_start(ll([1], back=0)).val -> 1
+cycle_start(ll([])) -> None
+== why
+Let `a` be the way to the circle. `slow` has walked a number of steps that is a multiple of the round. So after `a` more steps, `slow` stands at the start of the circle, and the pointer from the head arrives there at the same time. The same trick finds the [duplicate number](#in-place) in an array.
+== ask
+May I change the list? | No.
+== way Brute force: remember every node | O(n) | O(n)
+The first node that you meet for the second time is the start of the circle.
+---code
+def cycle_start(head):
+    seen = set()
+    while head:
+        if head in seen:
+            return head
+        seen.add(head)
+        head = head.next
+    return None
+---count
+One walk with one lookup for each node: O(n).
+Space: the set, O(n).
+---next
+And with O(1) space?
+== best O(n) | O(1) | Best: meet, then walk together
+Let slow and fast meet. Then start a third pointer at the head. It and `slow` go one step at a time and meet at the start of the circle.
+---count
+The first phase is O(n), and the second one needs at most n steps: O(n).
+Space: three names, O(1).
+== run
+run: cycle_start(ll([3, 2, 0, 4], back=1)) | Circle from position 1
+run: cycle_start(ll([1, 2, 3])) | No circle
+---
+def cycle_start(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next        #: `slow` is at {slow}, `fast` is at {fast}.
+        if slow is fast:             #: They meet at {slow}. Now start a new pointer at the head. || Not the same node. Go on.
+            start = head
+            while start is not slow:    #: `start` is at {start}, `slow` is at {slow}. Both go one step. || `start` and `slow` meet at {start}. This is where the circle begins.
+                start = start.next
+                slow = slow.next
+            return start
+    return None                      #: `fast` has reached the end. There is no circle.
+#### remove_nth | Remove Nth Node From End | 19 | Linked list | must | 18 | ll-fast
+Remove the `n`-th node, counted from the end, and return the first node. `n` is always valid.
+
+```
+remove_nth([1, 2, 3, 4, 5], 2)  ->  [1, 2, 3, 5]
+```
+== hints
+You cannot walk backwards. How do you know that you are n nodes before the end?
+Two pointers with a fixed distance of n: when the front one reaches the end, the back one is at the right place.
+To remove a node, you need the node **before** it. What if it is the first one?
+== tests
+vals(remove_nth(ll([1, 2, 3, 4, 5]), 2)) -> [1, 2, 3, 5]
+vals(remove_nth(ll([1]), 1)) -> []
+vals(remove_nth(ll([1, 2]), 2)) -> [2]
+vals(remove_nth(ll([1, 2]), 1)) -> [1]
+== why
+The dummy node saves the special case "remove the first node". Without it, `[1, 2]` with n = 2 fails.
+== ask
+Is n always valid? | Yes, from 1 to the length.
+== way Brute force: count first | O(n) | O(1)
+Count the nodes. Then walk to the node before the one that must go.
+---code
+def remove_nth(head, n):
+    size, node = 0, head
+    while node:
+        size += 1
+        node = node.next
+    if n == size:
+        return head.next
+    node = head
+    for _ in range(size - n - 1):
+        node = node.next
+    node.next = node.next.next
+    return head
+---count
+One walk to count and one to the place: 2n steps, O(n).
+Space: O(1).
+---next
+Can you do it in one walk, and without the special case?
+== best O(n) | O(1) | Best: two pointers with a gap
+Send `front` n steps ahead. Then move both until `front` is on the last node. `back` is then right before the node to remove.
+---count
+`front` walks through the list once: O(n).
+Space: three names, O(1).
+== run
+hide: n, _
+run: vals(remove_nth(ll([1, 2, 3, 4, 5]), 2)) | Normal case
+run: vals(remove_nth(ll([1, 2]), 2)) | The first node goes
+---
+def remove_nth(head, n):
+    dummy = ListNode(0, head)        #: Put a dummy node (0) in front. So every real node has a node before it.
+    front = back = dummy
+    for _ in range(n):
+        front = front.next           #: Send `front` ahead. It is at {front}.
+    while front.next:
+        front = front.next
+        back = back.next             #: Move both, and keep the gap. `front` is at {front}, `back` is at {back}.
+    back.next = back.next.next       #: `front` is the last node, so the node after `back` must go. {back} now points to {back.next}.
+    return dummy.next                #: The list starts after the dummy.
+#### palindrome_list | Palindrome Linked List | 234 | Linked list | extra | 22 | ll-fast
+Return whether the values read the same in both directions.
+
+```
+is_palindrome([1, 2, 2, 1])  ->  True
+```
+== hints
+With a Python list it is one line. How much space does that need?
+You can only walk forwards. What if the second half were turned around?
+Combine two things you know: find the middle, then reverse.
+== tests
+is_palindrome(ll([1, 2, 2, 1])) -> True
+is_palindrome(ll([1, 2])) -> False
+is_palindrome(ll([1, 2, 3, 2, 1])) -> True
+is_palindrome(ll([5])) -> True
+is_palindrome(ll([])) -> True
+== why
+This changes the list. Say so, and offer to turn the second half back at the end. Interviewers like to see that you think of the caller.
+== ask
+May I change the list? | Yes, if you say it.
+== way First version: copy the values | O(n) | O(n)
+Write the values into a Python list and compare it with its reverse.
+---code
+def is_palindrome(head):
+    a = []
+    while head:
+        a.append(head.val)
+        head = head.next
+    return a == a[::-1]
+---count
+One walk, one reversed copy, one comparison: O(n).
+Space: two lists, O(n).
+---next
+Can you do it with O(1) space?
+== best O(n) | O(1) | Best: turn the second half
+Find the middle, turn the second half around, and compare both halves from the front.
+---count
+Half a walk to the middle, half to turn, half to compare: O(n).
+Space: a few names, O(1).
+== run
+run: is_palindrome(ll([1, 2, 2, 1])) | Yes
+run: is_palindrome(ll([1, 2, 3])) | No
+---
+def is_palindrome(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next            #: Find the middle. `slow` is at {slow}.
+    prev = None
+    while slow:                          # turn the second half
+        slow.next, prev, slow = prev, slow, slow.next     #: Turn one arrow of the second half. It now starts with {prev}.
+    while prev:
+        if head.val != prev.val:         #: {head} and {prev} are different. Not a palindrome. || {head} and {prev} are equal. Go on in both halves.
+            return False
+        head, prev = head.next, prev.next
+    return True                          #: The second half is finished, and everything was equal.
+#### merge_lists | Merge Two Sorted Lists | 21 | Linked list | must | 15 | ll-merge
+Both lists are sorted. Join them into one sorted list, using the nodes that exist.
+
+```
+merge([1, 3, 5], [2, 3])  ->  [1, 2, 3, 3, 5]
+```
+== hints
+It is the same as merging two sorted arrays: always take the smaller front.
+Who is the first node of the result? You do not know yet, so start with a dummy node.
+When one list is empty, attach the whole rest of the other one with a single step.
+== tests
+vals(merge(ll([1, 3, 5]), ll([2, 3]))) -> [1, 2, 3, 3, 5]
+vals(merge(ll([]), ll([]))) -> []
+vals(merge(ll([]), ll([1]))) -> [1]
+vals(merge(ll([5]), ll([1, 2]))) -> [1, 2, 5]
+big: len(vals(merge(ll(range(50000)), ll(range(50000))))) -> 100000
+== why
+Use `<=` and not `<`, so that equal values keep their order. The same merge is the heart of merge sort for linked lists, where it needs no extra space.
+== ask
+Can one of them be empty? | Yes, or both.
+== way Brute force: collect and sort | O((m + n) log(m + n)) | O(m + n)
+Write all values into one Python list, sort it, and build a new linked list.
+---code
+def merge(a, b):
+    values = []
+    for node in (a, b):
+        while node:
+            values.append(node.val)
+            node = node.next
+    new = None
+    for v in sorted(values, reverse=True):
+        new = ListNode(v, new)
+    return new
+---count
+Sorting m + n values: O((m + n) log(m + n)).
+Space: all values and new nodes, O(m + n).
+---next
+Both lists are already sorted. Do you need to sort again?
+== best O(m + n) | O(1) | Best: take the smaller front
+Keep `tail`, the last node of the result. Attach the smaller of the two front nodes, again and again.
+---count
+Each step attaches one node, and there are m + n nodes: O(m + n).
+Space: only names, because the nodes are used again. O(1).
+== run
+run: vals(merge(ll([1, 3, 5]), ll([2, 3]))) | Normal case
+run: vals(merge(ll([]), ll([1]))) | One is empty
+---
+def merge(a, b):
+    dummy = tail = ListNode(0)       #: A dummy node (0) starts the result. `tail` is always its last node.
+    while a and b:
+        if a.val <= b.val:           #: {a} ≤ {b}: take {a} from the first list. || {b} < {a}: take {b} from the second list.
+            tail.next, a = a, a.next
+        else:
+            tail.next, b = b, b.next
+        tail = tail.next             #: {tail} is attached.
+    tail.next = a or b               #: One list is empty. Attach the whole rest of the other one.
+    return dummy.next                #: The result starts after the dummy.
+#### add_numbers | Add Two Numbers | 2 | Linked list | must | 20 | ll-merge
+Each list holds the digits of a number, the **last** digit first. Return the sum in the same form.
+
+```
+add([2, 4, 3], [5, 6, 4])  ->  [7, 0, 8]        342 + 465 = 807
+```
+== hints
+The last digit comes first. That is the order in which you add on paper.
+Keep the carry. Each new digit is `total % 10`, the carry is `total // 10`.
+The loop goes on while there is a digit in one of the lists **or** a carry.
+== tests
+vals(add(ll([2, 4, 3]), ll([5, 6, 4]))) -> [7, 0, 8]
+vals(add(ll([0]), ll([0]))) -> [0]
+vals(add(ll([9, 9, 9]), ll([1]))) -> [0, 0, 0, 1]
+vals(add(ll([5]), ll([5]))) -> [0, 1]
+big: len(vals(add(ll([9] * 5000), ll([1])))) -> 5001
+== why
+`or carry` in the loop condition writes the last 1. Most wrong solutions forget it. If the digits come in normal order, reverse both lists first, or use two stacks.
+== ask
+Can the lists have different lengths? | Yes.
+Are there zeros at the front of the number? | No, except for 0 itself.
+== way Brute force: make real numbers | O(n²) | O(n)
+Turn both lists into whole numbers, add them, and split the result into digits.
+---code
+def add(a, b):
+    def number(node):
+        total, place = 0, 1
+        while node:
+            total += node.val * place
+            place *= 10
+            node = node.next
+        return total
+    total = number(a) + number(b)
+    dummy = tail = ListNode(0)
+    while True:
+        total, digit = divmod(total, 10)
+        tail.next = ListNode(digit)
+        tail = tail.next
+        if not total:
+            return dummy.next
+---count
+Python can do this, but numbers with n digits need O(n) for each step: O(n²).
+In other languages a number with 50 digits does not fit at all.
+---next
+Can you add without building the whole number?
+== best O(max(m, n)) | O(1) extra | Best: add digit by digit
+Walk through both lists together. Add two digits and the carry, write one digit, keep the new carry.
+---count
+One step for each place of the longer number: O(max(m, n)).
+Space: besides the result, only the carry. O(1).
+== run
+run: vals(add(ll([2, 4, 3]), ll([5, 6, 4]))) | 342 + 465
+run: vals(add(ll([9, 9]), ll([1]))) | 99 + 1
+---
+def add(a, b):
+    dummy = tail = ListNode(0)       #: A dummy node (0) starts the result.
+    carry = 0
+    while a or b or carry:
+        total = carry + (a.val if a else 0) + (b.val if b else 0)     #: {a.val if a else 0} + {b.val if b else 0} + carry {carry} = {total}.
+        carry, digit = divmod(total, 10)     #: Write {digit}, carry {carry}.
+        tail.next = ListNode(digit)
+        tail = tail.next
+        a = a.next if a else None
+        b = b.next if b else None    #: Go to the next place in both lists.
+    return dummy.next                #: No digit and no carry are left.
+#### reorder | Reorder List | 143 | Linked list | extra | 28 | ll-merge
+Change the order to: first, last, second, second to last, and so on. Change the links, not the values. Return nothing.
+
+```
+[1, 2, 3, 4, 5]  becomes  [1, 5, 2, 4, 3]
+```
+== hints
+You need the second half from back to front.
+Three steps that you know: find the middle, reverse the second half, merge both halves in turn.
+Cut the first half off with `None`, or you build a circle.
+== tests
+vals(inplace(reorder, ll([1, 2, 3, 4, 5]))) -> [1, 5, 2, 4, 3]
+vals(inplace(reorder, ll([1, 2, 3, 4]))) -> [1, 4, 2, 3]
+vals(inplace(reorder, ll([1]))) -> [1]
+vals(inplace(reorder, ll([1, 2]))) -> [1, 2]
+== why
+Three small standard parts, one after the other. Say the three steps aloud before you write. That plan is already half of the points.
+== ask
+May I change the values? | No, only the links.
+== way Brute force: nodes in a Python list | O(n) | O(n)
+Put all nodes into a list. Then two pointers from both ends connect them in the new order.
+---code
+def reorder(head):
+    nodes = []
+    while head:
+        nodes.append(head)
+        head = head.next
+    l, r = 0, len(nodes) - 1
+    while l < r:
+        nodes[l].next = nodes[r]
+        l += 1
+        if l == r:
+            break
+        nodes[r].next = nodes[l]
+        r -= 1
+    if nodes:
+        nodes[l].next = None
+---count
+One walk to collect, one to connect: O(n).
+Space: a list with all nodes, O(n).
+---next
+Can you get the second half backwards without a list?
+== best O(n) | O(1) | Best: middle, reverse, merge
+Cut the list in the middle, turn the second half around, and join both halves in turn.
+---count
+Each of the three steps is at most one walk: O(n).
+Space: a few names, O(1).
+== run
+run: vals(inplace(reorder, ll([1, 2, 3, 4, 5]))) | Odd count
+run: vals(inplace(reorder, ll([1, 2, 3, 4]))) | Even count
+---
+def reorder(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow, fast = slow.next, fast.next.next     #: Find the middle. `slow` is at {slow}.
+    prev, cur = None, slow.next
+    slow.next = None                         #: Cut the list after {slow}.
+    while cur:
+        cur.next, prev, cur = prev, cur, cur.next    #: Turn the second half. It now starts with {prev}.
+    a, b = head, prev
+    while b:
+        a_next, b_next = a.next, b.next      # remember both rests
+        a.next = b
+        b.next = a_next                      #: Put {b} between {a} and {a_next}.
+        a, b = a_next, b_next
+==== DRILLS
+## predict | Two names, one node
+a = ll([1, 2, 3])
+b = a
+b = b.next
+b.val = 9
+print(vals(a))
+---why
+`b = b.next` only moves the name `b`. But `b.val = 9` changes the node itself, and `a` reaches the same node.
+
+## predict | What is left?
+head = ll([1, 2, 3, 4])
+head.next = head.next.next
+print(vals(head))
+---why
+The first node now points to the third one. Nobody points to the node 2 any more, so it is gone.
+
+## predict | Where is slow?
+slow = fast = ll([1, 2, 3, 4, 5, 6])
+while fast and fast.next:
+    slow = slow.next
+    fast = fast.next.next
+print(slow.val, fast)
+---why
+Six nodes, three rounds. `slow` is at the second middle, 4, and `fast` has run past the end.
+
+## bug | The rest is lost
+def reverse(head):
+    prev = None
+    while head:
+        head.next = prev
+        prev = head
+        head = head.next
+    return prev
+---tests
+vals(reverse(ll([1, 2, 3]))) -> [3, 2, 1]
+vals(reverse(ll([5]))) -> [5]
+---fix
+def reverse(head):
+    prev = None
+    while head:
+        after = head.next
+        head.next = prev
+        prev = head
+        head = after
+    return prev
+---why
+After `head.next = prev`, the way to the rest of the list is gone. Remember it first.
+
+## bug | The first node must go
+def remove_all(head, x):
+    node = head
+    while node and node.next:
+        if node.next.val == x:
+            node.next = node.next.next
+        else:
+            node = node.next
+    return head
+---tests
+vals(remove_all(ll([1, 2, 1]), 1)) -> [2]
+vals(remove_all(ll([1, 1]), 1)) -> []
+vals(remove_all(ll([3, 4]), 4)) -> [3]
+---fix
+def remove_all(head, x):
+    dummy = node = ListNode(0, head)
+    while node and node.next:
+        if node.next.val == x:
+            node.next = node.next.next
+        else:
+            node = node.next
+    return dummy.next
+---why
+The loop only checks the nodes after the first one. A dummy node in front gives the first node a neighbour too.
+
+## bug | One step too far
+def middle(head):
+    slow = fast = head
+    while fast:
+        slow = slow.next
+        fast = fast.next.next
+    return slow
+---tests
+middle(ll([1, 2, 3])).val -> 2
+middle(ll([1, 2, 3, 4])).val -> 3
+---fix
+def middle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+    return slow
+---why
+With an odd count, `fast` stands on the last node, and `fast.next` is None. Then `None.next` fails. Check both.
+
+## fill | Insert after a node
+def insert_after(node, x):
+    """Put a new node with the value x right after node."""
+    node.next = ____
+    return vals(node)
+---tests
+insert_after(ll([1, 3]), 2) -> [1, 2, 3]
+insert_after(ll([1]), 2) -> [1, 2]
+---answer
+ListNode(x, node.next)
+---why
+Python builds the right side first. So the new node already points to the old rest when `node.next` changes.
+
+## fill | Remove the next node
+def drop_next(node):
+    node.next = ____
+    return vals(node)
+---tests
+drop_next(ll([1, 2, 3])) -> [1, 3]
+drop_next(ll([1, 2])) -> [1]
+---answer
+node.next.next
+---why
+The arrow jumps over one node. That is why you always need the node before the one you remove.
+
+## fill | The same node
+def meet(a, b):
+    """Do both names point to the same node?"""
+    return ____
+---tests
+meet(x := ll([1]), x) -> True
+meet(ll([1]), ll([1])) -> False
+---answer
+a is b
+---why
+`is` asks for the same object. Two different nodes can have the same value.
+
+## cost | Read position i
+def get(head, i):          # a list with n nodes
+    for _ in range(i):
+        head = head.next
+    return head.val
+---options
+O(1) ; O(log n) ; O(n) ; O(n²)
+---answer
+O(n)
+---why
+There is no direct way to a position. You walk i steps, in the worst case n.
+
+## cost | Length in every round
+def length(head):
+    n = 0
+    while head:
+        n, head = n + 1, head.next
+    return n
+
+def show(head):
+    i = 0
+    while i < length(head):     # n nodes
+        i += 1
+    return i
+---options
+O(n) ; O(n log n) ; O(n²) ; O(2ⁿ)
+---answer
+O(n²)
+---why
+`length` walks through the whole list, and it is called in every round. Count once before the loop.
+
+## cost | Add in front
+def push(head, x):
+    return ListNode(x, head)
+---options
+O(1) ; O(log n) ; O(n) ; O(n²)
+---answer
+O(1)
+---why
+One new node with one arrow. Nothing has to move. In a Python list, `insert(0, x)` moves every item.

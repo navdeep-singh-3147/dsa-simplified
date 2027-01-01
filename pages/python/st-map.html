@@ -1,0 +1,61 @@
+<header class="ph"><div class="eb">Stacks and queues · Basics</div><h1>Which pattern do I use?</h1><p class="lead">Ask what has to wait, and what ends the waiting.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Ask these questions, from top to bottom</h2>
+<figure class="chz"><section class="k0"><div class="ch-q"><b>Does something open and close?</b><span>Brackets, tags, folders, nested text.</span></div><ul><li><a href="#st-match"><b>Match pairs</b><span>A closing one must fit the top</span></a></li><li><a href="#st-eval"><b>Save the state</b><span>Put the outer work aside, come back later</span></a></li></ul></section><section class="k1"><div class="ch-q"><b>Next larger or smaller?</b><span>For each item, the next one that beats it.</span></div><ul><li><a href="#st-mono"><b>Rising or falling stack</b><span>Each item goes on and off once</span></a></li></ul></section><section class="k2"><div class="ch-q"><b>Is order or design asked?</b><span>First come, first served, or build a class.</span></div><ul><li><a href="#st-design"><b>Two stacks or a pair</b><span>A queue from stacks, a stack with a minimum</span></a></li><li><a href="#st-basics"><b>deque</b><span>Both ends in O(1)</span></a></li></ul></section></figure>
+<h2>Clue words</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Words in the question</th>
+<th>First idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"valid brackets", "nested", "closed in the right order"</td>
+<td><a href="#st-match">Match pairs</a></td>
+</tr>
+<tr>
+<td>"evaluate", "calculator", "decode"</td>
+<td><a href="#st-eval">Save the state</a></td>
+</tr>
+<tr>
+<td>"next greater", "next warmer", "how long until"</td>
+<td><a href="#st-mono">Monotonic stack</a></td>
+</tr>
+<tr>
+<td>"largest rectangle", "how far can it reach"</td>
+<td><a href="#st-mono">Monotonic stack</a></td>
+</tr>
+<tr>
+<td>"remove digits", "smallest result after removing"</td>
+<td><a href="#st-mono">Monotonic stack</a></td>
+</tr>
+<tr>
+<td>"in O(1)", "design a stack or queue"</td>
+<td><a href="#st-design">Store more with each item</a></td>
+</tr>
+<tr>
+<td>"maximum of every window"</td>
+<td><a href="#sliding-window">A deque</a></td>
+</tr>
+<tr>
+<td>"level by level", "fewest steps"</td>
+<td>Breadth-first search with a queue</td>
+</tr>
+</tbody>
+</table>
+<h2>The fastest way to recognise it</h2>
+<p>Write the <button type="button" class="tm" data-n="Brute force" data-x="The simplest solution that tries everything. It is correct but usually slow.">brute force</button> first. If the inner loop walks <strong>backwards or forwards to the nearest item that is larger or smaller</strong>, a monotonic stack makes it O(n).</p>
+<pre data-lang="text" data-file="From brute force to stack"><code>for each i:                          the slow version
+    go right until a[j] &gt; a[i]
+                 |
+                 v
+Who is still waiting when I reach j?  The ones that are on the stack.
+Who is finished now?                  All smaller ones on top.</code></pre>
+<div class="trick" ><h4>Trick: Ask "who is still waiting?"</h4><p>This one question gives you the content of the stack in most problems: open brackets, days without a warmer one, bars without an end.</p></div>
+<h2>Three tests for every solution</h2>
+<ol>
+<li>An empty input, and an input with one item.</li>
+<li>Something that is never closed, or never gets an answer. It stays on the stack.</li>
+<li>Only rising and only falling values.</li>
+</ol>

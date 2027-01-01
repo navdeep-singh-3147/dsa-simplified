@@ -1,0 +1,874 @@
+@topic Stacks and queues
+#### valid_parentheses | Valid Parentheses | 20 | Stack | must | 10 | st-match
+A text holds only the brackets `()[]{}`. Return whether every bracket is closed by the right kind, in the right order.
+
+```
+"([]{})"  ->  True
+"([)]"    ->  False
+```
+== hints
+When you read a closing bracket, which opening one must it fit? The first or the last one that is still open?
+"The last one first" is exactly what a stack does.
+There are three ways to fail: the wrong kind, nothing open, or something left open at the end.
+== tests
+is_valid("([]{})") -> True
+is_valid("([)]") -> False
+is_valid("((") -> False
+is_valid("]") -> False
+is_valid("") -> True
+big: is_valid("(" * 50000 + ")" * 50000) -> True
+== why
+Many solutions forget `not stack`: the text `"]"` closes something that was never open. Others forget the last line: `"(("` has no wrong bracket, but it is not complete.
+== ask
+Are there other characters? | No, only brackets.
+Is an empty text valid? | Yes.
+== way Brute force: remove pairs | O(n²) | O(n)
+Delete `()`, `[]` and `{}` again and again. If nothing is left, the text was valid.
+---code
+def is_valid(s):
+    while True:
+        t = s.replace("()", "").replace("[]", "").replace("{}", "")
+        if t == s:
+            return s == ""
+        s = t
+---count
+One round reads the whole text: O(n). For `((()))` each round removes only one pair, so there are n / 2 rounds: O(n²).
+Space: a new text in each round, O(n).
+---next
+Each round reads the same characters again. Can you decide at once when you see a closing bracket?
+== best O(n) | O(n) | Best: stack
+Put each opening bracket on a stack. A closing one must fit the top.
+---count
+Each bracket goes onto the stack once and off once at most: O(n).
+Space: in the worst case all brackets are opening ones, O(n).
+== run
+hide: pairs
+run: is_valid("([]{})") | Valid
+run: is_valid("([)]") | Wrong order
+run: is_valid("((") | Not closed
+---
+def is_valid(s):
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for c in s:
+        if c not in pairs:                       # an opening bracket
+            stack.append(c)                      #: `{c}` opens. Put it on the stack.
+        elif not stack or stack.pop() != pairs[c]:    #: `{c}` needs `{pairs[c]}`, but the last open bracket was {f"`{stack_[-1]}`" if stack_ else "none"}. Not valid. || `{c}` fits the last open bracket. Take that one off.
+            return False
+    return not stack                             #: At the end, {"nothing is open. Valid." if not stack else f"{len(stack)} brackets are still open. Not valid."}
+#### close_json | Close a Cut-off JSON Text | - | Stack | ml | 18 | st-match
+A language model stopped in the middle of its JSON answer. Return the characters that are missing at the end, so that every string, list and object is closed.
+
+Brackets **inside a string** do not count. A backslash protects the next character, so `\"` does not end a string.
+
+```
+missing('{"a": [1, 2')      ->  ']}'
+missing('{"note": "a [b')   ->  '"}'
+```
+== hints
+What is still open at the end? Close it in the opposite order.
+Keep one flag: are you inside a string now?
+Inside a string, only two characters are special: the quote and the backslash.
+== tests
+missing('{"a": [1, 2') -> ']}'
+missing('{"note": "a [b') -> '"}'
+missing('{"a": 1}') -> ''
+missing('[[{') -> '}]]'
+missing('["say ' + chr(92) + '"hi') -> '"]'
+missing('') -> ''
+big: missing('[' * 100000) == ']' * 100000 -> True
+== why
+This is used for streaming: after each new piece you close the text, parse it, and show the part that is already there. The text can still be invalid in other ways, such as `{"a":`. So parse it inside `try`, and keep the last good result.
+== ask
+Can the text be wrong in other ways? | No, it is only cut off.
+Do I have to handle half a number or a missing value? | No, only open strings, lists and objects.
+== way Brute force: try endings | O(2^d · n) | O(n)
+Try every ending of closing characters, shorter ones first, until `json.loads` accepts the text. `d` is the number of open things.
+---code
+import json
+from itertools import product
+
+def missing(text):
+    if not text:
+        return ""
+    for size in range(8):
+        for ending in product('"]}', repeat=size):
+            try:
+                json.loads(text + "".join(ending))
+                return "".join(ending)
+            except ValueError:
+                pass
+---count
+There are three choices for each missing character, and each try reads the text: exponential in the depth d.
+Space: a copy of the text, O(n).
+---next
+It works for small depths only. Can one walk through the text tell you what is open?
+== best O(n) | O(n) | Best: stack and one flag
+Walk through the text. Store the closing character that each opening one needs. At the end, give them back from the top.
+---count
+Each character is read once: O(n).
+Space: the stack is as high as the JSON is deep, at most O(n).
+== run
+cells: text
+ptr text: i
+hide: c
+run: missing('{"a": [1') | A list is open
+run: missing('{"n": "[b') | A string is open
+---
+def missing(text):
+    stack, in_string, i = [], False, 0
+    while i < len(text):
+        c = text[i]
+        if in_string:
+            if c == "\\":
+                i += 1                       # skip the protected character
+            elif c == '"':
+                in_string = False            #: The quote ends the string.
+        elif c == '"':
+            in_string = True                 #: A quote starts a string. Brackets do not count until it ends.
+        elif c in "[{":
+            stack.append("]" if c == "[" else "}")      #: `{c}` opens. Remember that it needs `{stack[-1]}`.
+        elif c in "]}":
+            stack.pop()                      #: `{c}` closes the last open one.
+        i += 1
+    return ('"' if in_string else "") + "".join(reversed(stack))     #: The text is over. {"The string is still open, so close it first. " if in_string else ""}Then close the brackets, the last one first.
+#### simplify_path | Simplify Path | 71 | Stack | extra | 15 | st-match
+Make a Unix path as short as possible. `.` means "here", `..` means "one folder up", and several `/` count as one. Above the root there is nothing.
+
+```
+"/home//user/./docs/../music/"  ->  "/home/user/music"
+```
+== hints
+Split the path at `/`. Which parts can you ignore?
+`..` removes the last folder. What keeps "the last one" on top?
+== tests
+simplify("/home//user/./docs/../music/") -> "/home/user/music"
+simplify("/../") -> "/"
+simplify("/") -> "/"
+simplify("/a/b/../../c") -> "/c"
+simplify("/...") -> "/..."
+== why
+`...` is a normal folder name. Only exactly one or two dots are special. `if stack: stack.pop()` handles "above the root".
+== ask
+Does the path always start with a slash? | Yes.
+What is above the root? | Nothing. You stay at the root.
+== way Brute force: change the text | O(n²) | O(n)
+Build the result as a text. For `..`, cut it at the last slash.
+---code
+def simplify(path):
+    out = ""
+    for part in path.split("/"):
+        if part == "..":
+            out = out[:max(out.rfind("/"), 0)]
+        elif part and part != ".":
+            out += "/" + part
+    return out or "/"
+---count
+Each part can copy the whole text again. With n / 2 parts that is O(n²).
+Space: the text, O(n).
+---next
+What if you keep the folders as a list, and join them once?
+== best O(n) | O(n) | Best: stack of folders
+Each folder goes onto the stack. `..` takes the last one off. Join at the end.
+---count
+Split, one step for each part, and one join: O(n).
+Space: the parts, O(n).
+== run
+run: simplify("/home//user/./docs/../music/") | Normal case
+run: simplify("/../a") | Above the root
+---
+def simplify(path):
+    stack = []
+    for part in path.split("/"):
+        if part == "..":
+            if stack:
+                stack.pop()                  #: `..` goes one folder up. Take the last folder off.
+        elif part and part != ".":           #: `{part}` is a folder. || `{part}` changes nothing. Skip it.
+            stack.append(part)               #: Put `{part}` on the stack.
+    return "/" + "/".join(stack)             #: Join the folders with slashes.
+#### eval_rpn | Evaluate Reverse Polish Notation | 150 | Stack | must | 14 | st-eval
+The operator comes **after** its two numbers. Return the value. A division cuts off the decimals, towards 0.
+
+```
+["2", "1", "+", "3", "*"]   means  (2 + 1) * 3  ->  9
+```
+== hints
+When you read an operator, which two numbers does it need? The last two.
+The first number that you take off is the **right** one.
+In Python, `//` rounds down. What is `-7 // 2`, and what do you want?
+== tests
+rpn(["2", "1", "+", "3", "*"]) -> 9
+rpn(["4", "13", "5", "/", "+"]) -> 6
+rpn(["7", "-2", "/"]) -> -3
+rpn(["5"]) -> 5
+rpn(["3", "5", "-"]) -> -2
+== why
+Two traps: the order (`b` comes off first) and the division. `int(a / b)` cuts towards 0, `a // b` rounds down. For very large numbers, `a / b` is not exact. Then use `abs(a) // abs(b)` and set the sign.
+== ask
+Is the input always valid? | Yes.
+How do I round a division? | Towards 0.
+== way Brute force: replace in the list | O(n²) | O(n)
+Find the first operator. Replace it and the two numbers before it by the result. Repeat.
+---code
+def rpn(tokens):
+    t = list(tokens)
+    while len(t) > 1:
+        i = next(i for i, x in enumerate(t) if x in ("+", "-", "*", "/"))
+        a, b = int(t[i - 2]), int(t[i - 1])
+        value = {"+": a + b, "-": a - b, "*": a * b}.get(t[i])
+        if value is None:
+            value = int(a / b)
+        t[i - 2:i + 1] = [str(value)]
+    return int(t[0])
+---count
+There are about n / 2 operators. For each one you search and move items: O(n) each, O(n²) together.
+Space: a copy of the list, O(n).
+---next
+You always work with the last two numbers. Which structure gives you those at once?
+== best O(n) | O(n) | Best: stack of numbers
+Numbers go onto the stack. An operator takes two off and puts the result back.
+---count
+Each token is read once and needs O(1): O(n).
+Space: the open numbers, O(n).
+== run
+run: rpn(["2", "1", "+", "3", "*"]) | (2 + 1) * 3
+run: rpn(["7", "-2", "/"]) | Division of a negative number
+---
+def rpn(tokens):
+    stack = []
+    for t in tokens:
+        if t not in ("+", "-", "*", "/"):
+            stack.append(int(t))             #: {t} is a number. Put it on the stack.
+            continue
+        b, a = stack.pop(), stack.pop()      #: `{t}` needs two numbers. Take off {b} (right) and {a} (left).
+        if t == "+":
+            stack.append(a + b)              #: {a} + {b} = {stack[-1]}. Put it back.
+        elif t == "-":
+            stack.append(a - b)              #: {a} - {b} = {stack[-1]}. Put it back.
+        elif t == "*":
+            stack.append(a * b)              #: {a} * {b} = {stack[-1]}. Put it back.
+        else:
+            stack.append(int(a / b))         #: {a} / {b}, cut towards 0, is {stack[-1]}. Put it back.
+    return stack[0]                          #: One number is left. It is the result.
+#### decode_string | Decode String | 394 | Stack | must | 20 | st-eval
+`3[ab]` means `ababab`. The brackets can be nested. Return the full text.
+
+```
+"2[a3[b]]c"  ->  "abbbabbbc"
+```
+== hints
+When an inner bracket opens, you must put the outer work aside and come back to it later.
+What do you need to remember? The text so far, and the number.
+A number can have several digits.
+== tests
+decode("2[a3[b]]c") -> "abbbabbbc"
+decode("3[a]2[bc]") -> "aaabcbc"
+decode("10[a]") -> "aaaaaaaaaa"
+decode("abc") -> "abc"
+decode("") -> ""
+== why
+At `[` you save the state and start new. At `]` you go back to the saved state. The same pattern solves every problem with nested brackets: calculators, nested lists, formulas.
+== ask
+Can a number stand in the text itself? | No, numbers are always repeat counts.
+== way Brute force: from inside to outside | O(d · L) | O(L)
+Find an innermost `k[text]` with a pattern and replace it. Repeat until no bracket is left. `L` is the length of the result, `d` is the depth.
+---code
+import re
+
+def decode(s):
+    while "[" in s:
+        s = re.sub(r"(\d+)\[([a-z]*)\]", lambda m: int(m[1]) * m[2], s)
+    return s
+---count
+Each round opens one level and writes the whole text again: O(d · L).
+Space: the text, O(L).
+---next
+It is short, but it reads the text once for each level. Can you do it in one walk?
+== best O(L) | O(L) | Best: save the state on a stack
+Keep the current text and number. At `[`, save both and start again. At `]`, repeat the text and add it to the saved one.
+---count
+Each character of the input is read once. Writing the result costs its length L: O(L) for normal inputs.
+Space: the saved texts, O(L).
+== run
+cells: s
+run: decode("2[a3[b]]c") | Nested
+run: decode("12[a]") | Two digits
+---
+def decode(s):
+    stack, text, k = [], "", 0
+    for c in s:
+        if c.isdigit():
+            k = k * 10 + int(c)              #: Read the number: k = {k}.
+        elif c == "[":
+            stack.append((text, k))          #: Save the text `{text}` and the number {k}. Start new inside the bracket.
+            text, k = "", 0
+        elif c == "]":
+            before, times = stack.pop()
+            text = before + times * text     #: The bracket closes. Take `{before}`, then {times} times `{text_}`: `{text}`.
+        else:
+            text += c                        #: Add the letter: `{text}`.
+    return text                              #: The whole text is read.
+#### calculator | Basic Calculator II | 227 | Stack | extra | 24 | st-eval
+Compute a formula with `+`, `-`, `*`, `/` and spaces. `*` and `/` come first. A division cuts off the decimals.
+
+```
+"3 + 2 * 2"  ->  7
+```
+== hints
+`+` and `-` can wait. `*` and `/` must be done at once with the last number.
+Decide when you reach the **next** operator: then the number is complete.
+Put `-5` on the stack for a minus. At the end, add up everything.
+== tests
+calculate("3 + 2 * 2") -> 7
+calculate(" 3/2 ") -> 1
+calculate("14 - 3/2") -> 13
+calculate("2*3*4 - 10") -> 14
+calculate("42") -> 42
+calculate("1-1-1") -> -1
+== why
+`op` is the operator **before** the current number. Without the extra `+` at the end, the last number would never be used. With brackets, save the state at `(` as in Decode String.
+== ask
+Are there brackets? | No.
+Can I use `eval`? | No.
+== way Brute force: split twice | O(n) | O(n)
+Split at plus and minus. Then compute each part with `*` and `/` from left to right.
+---code
+import re
+
+def calculate(s):
+    s = s.replace(" ", "")
+    total = 0
+    for sign, part in re.findall(r"([+-]?)([^+-]+)", s):
+        first, *rest = re.findall(r"[*/]?\d+", part)
+        value = int(first)
+        for x in rest:
+            value = value * int(x[1:]) if x[0] == "*" else value // int(x[1:])
+        total += -value if sign == "-" else value
+    return total
+---count
+Each character is read a fixed number of times: O(n).
+Space: the parts, O(n).
+---next
+It is fast, but it depends on patterns and is hard to extend. Can you do it in one walk?
+== best O(n) | O(n) | Best: stack of parts to add
+Keep the last operator. When a number is complete, `+` and `-` put it on the stack, `*` and `/` change the top.
+---count
+Each character is read once: O(n).
+Space: the stack, O(n). You can also keep only the last part and a running sum: O(1).
+== run
+run: calculate("14-3/2") | Division first
+run: calculate("2*3+4") | Product first
+---
+def calculate(s):
+    stack, number, op = [], 0, "+"
+    for c in s.replace(" ", "") + "+":       # the last + completes the last number
+        if c.isdigit():
+            number = number * 10 + int(c)    #: Read the number: {number}.
+            continue
+        if op == "+":
+            stack.append(number)             #: The operator before {number} was `+`: put {number} on the stack.
+        elif op == "-":
+            stack.append(-number)            #: The operator before {number} was `-`: put {-number} on the stack.
+        elif op == "*":
+            stack.append(stack.pop() * number)       #: The operator was `*`: do it now with the top. Result {stack[-1]}.
+        else:
+            stack.append(int(stack.pop() / number))  #: The operator was `/`: do it now with the top. Result {stack[-1]}.
+        number, op = 0, c
+    return sum(stack)                        #: Only parts to add are left: {stack}. The sum is {sum(stack)}.
+#### daily_temperatures | Daily Temperatures | 739 | Monotonic stack | must | 18 | st-mono
+For each day, return how many days you wait for a warmer one. Use 0 if there is none.
+
+```
+[73, 74, 75, 71, 69, 72, 76, 73]  ->  [1, 1, 4, 2, 1, 1, 0, 0]
+```
+== hints
+Which days are still waiting for a warmer one when you reach day i?
+A new warm day answers several waiting days at once. In which order?
+The waiting days never get warmer from bottom to top. So look only at the top.
+== tests
+wait_days([73, 74, 75, 71, 69, 72, 76, 73]) -> [1, 1, 4, 2, 1, 1, 0, 0]
+wait_days([30, 40, 50]) -> [1, 1, 0]
+wait_days([50, 40, 30]) -> [0, 0, 0]
+wait_days([50, 50]) -> [0, 0]
+big: wait_days(list(range(100000, 0, -1))) == [0] * 100000 -> True
+== why
+The inner `while` looks like O(n²). But each day goes onto the stack once and comes off once. So all rounds of the `while` together are at most n. Say this sentence in the interview.
+== ask
+Is an equal temperature warmer? | No.
+== way Brute force: look ahead from each day | O(n²) | O(1)
+For each day, go forward until a warmer one comes.
+---code
+def wait_days(temps):
+    n = len(temps)
+    out = [0] * n
+    for i in range(n):
+        for j in range(i + 1, n):
+            if temps[j] > temps[i]:
+                out[i] = j - i
+                break
+    return out
+---count
+In a falling list, each day looks at all later ones: n · (n − 1) / 2 steps, O(n²).
+Space: besides the result, O(1).
+---next
+You read the same cold days again and again. Who is really still waiting?
+== best O(n) | O(n) | Best: stack of waiting days
+The stack holds the days that wait. A warmer day answers all colder ones on top, then it waits itself.
+---count
+Each day goes onto the stack once and comes off at most once: 2n steps, O(n).
+Space: in a falling list all days wait, O(n).
+== run
+ptr temps: i
+run: wait_days([73, 74, 75, 71, 69, 72, 76, 73]) | Normal case
+run: wait_days([50, 40, 30]) | It only gets colder
+---
+def wait_days(temps):
+    out = [0] * len(temps)
+    stack = []                                   # days that wait for a warmer one
+    for i, t in enumerate(temps):
+        while stack and temps[stack[-1]] < t:
+            j = stack.pop()
+            out[j] = i - j                       #: Day {i} ({t}°) is warmer than day {j} ({temps[j]}°). Day {j} waited {i - j} days.
+        stack.append(i)                          #: Day {i} now waits for a warmer one.
+    return out                                   #: The days that are still on the stack keep 0.
+#### remove_digits | Remove K Digits | 402 | Monotonic stack | extra | 22 | st-mono
+`num` is a number as text. Remove `k` digits so that the rest is as small as possible. No zeros at the front.
+
+```
+remove_digits("1432219", 3)  ->  "1219"
+```
+== hints
+Which digit would you remove first in `1432219`? Think about the front of the number.
+A digit that is larger than the one after it is a good one to remove.
+What if digits are still to be removed at the end? And what about zeros at the front?
+== tests
+remove_digits("1432219", 3) -> "1219"
+remove_digits("10200", 1) -> "200"
+remove_digits("10", 2) -> "0"
+remove_digits("12345", 2) -> "123"
+remove_digits("9", 0) -> "9"
+big: remove_digits("9" * 50000 + "1", 50000) -> "1"
+== why
+The front digits are worth the most. So as soon as a smaller digit comes, the larger one before it should go. Three ends to handle: `k` left over, zeros at the front, an empty result.
+== ask
+Can I remove all digits? | Yes. Then return "0".
+== way Brute force: k rounds | O(n · k) | O(n)
+In each round, find the first digit that is larger than the next one, and remove it.
+---code
+def remove_digits(num, k):
+    for _ in range(k):
+        i = 0
+        while i + 1 < len(num) and num[i] <= num[i + 1]:
+            i += 1
+        num = num[:i] + num[i + 1:]
+    return num.lstrip("0") or "0"
+---count
+Each of the k rounds reads and copies the text: O(n · k).
+Space: the text, O(n).
+---next
+Every round starts again at the front. Can you go on from where you were?
+== best O(n) | O(n) | Best: keep the digits rising
+Put the digits on a stack. Before a smaller digit goes on, take the larger ones off, as long as `k` allows it.
+---count
+Each digit goes on once and off at most once: O(n).
+Space: the stack, O(n).
+== run
+run: remove_digits("1432219", 3) | Normal case
+run: remove_digits("10200", 1) | Zeros at the front
+run: remove_digits("123", 2) | Only rising
+---
+def remove_digits(num, k):
+    stack = []
+    for d in num:
+        while k and stack and stack[-1] > d:
+            stack.pop()                      #: {d} is smaller than {stack_[-1]} on top. Take the {stack_[-1]} off.
+            k -= 1
+        stack.append(d)                      #: Put {d} on the stack.
+    if k:
+        stack = stack[:-k]                   #: {k} digits must still go. The digits rise, so cut at the end.
+    return "".join(stack).lstrip("0") or "0"     #: Remove zeros at the front: `{"".join(stack).lstrip("0") or "0"}`.
+#### largest_rectangle | Largest Rectangle in Histogram | 84 | Monotonic stack | extra | 32 | st-mono
+Bars of width 1 stand next to each other. Return the area of the largest rectangle inside them.
+
+```
+[2, 1, 5, 6, 2, 3]  ->  10        two bars with height 5
+```
+== hints
+Take one bar as the lowest one. How far can the rectangle go to the left and right?
+It ends at the first **lower** bar on each side.
+Keep bars with rising heights on a stack. When a lower bar comes, the top knows both of its ends.
+== tests
+largest([2, 1, 5, 6, 2, 3]) -> 10
+largest([2, 4]) -> 4
+largest([3, 3, 3]) -> 9
+largest([5]) -> 5
+largest([]) -> 0
+big: largest([1] * 100000) -> 100000
+== why
+The extra bar with height 0 at the end takes all remaining bars off the stack. With equal bars, the first one gets a wrong, smaller width, but the last one of them gets the right one. "Maximal Rectangle" uses this function once for each row of a matrix.
+== ask
+Can a height be 0? | Yes.
+== way Brute force: every start and end | O(n²) | O(1)
+For each start, go right and keep the lowest bar. Compute the area at each step.
+---code
+def largest(heights):
+    best = 0
+    for i in range(len(heights)):
+        low = heights[i]
+        for j in range(i, len(heights)):
+            low = min(low, heights[j])
+            best = max(best, low * (j - i + 1))
+    return best
+---count
+n · (n + 1) / 2 pairs of start and end, O(1) each: O(n²).
+Space: O(1).
+---next
+For one bar you need only the next lower bar on both sides. Can you find those for all bars in one walk?
+== best O(n) | O(n) | Best: stack with rising heights
+A bar stays on the stack while no lower bar comes. When it comes off, the new bar is its right end, and the bar below it on the stack is its left end.
+---count
+Each bar goes on once and off once: O(n).
+Space: with rising heights all bars are on the stack, O(n).
+== run
+ptr heights: i
+run: largest([2, 1, 5, 6, 2, 3]) | Normal case
+run: largest([3, 3]) | Equal bars
+---
+def largest(heights):
+    heights = heights + [0]                  #: Add a bar with height 0. It clears the stack at the end.
+    stack, best = [], 0
+    for i, h in enumerate(heights):
+        while stack and heights[stack[-1]] >= h:
+            height = heights[stack.pop()]
+            left = stack[-1] if stack else -1
+            area = height * (i - left - 1)   #: A bar of height {height} ends here. It reaches from {left + 1} to {i - 1}: {height} × {i - left - 1} = {area}.
+            best = max(best, area)           #: The best area so far is {best}.
+        stack.append(i)                      #: Bar {i} (height {h}) goes onto the stack.
+    return best                              #: The largest area is {best}.
+#### min_stack | Min Stack | 155 | Stack | must | 15 | st-design
+Build a stack that also gives its smallest value. All four methods must be O(1): `push`, `pop`, `top`, `get_min`.
+
+```
+replay(MinStack, ("push", 5), ("push", 2), ("get_min",), ("pop",), ("get_min",))
+  ->  [None, None, 2, None, 5]
+```
+== hints
+One variable for the minimum is not enough. What happens when the minimum is removed?
+Each item could remember the minimum at the time when it was added.
+== tests
+replay(MinStack, ("push", 5), ("push", 2), ("get_min",), ("pop",), ("get_min",)) -> [None, None, 2, None, 5]
+replay(MinStack, ("push", 1), ("push", 1), ("pop",), ("get_min",), ("top",)) -> [None, None, None, 1, 1]
+replay(MinStack, ("push", -3), ("push", 0), ("top",), ("get_min",)) -> [None, None, 0, -3]
+== why
+Everything below an item stays the same while the item is there. So the minimum that was right when it was added is right again when it is on top. The same idea gives a maximum, a sum, or any other running value.
+== ask
+Can I call `pop` on an empty stack? | No.
+== way Brute force: search each time | O(n) for get_min | O(n)
+Use a normal list. `get_min` reads all values.
+---code
+class MinStack:
+    def __init__(self):
+        self.items = []
+
+    def push(self, x):
+        self.items.append(x)
+
+    def pop(self):
+        self.items.pop()
+
+    def top(self):
+        return self.items[-1]
+
+    def get_min(self):
+        return min(self.items)
+---count
+`get_min` reads n values: O(n). The others are O(1).
+Space: the values, O(n).
+---next
+All methods must be O(1). When does the minimum change?
+== best O(1) each | O(n) | Best: store the minimum with each item
+Push a pair: the value, and the smallest value up to here.
+---count
+Each method does one step at the end of a list: O(1).
+Space: two values for each item, O(n).
+== run
+trace: push, pop, get_min
+show: self.items=list(self.items)
+run: replay(MinStack, ("push", 5), ("push", 2), ("push", 7), ("get_min",), ("pop",), ("pop",), ("get_min",)) | The minimum leaves
+---
+class MinStack:
+    def __init__(self):
+        self.items = []                  # pairs: (value, smallest so far)
+
+    def push(self, x):
+        low = min(x, self.items[-1][1]) if self.items else x     #: The smallest value with {x} is {low}.
+        self.items.append((x, low))      #: Push the pair ({x}, {low}).
+
+    def pop(self):
+        self.items.pop()                 #: Take the top off. The old minimum is right again.
+
+    def top(self):
+        return self.items[-1][0]
+
+    def get_min(self):
+        return self.items[-1][1]         #: The top pair knows it: {self.items[-1][1]}.
+#### queue_two_stacks | Queue with Two Stacks | 232 | Queue | must | 15 | st-design
+Build a queue (first in, first out) from two stacks. Write `push`, `pop`, `peek` and `empty`.
+
+```
+replay(MyQueue, ("push", 1), ("push", 2), ("pop",), ("empty",))  ->  [None, None, 1, False]
+```
+== hints
+A stack turns the order around. What happens if you turn it around twice?
+When must you move items from one stack to the other? Not after each push.
+== tests
+replay(MyQueue, ("push", 1), ("push", 2), ("pop",), ("empty",)) -> [None, None, 1, False]
+replay(MyQueue, ("push", 1), ("pop",), ("empty",)) -> [None, 1, True]
+replay(MyQueue, ("push", 1), ("push", 2), ("pop",), ("push", 3), ("pop",), ("peek",)) -> [None, None, 1, None, 2, 3]
+== why
+Move the items only when `back` is **empty**. If you move them earlier, the order breaks. One `pop` can cost O(n), but each item moves only once in its life. So the average cost is O(1). The word for this is "amortized".
+== ask
+Can I call `pop` on an empty queue? | No.
+== way Brute force: move at each pop | O(n) for pop | O(n)
+For each `pop`, move everything to the second stack, take the top, and move everything back.
+---code
+class MyQueue:
+    def __init__(self):
+        self.a = []
+
+    def push(self, x):
+        self.a.append(x)
+
+    def _turn(self):
+        b = []
+        while self.a:
+            b.append(self.a.pop())
+        return b
+
+    def pop(self):
+        b = self._turn()
+        x = b.pop()
+        while b:
+            self.a.append(b.pop())
+        return x
+
+    def peek(self):
+        return self.a[0]
+
+    def empty(self):
+        return not self.a
+---count
+Each `pop` moves all n items twice: O(n). n calls cost O(n²).
+Space: the items, O(n).
+---next
+Why do you move them back? The second stack is already in the right order.
+== best O(1) on average | O(n) | Best: move only when needed
+New items go to `front`. Take items from `back`. Only if `back` is empty, turn `front` over into it.
+---count
+Each item is pushed twice and popped twice in its whole life: O(1) on average. One single `pop` can be O(n).
+Space: each item is in one of the two stacks, O(n).
+== run
+trace: push, pop
+show: self.front=list(self.front) ;; self.back=list(self.back)
+run: replay(MyQueue, ("push", 1), ("push", 2), ("pop",), ("push", 3), ("pop",), ("pop",)) | Push and pop mixed
+---
+class MyQueue:
+    def __init__(self):
+        self.front, self.back = [], []
+
+    def push(self, x):
+        self.front.append(x)                 #: {x} goes onto `front`.
+
+    def _fill(self):
+        if not self.back:                    # only when it is empty
+            while self.front:
+                self.back.append(self.front.pop())
+
+    def pop(self):
+        self._fill()                         #: {"`back` was empty, so `front` was turned over into it." if not self_.back else "`back` still has items. Nothing moves."}
+        return self.back.pop()               #: Take {self_.back[-1]} from `back`. It is the oldest item.
+
+    def peek(self):
+        self._fill()
+        return self.back[-1]
+
+    def empty(self):
+        return not self.front and not self.back
+==== DRILLS
+## predict | Last in, first out
+s = []
+for x in [1, 2, 3]:
+    s.append(x)
+s.pop()
+s.append(4)
+print(s, s[-1])
+---why
+`pop` takes the 3, the last one that was added. Then 4 goes on top.
+
+## predict | First in, first out
+from collections import deque
+q = deque([1, 2, 3])
+q.append(4)
+print(q.popleft(), q.popleft(), list(q))
+---why
+`popleft` takes the oldest items first: 1, then 2.
+
+## predict | What stays on the stack?
+stack = []
+for x in [3, 1, 4, 2]:
+    while stack and stack[-1] < x:
+        stack.pop()
+    stack.append(x)
+print(stack)
+---why
+4 removes 1 and 3, because both are smaller. 2 is smaller than 4, so it stays on top. The stack always falls.
+
+## bug | Something is still open
+def is_valid(s):
+    stack = []
+    for c in s:
+        if c == "(":
+            stack.append(c)
+        elif not stack:
+            return False
+        else:
+            stack.pop()
+    return True
+---tests
+is_valid("()") -> True
+is_valid("(()") -> False
+is_valid(")") -> False
+---fix
+def is_valid(s):
+    stack = []
+    for c in s:
+        if c == "(":
+            stack.append(c)
+        elif not stack:
+            return False
+        else:
+            stack.pop()
+    return not stack
+---why
+At the end the stack must be empty. Otherwise an opening bracket was never closed.
+
+## bug | The wrong way round
+def apply(stack, op):
+    a, b = stack.pop(), stack.pop()
+    stack.append(a - b if op == "-" else a + b)
+    return stack
+---tests
+apply([5, 3], "-") -> [2]
+apply([1, 2], "+") -> [3]
+---fix
+def apply(stack, op):
+    b, a = stack.pop(), stack.pop()
+    stack.append(a - b if op == "-" else a + b)
+    return stack
+---why
+The top is the right number, because it was added last. With `+` nobody sees the mistake, with `-` the sign is wrong.
+
+## bug | Values in place of positions
+def wait_days(temps):
+    out, stack = [0] * len(temps), []
+    for i, t in enumerate(temps):
+        while stack and stack[-1] < t:
+            j = stack.pop()
+            out[j] = i - j
+        stack.append(t)
+    return out
+---tests
+wait_days([1, 2]) -> [1, 0]
+wait_days([2, 1, 3]) -> [2, 1, 0]
+---fix
+def wait_days(temps):
+    out, stack = [0] * len(temps), []
+    for i, t in enumerate(temps):
+        while stack and temps[stack[-1]] < t:
+            j = stack.pop()
+            out[j] = i - j
+        stack.append(i)
+    return out
+---why
+You need the position to know how long a day waited. Store the index. From the index you always get the value.
+
+## fill | The next larger value
+def next_larger(a):
+    out, stack = [None] * len(a), []
+    for i, x in enumerate(a):
+        while stack and ____:
+            out[stack.pop()] = x
+        stack.append(i)
+    return out
+---tests
+next_larger([2, 1, 3]) -> [3, 3, None]
+next_larger([3, 2, 1]) -> [None, None, None]
+next_larger([1, 1, 2]) -> [2, 2, None]
+---answer
+a[stack[-1]] < x
+---why
+The top waits for a larger value. If `x` is larger, it is the answer for the top.
+
+## fill | Take the oldest task
+from collections import deque
+
+def run_all(tasks):
+    q, done = deque(tasks), []
+    while q:
+        done.append(____)
+    return done
+---tests
+run_all(["a", "b", "c"]) -> ["a", "b", "c"]
+run_all([]) -> []
+---answer
+q.popleft()
+---why
+A queue takes from the left. `q.pop()` would take the newest task first.
+
+## fill | Look without an error
+def top(stack):
+    """Return the top, or None for an empty stack."""
+    return ____
+---tests
+top([1, 2]) -> 2
+top([]) -> None
+---answer
+stack[-1] if stack else None
+---why
+`[][-1]` is an IndexError. An empty stack is the most common hidden test.
+
+## cost | A list as a queue
+def serve(a):              # n items
+    while a:
+        a.pop(0)
+---options
+O(n) ; O(n log n) ; O(n²) ; O(1)
+---answer
+O(n²)
+---why
+`pop(0)` moves all other items one place. Use a `deque`: its `popleft` is O(1).
+
+## cost | While inside for
+def f(a):                  # n items
+    stack = []
+    for x in a:
+        while stack and stack[-1] < x:
+            stack.pop()
+        stack.append(x)
+    return stack
+---options
+O(n) ; O(n log n) ; O(n²) ; O(2ⁿ)
+---answer
+O(n)
+---why
+Each item is added once and removed at most once. So all rounds of the `while` together are at most n.
+
+## cost | The smallest on top
+def smallest(stack):       # n items
+    return min(stack)
+---options
+O(1) ; O(log n) ; O(n) ; O(n log n)
+---answer
+O(n)
+---why
+`min` reads every item. If you need it often, store the running minimum with each item.

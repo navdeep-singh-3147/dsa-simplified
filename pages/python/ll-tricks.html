@@ -1,0 +1,85 @@
+<header class="ph"><div class="eb">Linked lists · Revise</div><h1>All linked list tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Patterns in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Pattern</th>
+<th>One line</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#ll-reverse">Reverse</a></td>
+<td>Remember the rest, turn the arrow, move both names</td>
+<td>O(n), O(1)</td>
+</tr>
+<tr>
+<td><a href="#ll-fast">Middle</a></td>
+<td>Slow 1, fast 2</td>
+<td>O(n), O(1)</td>
+</tr>
+<tr>
+<td><a href="#ll-fast">Circle</a></td>
+<td>They meet, or fast reaches None</td>
+<td>O(n), O(1)</td>
+</tr>
+<tr>
+<td><a href="#ll-fast">n from the end</a></td>
+<td>Two pointers with a gap of n</td>
+<td>O(n), O(1)</td>
+</tr>
+<tr>
+<td><a href="#ll-merge">Merge or build</a></td>
+<td>Dummy node, tail, attach</td>
+<td>O(n), O(1)</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How linked lists work</h3>
+<ul>
+<li><strong>Draw it.</strong> Draw boxes and arrows for three nodes before you write code. For each line, draw the new arrow and cross out the old one. Interviewers like to see it, and it finds almost every mistake. <a href="#ll-basics">Open</a></li>
+<li><strong>Dummy node.</strong> Use it whenever the first node can change: when you remove, merge, or build a list step by step. It removes the special case for the head. <a href="#ll-basics">Open</a></li>
+</ul>
+<h3>Which pattern do I use?</h3>
+<ul>
+<li><strong>Say the parts first.</strong> "I find the middle, reverse the second half, then merge." One sentence like this shows that you have a plan. Then write each part as its own small function if you have time. <a href="#ll-map">Open</a></li>
+</ul>
+<h3>Reverse a list</h3>
+<ul>
+<li><strong>All in one line.</strong> <code>cur.next, prev, cur = prev, cur, cur.next</code> does the same. Python reads the whole right side first, so nothing is lost. The order on the left matters: <code>cur.next</code> must be changed before <code>cur</code> moves. <a href="#ll-reverse">Open</a></li>
+<li><strong>Start with the rest <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">in place</button> of None.</strong> To turn only a part, begin with <code>prev = rest</code>, the node after the part. Then the last arrow of the part is correct without an extra step. <a href="#ll-reverse">Open</a></li>
+</ul>
+<h3>Slow and fast pointers</h3>
+<ul>
+<li><strong>Why they always meet.</strong> Inside the circle, look at the distance from <code>fast</code> to <code>slow</code>. It gets smaller by exactly 1 in each round. So it becomes 0, and <code>fast</code> never jumps over <code>slow</code>. <a href="#ll-fast">Open</a></li>
+<li><strong>A gap in place of a second walk.</strong> Whenever a question says "from the end" and you can only walk forwards, send one pointer ahead by that number. <a href="#ll-fast">Open</a></li>
+</ul>
+<h3>Build and merge lists</h3>
+<ul>
+<li><strong>Attach the whole rest at once.</strong> <code>tail.next = a or b</code> takes the list that is not empty. In an array you would copy item by item. Here it is one arrow. <a href="#ll-merge">Open</a></li>
+<li><strong>First middle or second middle?</strong> To cut a list into two halves, you need the <strong>first</strong> middle. Start <code>fast</code> at <code>head.next</code>. Otherwise a list with two nodes is never cut, and the recursion does not end. <a href="#ll-merge">Open</a></li>
+</ul>
+<h2>Code to write without thinking</h2>
+<pre data-lang="python" data-file="Reverse, middle, merge"><code># reverse
+prev, cur = None, head
+while cur:
+    cur.next, prev, cur = prev, cur, cur.next
+
+# second middle
+slow = fast = head
+while fast and fast.next:
+    slow, fast = slow.next, fast.next.next
+
+# build
+dummy = tail = ListNode(0)
+tail.next = node
+tail = tail.next</code></pre>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Empty list, one node, two nodes?</li>
+<li>Does the last node point to None?</li>
+<li>Do you return the right node: <code>prev</code>, <code>dummy.next</code> or <code>slow</code>?</li>
+<li>Did you say that you change the input?</li>
+</ol>

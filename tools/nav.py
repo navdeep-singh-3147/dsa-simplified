@@ -3,7 +3,7 @@ To add a language: write src/<id>/, add its tree to NAVS, and set ready to True 
 Use the same page ids in every language: the switcher then stays on the page that is open."""
 LANGS=[dict(id='python',name='Python',ab='Py',ready=True),dict(id='java',name='Java',ab='Ja',ready=False),dict(id='cpp',name='C++',ab='C+',ready=False),dict(id='javascript',name='JavaScript',ab='JS',ready=False)]
 # in learning order: each topic uses only what came before it
-NEXT=['Linked lists','Stacks and queues','Trees','Heaps','Tries','Graphs','Backtracking','Dynamic programming','Design a data structure']
+NEXT=['Trees','Heaps','Tries','Graphs','Backtracking','Dynamic programming','Design a data structure']
 NAVS={'python':{
  'pins':[['intro','Introduction','home'],['problems','Problems','code'],['mock','Mock interview','chat']],
  'sections':[
@@ -20,7 +20,15 @@ NAVS={'python':{
     {'t':'Strings','g':[
       ['Basics',[['string-basics','How Python strings work'],['string-tricks','Python tricks for text'],['string-map','Which pattern do I use?']]],
       ['Patterns',[['letter-counts','Count the letters'],['palindromes','Palindromes'],['string-window','Sliding window on text'],['parsing','Read text step by step'],['matching','Find a word in a text'],['text-ai','Text code for AI roles']]],
-      ['Revise',[['str-drills','Code drills'],['str-tricks','All tricks on one page']]]]}],
+      ['Revise',[['str-drills','Code drills'],['str-tricks','All tricks on one page']]]]},
+    {'t':'Linked lists','g':[
+      ['Basics',[['ll-basics','How linked lists work'],['ll-map','Which pattern do I use?']]],
+      ['Patterns',[['ll-reverse','Reverse a list'],['ll-fast','Slow and fast pointers'],['ll-merge','Build and merge lists']]],
+      ['Revise',[['ll-drills','Code drills'],['ll-tricks','All tricks on one page']]]]},
+    {'t':'Stacks and queues','g':[
+      ['Basics',[['st-basics','How stacks and queues work'],['st-map','Which pattern do I use?']]],
+      ['Patterns',[['st-match','Match pairs'],['st-eval','Evaluate and decode'],['st-mono','Monotonic stack'],['st-design','Build your own']]],
+      ['Revise',[['st-drills','Code drills'],['st-tricks','All tricks on one page']]]]}],
    'next':NEXT},
   {'t':'AI and ML coding','p':[['numpy','NumPy arrays'],['practical','Build small AI tools']]}]}}
 def pages(lang):

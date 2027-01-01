@@ -76,6 +76,37 @@ def terms(h):
         out.append(TR.sub(f,part))
     return ''.join(out)
 TRICKS=[];LABS={};ntr=[0]
+def topics():
+    """src/python/topics/*.txt: everything about the problems of one topic in one file. Returns the same texts as problems.txt,
+    approaches.txt, runs.txt and drills.txt. The best solution is the code of the dry run, without its notes."""
+    import ast;P=A=R=D=''
+    for f in sorted((SRC/'topics').glob('*.txt')):
+        t=f.read_text();name=re.match(r'@topic (.+)\n',t)[1];probs,_,dr=t.partition('\n==== DRILLS\n')
+        for part in re.split(r'^#### ',probs,flags=re.M)[1:]:
+            head,rest=part.split('\n',1);i=head.split(' | ')[0];first,*ss=re.split(r'^== ',rest,flags=re.M);S={};ways=''
+            for x in ss:
+                h,body=x.split('\n',1)
+                if h.startswith('way '):ways+='=== '+h[4:]+'\n'+body
+                elif h.startswith('best '):
+                    q=[y.strip() for y in h[5:].split(' | ')];ways+=f"=== {q[2] if len(q)>2 else 'Best'} | {q[0]} | {q[1]}\n"+body.replace('---count','---code\n@sol\n---count',1)
+                else:S[h.strip()]=body
+            conf,code=S['run'].split('\n---\n',1);sol=split(code)[0].strip('\n');src=sol.split('\n');st=[]
+            if re.search(helpers.NODE_USE,S['tests']+sol):st.append('# ListNode has .val and .next. It is already defined.\n' if 'll(' in S['tests'] or 'ListNode' in sol else '# TreeNode has .val, .left and .right. It is already defined.\n')
+            for n in ast.parse(sol).body:
+                line=lambda q:'\n'.join(src[q.lineno-1:q.body[0].lineno-1]).split('#')[0].rstrip() if q.body[0].lineno>q.lineno else src[q.lineno-1]
+                if isinstance(n,ast.FunctionDef) and re.search(r'\b'+n.name+r'\b',S['tests']):st.append(src[n.lineno-1].split('  #')[0].rstrip()+'\n    pass\n')
+                if isinstance(n,ast.ClassDef) and re.search(r'\b'+n.name+r'\b',S['tests']):st.append(src[n.lineno-1]+'\n'+'\n'.join(src[m.lineno-1].split('  #')[0].rstrip()+'\n        pass\n' for m in n.body if isinstance(m,ast.FunctionDef) and (m.name=='__init__' or not m.name.startswith('_'))))
+            assert st,i
+            P+=f"#### {head}\n== task\n{first.strip()}\n== hints\n{S['hints'].strip()}\n== start\n"+'\n'.join(st)+f"== tests\n{S['tests'].strip()}\n== sol\n{sol}\n== why\n{S['why'].strip()}\n"
+            A+=f'#### {i}\n'+''.join(f'ask: {l}\n' for l in S['ask'].strip().split('\n'))+ways
+            R+=f'#### {i}\n{conf}\n---\n{code}\n'
+        for part in re.split(r'^## ',dr,flags=re.M)[1:]:
+            h,x=part.split('\n',1);D+=f'## {h} | {name}\n{x}'
+    return dict(problems=P,approaches=A,runs=R,drills=D)
+TX={}
+def text(n):
+    if not TX:TX.update(topics())
+    return (SRC/(n+'.txt')).read_text()+'\n'+TX[n]
 TITLES={i:t for i,t,_ in pages('python')};WHERE={i:w for i,_,w in pages('python')}
 def names(s):
     o=[]
@@ -86,7 +117,7 @@ BYFILE={};RUNS={};HNS={}
 def bestruns():
     """runs.txt: one dry run for the best solution of every problem."""
     import ast
-    for part in re.split(r'^#### ',(SRC/'runs.txt').read_text(),flags=re.M)[1:]:
+    for part in re.split(r'^#### ',text('runs'),flags=re.M)[1:]:
         h,_,body=part.partition('\n');i,_,f=[x.strip() for x in h.partition('=')];assert i in LABS,i
         if f:RUNS[i]=f;continue
         dorun(i,f'{i}.py | {LABS[i]["t"]}',body);RUNS[i]=d=BYFILE.pop(f'{i}.py')
@@ -94,7 +125,7 @@ def bestruns():
         for r in d['runs']:assert r['steps'],(i,r['call'])
     miss=set(LABS)-set(RUNS);assert not miss,('no dry run',miss)
 def dorun(pid,head,body):
-    f,_,title=head.partition('|');conf,code=body.split('\n---\n',1);ptr={};win={};hide=set();tab=[];runs=[];only=None;show=[];cells=[]
+    f,_,title=head.partition('|');conf,code=body.split('\n---\n',1);ptr={};win={};hide=set();tab=[];runs=[];only=None;show=[];cells=[];stack=None;heaps=[];nms=[]
     for l in conf.strip().splitlines():
         k,_,v=l.partition(': ')
         if k.startswith('ptr '):ptr[k[4:]]=names(v)
@@ -102,13 +133,16 @@ def dorun(pid,head,body):
         elif k=='hide':hide|={x.strip() for x in v.split(',')}
         elif k=='tab':tab=[(a.strip(),(b or a).strip()) for a,_,b in (x.partition('=') for x in v.split(';'))]
         elif k=='trace':only=[x.strip() for x in v.split(',')]
+        elif k=='stack':stack=v
+        elif k=='heap':heaps=[x.strip() for x in v.split(',')]
+        elif k=='names':nms=names(v)
         elif k=='cells':cells=[x.strip() for x in v.split(',')]
         elif k=='show':show=[tuple(y.strip() for y in x.split('=',1)) for x in v.split(' ;; ')]
         elif k=='run':runs.append([x.strip() for x in v.split(' | ')])
         else:raise SystemExit(f'{pid}: {l}')
     R=[];clean=''
     for call,lab in runs:
-        clean,t=trace(code,call,ptr,win,hide,tab,HNS,only,show,cells);t.update(call=call,label=lab);R.append(t)
+        clean,t=trace(code,call,ptr,win,hide,tab,HNS,only,show,cells,stack,heaps,nms);t.update(call=call,label=lab);R.append(t)
         if len(t['steps'])>70:print('LONG',pid,call,len(t['steps']))
     ntr[0]+=len(R)
     d={'title':title.strip(),'file':f.strip(),'code':clean,'runs':R}
@@ -130,6 +164,11 @@ def page(p):
         s=f'<pre data-lang="{lang}" data-file="{esc(f)}"><code>{html.escape(c,quote=False)}</code></pre>'
         if rn:s='<div class="io">'+s+f'<pre data-lang="out" data-file="Output"><code>{html.escape(run(c).rstrip(),quote=False)}</code></pre></div>'
         return H(s)
+    import pictures as pc
+    t=re.sub(r'^@tree ([^\n]+)$',lambda m:H(pc.tree_fig(m[1])),t,flags=re.M)
+    t=re.sub(r'^@chain ([^\n]+)$',lambda m:H(pc.chain_fig(m[1])),t,flags=re.M)
+    t=re.sub(r'^@graph ([^\n]+)\n(.*?)^@end$',lambda m:H(pc.graph_fig(m[1],m[2])),t,flags=re.S|re.M)
+    t=re.sub(r'^@choose\n(.*?)^@end$',lambda m:H(pc.choose(m[1])),t,flags=re.S|re.M)
     t=re.sub(r'^@pic ([\w-]+)$',lambda m:H(PIC[m[1]]),t,flags=re.M)
     t=re.sub(r'^@dry (\w+)$',lambda m:H('<p><strong>Watch the best solution run:</strong></p>'+trbox(RUNS[m[1]])),t,flags=re.M)
     t=re.sub(r'^@ladder (\w+)$',lambda m:H(ladder(m[1])),t,flags=re.M)
@@ -175,7 +214,7 @@ def page(p):
     for _ in range(4):h=re.sub(r'<p>HOLD(\d+)X</p>|HOLD(\d+)X',lambda m:hold[int(m[1] or m[2])],h)
     h=terms(h)
     assert 'HOLD' not in h and '@@' not in h,pid
-    bad=re.search(r'(?:^|\n|>)@(flow|end|html|q|say|note|warn|keys|tip|steps|refs|trick|trace|live|more|dry)\b[^<]*',h);assert not bad,(pid,bad and bad[0][:90])
+    bad=re.search(r'(?:^|\n|>)@(flow|end|html|q|say|note|warn|keys|tip|steps|refs|trick|trace|live|more|dry|tree|chain|graph|choose)\b[^<]*',h);assert not bad,(pid,bad and bad[0][:90])
     h=re.sub(r'<a href="(https?://[^"]+)"',r'<a target="_blank" rel="noopener" href="\1"',h)
     if pid=='glossary':h=re.sub(r'<button type="button" class="tm"[^>]*>(.*?)</button>',r'\1',h)
     ms='<span>Code in Python</span>'+''.join(f'<span>{esc(x)}</span>' for x in M.get('meta','').split(' ;; ') if x)
@@ -183,23 +222,14 @@ def page(p):
     tx=re.sub(r'<script.*?</script>','',h,flags=re.S)
     return [html.unescape(re.sub('<[^>]+>','',x)) for x in re.findall(r'<h[23]>(.*?)</h[23]>',h)],set(re.findall(r'href="#([\w-]+)"',h)),len(re.sub('<[^>]+>',' ',tx).split())
 CODE=[x.strip('\n') for x in (SRC/'mock-code.txt').read_text().split('\n====\n')]
-HELP='''
-def inplace(f, x, *a):
-    f(x, *a)
-    return x
-def head(f, x, *a):
-    k = f(x, *a)
-    return x[:k]
-def replay(cls, *calls):
-    obj = cls()
-    return [getattr(obj, name)(*args) for name, *args in calls]
-'''
+import helpers
+HELP=helpers.BASE+helpers.NODES
 TOPICS=[t['t'] for s in __import__('nav').NAVS['python']['sections'] for t in s.get('topics',[])]
 def topic(pid):
     w=WHERE.get(pid,'').split(' / ')[0];return w if w in TOPICS else 'AI and ML' if w=='AI and ML coding' else TOPICS[0]
 def labs():
     """problems.txt -> LABS. Every reference solution must pass its own tests, and every starter must fail them."""
-    raw=(SRC/'problems.txt').read_text()
+    raw=text('problems')
     for part in re.split(r'^#### ',raw,flags=re.M)[1:]:
         head,rest=part.split('\n',1);i,t,lc,pat,lvl,mins,pg=[x.strip() for x in head.split('|')]
         S=dict(re.findall(r'^== (\w+)\n(.*?)(?=^== |\Z)',rest,flags=re.S|re.M));assert set(S)>={'task','hints','start','tests','sol'},(i,set(S))
@@ -224,7 +254,7 @@ def check(code,tests,big=True):
         if g!=w:return f'{e} gave {str(g)[:200]}, wanted {str(w)[:200]}'
 def approaches():
     """approaches.txt: every version of every solution must pass the tests of its problem."""
-    for part in re.split(r'^#### ',(SRC/'approaches.txt').read_text(),flags=re.M)[1:]:
+    for part in re.split(r'^#### ',text('approaches'),flags=re.M)[1:]:
         i,rest=part.split('\n',1);i=i.strip();L=LABS[i];head,*st=re.split(r'^=== ',rest,flags=re.M);out=[]
         L['ask']=[[mi(y.strip()) for y in x[5:].split(' | ')] for x in head.strip().splitlines()]
         for x in st:
@@ -240,12 +270,12 @@ def approaches():
     assert all('app' in x for x in LABS.values()),[i for i,x in LABS.items() if 'app' not in x]
 def drills():
     import io,contextlib
-    for part in re.split(r'^## ',(SRC/'drills.txt').read_text(),flags=re.M)[1:]:
+    for part in re.split(r'^## ',text('drills'),flags=re.M)[1:]:
         h,b=part.split('\n',1);k,t,*tp=[x.strip() for x in h.split(' | ')];code,*r=re.split(r'^---(\w+)\n',b,flags=re.M);D={a:v.strip('\n') for a,v in zip(r[::2],r[1::2])};code=code.strip('\n')
         d=dict(id=k+'-'+re.sub(r'\W+','-',t.lower()).strip('-'),k=k,t=t,tp=tp[0] if tp else TOPICS[0],c=code,why=md(D['why']));assert d['tp'] in TOPICS,t
         if k=='predict':
             f=io.StringIO()
-            with contextlib.redirect_stdout(f):exec(code,{})
+            with contextlib.redirect_stdout(f):q={};exec(HELP,q);exec(code,q)
             d['a']=f.getvalue().strip()
         if k=='cost':d['o']=[x.strip() for x in D['options'].split(';')];d['a']=D['answer'];assert d['a'] in d['o'],t
         if k in('bug','fill'):
@@ -265,8 +295,8 @@ def ladder(i):
     L=LABS[i];d=dict(id=i,t=L['t'],app=L['app'],why=L['why'])
     return f'<div class="lad" data-id="{i}"><script type="application/json">'+json.dumps(d,ensure_ascii=False).replace('</','<\\/')+'</script></div>'
 if __name__=='__main__':
-    exec(HELP,HNS);labs();approaches();drills();bestruns();heads={};links={};tot=0
-    order=sorted(SRC.glob('*.md'),key=lambda p:p.stem in('cheat-sheet','bs-tricks','str-tricks'))
+    import tracer;exec(HELP,HNS);HNS.update(ListNode=tracer.ListNode,TreeNode=tracer.TreeNode);labs();approaches();drills();bestruns();heads={};links={};tot=0
+    order=sorted(SRC.glob('*.md'),key=lambda p:p.stem=='cheat-sheet' or p.stem.endswith('-tricks') and p.stem not in('array-tricks','string-tricks'))
     for p in order:
         assert p.stem in TITLES,p
         a,b,w=page(p);heads[p.stem]=a;links[p.stem]=b;tot+=w;print(f'{p.stem:16}{w}')

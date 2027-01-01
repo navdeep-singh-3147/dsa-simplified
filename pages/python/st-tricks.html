@@ -1,0 +1,81 @@
+<header class="ph"><div class="eb">Stacks and queues · Revise</div><h1>All stack and queue tricks on one page</h1><p class="lead">Read this on the morning of the interview. Each line links to the page that explains it.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>Patterns in one line each</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Pattern</th>
+<th>One line</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#st-match">Match pairs</a></td>
+<td>Push what opens. What closes must fit the top. Nothing may be left</td>
+<td>O(n), O(n)</td>
+</tr>
+<tr>
+<td><a href="#st-eval">Save the state</a></td>
+<td>At <code>[</code> save and start new, at <code>]</code> go back and join</td>
+<td>O(n), O(n)</td>
+</tr>
+<tr>
+<td><a href="#st-mono">Monotonic stack</a></td>
+<td>While the top is beaten: take it off and answer it</td>
+<td>O(n), O(n)</td>
+</tr>
+<tr>
+<td><a href="#st-design">Stack with a minimum</a></td>
+<td>Push pairs (value, smallest so far)</td>
+<td>O(1) each</td>
+</tr>
+<tr>
+<td><a href="#st-design">Queue from two stacks</a></td>
+<td>Turn over only when the second one is empty</td>
+<td>O(1) on average</td>
+</tr>
+</tbody>
+</table>
+<h2>Every trick</h2>
+<h3>How stacks and queues work</h3>
+<ul>
+<li><strong>Never use a list as a queue.</strong> <code>a.pop(0)</code> moves all other items, so it is O(n). With 100,000 items that is the difference between a moment and many seconds. Write <code>deque</code> and say why. <a href="#st-basics">Open</a></li>
+<li><strong>Reverse before you push.</strong> A stack turns the order around. If the order of the result matters, push the items in reversed order. <a href="#st-basics">Open</a></li>
+</ul>
+<h3>Which pattern do I use?</h3>
+<ul>
+<li><strong>Ask "who is still waiting?".</strong> This one question gives you the content of the stack in most problems: open brackets, days without a warmer one, bars without an end. <a href="#st-map">Open</a></li>
+</ul>
+<h3>Match pairs</h3>
+<ul>
+<li><strong>Put the closing one on the stack.</strong> <button type="button" class="tm" data-n="In place" data-x="Change the given array itself, and do not build a second array.">In place</button> of <code>(</code>, push the <code>)</code> that you wait for. Then the check is only <code>stack.pop() != c</code>. The next example does it. <a href="#st-match">Open</a></li>
+</ul>
+<h3>Evaluate and decode</h3>
+<ul>
+<li><strong>The right number comes off first.</strong> <code>b, a = stack.pop(), stack.pop()</code>. For <code>+</code> and <code>*</code> the order does not matter, so a wrong solution passes the first tests. Always try <code>3 - 5</code>. <a href="#st-eval">Open</a></li>
+<li><strong>One extra character at the end.</strong> Add a <code>+</code> to the end of the formula. Then the last number is handled inside the loop, and you need no copy of the code after it. <a href="#st-eval">Open</a></li>
+</ul>
+<h3>Monotonic stack</h3>
+<ul>
+<li><strong>Why it is O(n) with a while inside a for.</strong> Each item goes onto the stack once and comes off at most once. So all rounds of the <code>while</code> together are at most n. Interviewers ask this almost every time. <a href="#st-mono">Open</a></li>
+<li><strong>A last item that clears the stack.</strong> Add a 0 at the end (or a very large value for "next larger"). It takes everything off the stack. So the loop handles the rest, and you need no second loop. <a href="#st-mono">Open</a></li>
+</ul>
+<h3>Build your own</h3>
+<ul>
+<li><strong>Store the answer with the item.</strong> Below an item nothing changes while it is there. So the minimum (or maximum, or sum) up to this item can be written next to it once, and it stays correct. <a href="#st-design">Open</a></li>
+<li><strong>Store the count, not two ends.</strong> If you store only <code>start</code> and <code>end</code>, then a full and an empty ring look the same. With <code>start</code> and <code>count</code> there is no such problem. <a href="#st-design">Open</a></li>
+</ul>
+<h2>Code to write without thinking</h2>
+<pre data-lang="python" data-file="Lines that save time"><code>pairs = {")": "(", "]": "[", "}": "{"}
+if not stack or stack.pop() != pairs[c]: return False
+b, a = stack.pop(), stack.pop()                     # right number first
+while stack and a[stack[-1]] &lt; x: j = stack.pop()   # next larger
+q = deque(); q.append(x); q.popleft()               # queue
+number = number * 10 + int(c)                       # read a number</code></pre>
+<h2>Before you say "done"</h2>
+<ol>
+<li>Is there a check for an empty stack before every <code>pop</code> and <code>[-1]</code>?</li>
+<li>What happens with items that are left on the stack?</li>
+<li>Did you explain why <code>while</code> inside <code>for</code> is still O(n)?</li>
+<li>Equal values: <code>&lt;</code> or <code>&lt;=</code>?</li>
+</ol>

@@ -1,0 +1,130 @@
+<header class="ph"><div class="eb">Linked lists · Basics</div><h1>How linked lists work</h1><p class="lead">Each item knows only the next one. That makes adding and removing cheap, and reading a position slow. Everything else follows from this.</p><div class="meta"><span>Code in Python</span></div></header>
+<h2>The idea</h2>
+<p>Think of a treasure hunt. Each note tells you where the next note is. You cannot go directly to note 5. You have to follow the notes one by one. But to add a stop, you only rewrite one note.</p>
+<figure class="dg"><svg viewBox="0 0 276 66" role="img" aria-label="A linked list: 3 to 7 to 2 to None" style="max-width:276px"><defs><marker id="arr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L6.5 4L1 7" class="pa"/></marker></defs><rect class="pb hi" x="8" y="20" width="42" height="32" rx="4"/><text class="pt" x="29.0" y="40.5">3</text><path class="pl0" d="M53 36L75 36" marker-end="url(#arr)"/><rect class="pb " x="80" y="20" width="42" height="32" rx="4"/><text class="pt" x="101.0" y="40.5">7</text><path class="pl0" d="M125 36L147 36" marker-end="url(#arr)"/><rect class="pb " x="152" y="20" width="42" height="32" rx="4"/><text class="pt" x="173.0" y="40.5">2</text><path class="pl0" d="M197 36L219 36" marker-end="url(#arr)"/><text class="ps" x="228" y="41" text-anchor="start">None</text></svg><figcaption>The blue node is the head. It is the only one you hold in your hand.</figcaption></figure>
+<p>Each <strong>node</strong> has a value and an arrow called <code>next</code>. The first node is the <strong>head</strong>. The last one points to <code>None</code>.</p>
+<div class="io"><pre data-lang="python" data-file="Build one and walk through it"><code>class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+head = ListNode(3, ListNode(7, ListNode(2)))
+
+node = head
+while node:                      # None ends the loop
+    print(node.val, end=" -&gt; ")
+    node = node.next
+print("None")</code></pre><pre data-lang="out" data-file="Output"><code>3 -&gt; 7 -&gt; 2 -&gt; None</code></pre></div>
+<p>On this site, <code>ListNode</code> is already defined in the editor, as on LeetCode. Two helpers make the tests readable: <code>ll([3, 7, 2])</code> builds a list, <code>vals(head)</code> turns it back into a Python list.</p>
+<h2>Linked list or Python list?</h2>
+<table class="stack">
+<thead>
+<tr>
+<th>Operation</th>
+<th>Python list</th>
+<th>Linked list</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read position i</td>
+<td>O(1)</td>
+<td>O(n), you must walk</td>
+</tr>
+<tr>
+<td>Add in front</td>
+<td>O(n), all items move</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Add at the end</td>
+<td>O(1) on average</td>
+<td>O(n), or O(1) if you keep the last node</td>
+</tr>
+<tr>
+<td>Remove a node you already hold</td>
+<td>O(n)</td>
+<td>O(1), if you also have the one before it</td>
+</tr>
+<tr>
+<td>Search a value</td>
+<td>O(n)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Memory for each item</td>
+<td>one reference</td>
+<td>a whole object with an arrow</td>
+</tr>
+</tbody>
+</table>
+<p>In daily Python you almost never write a linked list. They appear in interviews because they test one thing: can you change arrows without losing the rest? They are also inside real tools, such as the <a href="#ds-map">LRU cache</a>.</p>
+<h2>A name is not a node</h2>
+<p>This is the most important point of the topic.</p>
+<ul>
+<li><code>node = node.next</code> moves the <strong>name</strong>. The list does not change.</li>
+<li><code>node.next = x</code> changes the <strong>list</strong>. Everybody who holds this node sees it.</li>
+</ul>
+<div class="io"><pre data-lang="python" data-file="Move a name, or change the list"><code>class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val, self.next = val, next
+
+def vals(node):
+    out = []
+    while node:
+        out.append(node.val)
+        node = node.next
+    return out
+
+head = ListNode(1, ListNode(2, ListNode(3)))
+
+node = head
+node = node.next            # only the name moves
+print(vals(head), node.val)
+
+node.next = None            # the list is cut after 2
+print(vals(head))</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2, 3] 2
+[1, 2]</code></pre></div>
+<div class="trick" ><h4>Trick: Draw it</h4><p>Draw boxes and arrows for three nodes before you write code. For each line, draw the new arrow and cross out the old one. Interviewers like to see it, and it finds almost every mistake.</p></div>
+<h2>Insert and remove</h2>
+<p>Both need the node <strong>before</strong> the place.</p>
+<pre data-lang="text" data-file="Insert 5 after node"><code>before     node -&gt; 7
+step 1     new.next = node.next       new -&gt; 7
+step 2     node.next = new            node -&gt; new -&gt; 7</code></pre>
+<p>The order matters. If you do step 2 first, the way to 7 is lost.</p>
+<pre data-lang="text" data-file="Remove the node after node"><code>before     node -&gt; 7 -&gt; 2
+after      node.next = node.next.next       node -&gt; 2</code></pre>
+<h2>The dummy node</h2>
+<p>What if you must remove the <strong>first</strong> node? It has no node before it. So you would need an extra <code>if</code>. The trick: put a node with any value in front, work with it, and return <code>dummy.next</code> at the end.</p>
+<div class="io"><pre data-lang="python" data-file="Remove all nodes with one value"><code>class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val, self.next = val, next
+
+def vals(node):
+    out = []
+    while node:
+        out.append(node.val)
+        node = node.next
+    return out
+
+def remove_all(head, x):
+    dummy = node = ListNode(0, head)
+    while node.next:
+        if node.next.val == x:
+            node.next = node.next.next      # stay here, the next one may also be x
+        else:
+            node = node.next
+    return dummy.next
+
+print(vals(remove_all(ListNode(1, ListNode(1, ListNode(2, ListNode(1)))), 1)))</code></pre><pre data-lang="out" data-file="Output"><code>[2]</code></pre></div>
+<div class="trick" ><h4>Trick: Dummy node</h4><p>Use it whenever the first node can change: when you remove, merge, or build a list step by step. It removes the special case for the head.</p></div>
+<h2>Doubly linked lists</h2>
+<p>Each node also has an arrow <code>prev</code> to the node before it. Then you can remove a node with O(1) when you hold only that node. The price is a second arrow that you must keep correct. The LRU cache uses this, together with a dict.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Losing the rest.</strong> Store <code>node.next</code> before you change it.</li>
+<li><strong><code>None.next</code>.</strong> Before <code>node.next.next</code>, check that <code>node.next</code> exists.</li>
+<li><strong>Comparing values when you mean nodes.</strong> Use <code>is</code> for "the same node".</li>
+<li><strong>Returning the wrong node.</strong> After a loop, <code>head</code> or <code>node</code> is often None. Return <code>dummy.next</code> or <code>prev</code>.</li>
+<li><strong>Building a circle by accident.</strong> When you cut a list, set the last arrow to None.</li>
+</ul>
