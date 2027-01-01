@@ -698,7 +698,7 @@ shares() -> {1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10, 7: 10, 8: 10, 9: 10, 10: 
 Throwing away and trying again is called **rejection sampling**. It is an important idea in statistics: you can draw from a difficult distribution if you can draw from a simple one and reject some. On average you need 49 / 40 · 2 = 2.45 calls of rand7.
 == ask
 May it take a different number of calls? | Yes. With a fixed number it is impossible.
-== best O(1) on average | O(1) | Best: 49 pairs, keep 40
+== best O(1) average | O(1) | Best: 49 pairs, keep 40
 Two calls give a number from 0 to 48. If it is 40 or more, try again.
 ---count
 A try succeeds with 40 / 49 = 82 %.
