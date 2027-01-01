@@ -98,7 +98,7 @@ def J(v,top=True):
     if isinstance(v,int):return {'x':str(v)}
     if isinstance(v,str):return {'x':repr(v)}
     if isinstance(v,(list,tuple)) :
-        if v and all(isinstance(r,list) for r in v) and v[0] and len({len(r) for r in v[:-1]}|{len(v[0])})==1 and len(v[-1])<=len(v[0]):return {'g':[[J(c)['x'] if 'x' in J(c) else str(c) for c in r] for r in v]}
+        if v and all(isinstance(r,list) for r in v) and v[0] and len({len(r) for r in v[:-1]}|{len(v[0])})==1 and len(v[-1])<=len(v[0]):return {'g':[[c if isinstance(c,str) and len(c)==1 else J(c)['x'] if 'x' in J(c) else str(c) for c in r] for r in v]}
         return {'a':[(J(c) or {}).get('x',str(c)) for c in v]}
     if isinstance(v,dict):return {'d':[[str(k),f'{x:.4g}' if isinstance(x,float) else str(x)] for k,x in v.items()]}
     if isinstance(v,(set,frozenset)):return {'s':[str(k) for k in v]}
