@@ -34,7 +34,7 @@ def toy_model(tokens):                           # it would love to say "London"
 
 print(generate(toy_model, [["New", " York"], ["New", " Delhi"], ["Paris"]]))</code></pre><pre data-lang="out" data-file="Output"><code>['New', ' Delhi']</code></pre></div>
 <p>"London" has the highest score, but it is not a child of the top node. So it can never be chosen.</p>
-<div class="trick" ><h4>Trick: Keep the node, not the prefix</h4><p>During generation, remember the current node. Then each step is O(1), and you never walk from the top again.</p></div>
+<div class="trick" ><h4 data-src="Keep the node, not the prefix">Trick: Keep the node, not the prefix</h4><p>During generation, remember the current node. Then each step is O(1), and you never walk from the top again.</p></div>
 <h2>A tokenizer with a trie</h2>
 <p>Some tokenizers always take the <strong>longest</strong> known piece. With a trie, one walk finds it: remember the last mark that you passed.</p>
 <div class="io"><pre data-lang="python" data-file="Longest match first"><code>def build(vocab):

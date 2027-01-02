@@ -58,7 +58,7 @@ a</code></pre></div>
 </tr>
 </tbody>
 </table>
-<div class="trick" ><h4>Trick: Never use a list as a queue</h4><p><code>a.pop(0)</code> moves all other items, so it is O(n). With 100,000 items that is the difference between a moment and many seconds. Write <code>deque</code> and say why.</p></div>
+<div class="trick" ><h4 data-src="Never use a list as a queue">Trick: Never use a list as a queue</h4><p><code>a.pop(0)</code> moves all other items, so it is O(n). With 100,000 items that is the difference between a moment and many seconds. Write <code>deque</code> and say why.</p></div>
 <p>A <code>deque</code> can do both ends: <code>append</code>, <code>appendleft</code>, <code>pop</code>, <code>popleft</code> are all O(1). Reading in the middle, <code>q[i]</code>, is O(n). With <code>deque(maxlen=5)</code>, old items fall out by themselves. This is handy for "the last 5 messages".</p>
 <h2>When does a stack fit?</h2>
 <p>Look for something that must <strong>wait</strong>, and where the newest one is finished first.</p>
@@ -112,7 +112,7 @@ def flat_loop(x):
     return out
 
 print(flat(nested), flat_loop(nested))</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2, 3, 4, 5] [1, 2, 3, 4, 5]</code></pre></div>
-<div class="trick" ><h4>Trick: Reverse before you push</h4><p>A stack turns the order around. If the order of the result matters, push the items in reversed order.</p></div>
+<div class="trick" ><h4 data-src="Reverse before you push">Trick: Reverse before you push</h4><p>A stack turns the order around. If the order of the result matters, push the items in reversed order.</p></div>
 <h2>Common mistakes</h2>
 <ul>
 <li><strong>Not checking for empty.</strong> <code>stack[-1]</code> and <code>stack.pop()</code> fail on an empty stack. Write <code>if stack and ...</code>, and keep this order.</li>

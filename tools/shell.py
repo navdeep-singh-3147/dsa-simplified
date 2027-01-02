@@ -12,11 +12,12 @@ s=re.sub(r'<link rel="icon"[^>]*>','''<link rel="icon" type="image/svg+xml" href
 sub("gsd-","pcd-",0)
 a=s.index("const NAV=[");b=s.index("const chev=",a);s=s[:a]+'const LANGS='+json.dumps(LANGS)+',NAVS='+json.dumps(NAVS,ensure_ascii=False)+';\n'+s[b:]
 a=s.index("{let part='',o='';");b=s.index("$('nav').innerHTML=o}",a)+len("$('nav').innerHTML=o}");s=s[:a]+(H/'sidebar.js').read_text()+s[b:]
-sub("fetch('pages/heads.json')","fetch(`pages/${LANG}/heads.json`)");sub("fetch('pages/'+id+'.html')","fetch(`pages/${LANG}/${id}.html`)")
+sub("fetch('pages/'+id+'.html')","fetch(`pages/${LANG}/${id}.html`)")
 sub("route=async()=>{let id=location.hash.slice(1);","route=async()=>{let id=location.hash.slice(1);id=ALIAS[id]||id;const lg=LANG;")
 sub("if(!cache[id]){","if(!cache[id]){")
 sub("$('crumbs').textContent=p.g+' / '+p.t","$('crumbs').textContent=(p.g?p.g+' / ':'')+p.t")
 sub("<nav class=\"pn\"","${markBtn(id)}<nav class=\"pn\"")
+sub('/*SEARCH*/',(H/'search.js').read_text())
 s=re.sub(r'<div id="hits">',lambda m:m[0],s)
 sub('<input class="search"','<div class="lang" id="lang"></div><input class="search"')
 a=s.index('/* ================= maths helpers');b=s.index("['ivUI',()=>",a);s=s[:a]+(H/'widgets.js').read_text()+(H/'app.js').read_text()+'const SIMS=[\n'+s[b:]

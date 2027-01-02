@@ -86,7 +86,7 @@ const d=()=>{const n=Math.round(10**+$('gN').value);r.querySelector('label b').t
 /* code drills */
 let DR=null;const drillUI=async()=>{const r=$('drillUI');r.innerHTML='<p class="cap">Loading drills…</p>';if(!DR){try{DR=await(await fetch(`pages/${LANG}/drills.json`)).json()}catch(e){r.innerHTML='<p class="cap">The drills could not be loaded. Reload the page to try again.</p>';return}}
 if(!document.contains(r))return;const N={predict:'Predict',bug:'Fix the bug',fill:'Fill in',cost:'Count the cost'},TK={predict:'What does this print? Type the exact output.',bug:'This code has a mistake. Change it until all tests pass.',fill:'Write the code that belongs in the gap.',cost:'How much, in the worst case? n is the length of the input.'};
-const TP=r.dataset.topic,ALL=DR;const key='pcd-drill'+LK,M=lsObj(key);let f=lsGet('pcd-drk')||'predict',at=null;if(!N[f]&&f!=='again')f='predict';
+const TP=r.dataset.topic,ALL=DR;const key='pcd-drill'+LK,M=lsObj(key);let f=lsGet('pcd-drk')||'predict',at=DRAT;DRAT=null;if(!N[f]&&f!=='again')f='predict';
 const DT=ALL.filter(d=>d.tp===TP);
 const list=()=>f==='again'?DT.filter(d=>M[d.id]==='no'):DT.filter(d=>d.k===f);
 const mark=(d,ok)=>{if(ok||M[d.id]!=='ok')M[d.id]=ok?'ok':'no';lsSet(key,JSON.stringify(M))};

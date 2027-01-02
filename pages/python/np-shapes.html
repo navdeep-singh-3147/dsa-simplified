@@ -10,7 +10,7 @@ print(x.reshape(2, 2, 3).shape, x.reshape(-1, 6).shape)    # -1: work it out you
 (2, 2, 3) (2, 6)</code></pre></div>
 <h2>Transpose turns</h2>
 <p><code>x.T</code> turns rows into columns. With more than two axes, <code>x.transpose(0, 2, 1)</code> gives the new order of the old axes, and <code>np.swapaxes(x, 1, 2)</code> swaps two of them.</p>
-<div class="trick" ><h4>Trick: Reshape when you split or join axes, transpose when you reorder them</h4><p>If you use <code>reshape</code> to swap two axes, the shape is right and every number is in the wrong place. No error appears. This is the classic bug in multi-head attention.</p></div>
+<div class="trick" ><h4 data-src="Reshape when you split or join axes, transpose when you reorder them">Trick: Reshape when you split or join axes, transpose when you reorder them</h4><p>If you use <code>reshape</code> to swap two axes, the shape is right and every number is in the wrong place. No error appears. This is the classic bug in multi-head attention.</p></div>
 <div class="io"><pre data-lang="python" data-file="The silent bug"><code>import numpy as np
 x = np.array([["a1", "a2"], ["b1", "b2"], ["c1", "c2"]])    # (3 tokens, 2 heads)
 print("transpose:", x.T.tolist())                           # per head: correct
@@ -83,7 +83,7 @@ q = np.random.rand(2, 4, 5, 8)        # batch, heads, queries, numbers
 k = np.random.rand(2, 4, 7, 8)        # batch, heads, keys, numbers
 s = np.einsum("bhqd,bhkd-&gt;bhqk", q, k)
 print(s.shape, np.allclose(s, q @ k.swapaxes(-1, -2)))</code></pre><pre data-lang="out" data-file="Output"><code>(2, 4, 5, 7) True</code></pre></div>
-<div class="trick" ><h4>Trick: @ works on the last two axes</h4><p><code>a @ b</code> with more than two axes does one matrix product for each batch. So (B, H, Q, D) @ (B, H, D, K) gives (B, H, Q, K). You do not need a loop over batches or heads.</p></div>
+<div class="trick" ><h4 data-src="@ works on the last two axes">Trick: @ works on the last two axes</h4><p><code>a @ b</code> with more than two axes does one matrix product for each batch. So (B, H, Q, D) @ (B, H, D, K) gives (B, H, Q, K). You do not need a loop over batches or heads.</p></div>
 <h2>Puzzle: what is the shape?</h2>
 <p>Interviewers like short questions like these. Say the answer before you look.</p>
 <div class="io"><pre data-lang="python" data-file="Six small puzzles"><code>import numpy as np

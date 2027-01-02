@@ -83,7 +83,7 @@
 </tr>
 </tbody>
 </table>
-<div class="trick" ><h4>Trick: The input size gives the answer away</h4><p>If n is up to 100,000, an O(n²) solution needs 10 billion steps. So the expected answer is O(n) or O(n log n). That leaves the hash map, two pointers, the sliding window, prefix sums or sorting.</p></div>
+<div class="trick" ><h4 data-src="The input size gives the answer away">Trick: The input size gives the answer away</h4><p>If n is up to 100,000, an O(n²) solution needs 10 billion steps. So the expected answer is O(n) or O(n log n). That leaves the hash map, two pointers, the sliding window, prefix sums or sorting.</p></div>
 <h2>How to count</h2>
 <ol class="walk">
 <li><strong>Steps after each other: add, then keep the larger.</strong> A sort and one loop is O(n log n) + O(n) = O(n log n).</li>
@@ -246,7 +246,7 @@ Two calls with n - 1: every level costs double
 <li><strong>Dict lookup:</strong> O(1) on average, O(n) in the worst case.</li>
 <li><strong><code>append</code>:</strong> O(1) <button type="button" class="tm" data-n="Amortised" data-x="The average cost per operation over many operations. One may be slow, but it is rare enough that the average stays small.">amortised</button>. One append can be O(n), but n appends together are O(n). This is a promise about the total, not about luck.</li>
 </ul>
-<div class="trick" ><h4>Trick: Two letters for two sizes</h4><p>With two lists, say O(n + m) or O(n × m). With a grid, O(R × C). With words, name the length too: sorting n words of length L costs O(n log n × L), because each comparison reads up to L letters.</p></div>
+<div class="trick" ><h4 data-src="Two letters for two sizes">Trick: Two letters for two sizes</h4><p>With two lists, say O(n + m) or O(n × m). With a grid, O(R × C). With words, name the length too: sorting n words of length L costs O(n log n × L), because each comparison reads up to L letters.</p></div>
 <h2>A dict is O(1) on average</h2>
 <p>In theory many keys can land in the same place, and then a lookup gets slow. In practice this almost never happens with numbers and text. "O(1) on average" is the exact answer.</p>
 <h2>Check yourself</h2>

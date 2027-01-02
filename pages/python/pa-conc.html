@@ -39,7 +39,7 @@
 </tr>
 </tbody>
 </table>
-<div class="trick" ><h4>Trick: One question: waiting or computing?</h4><p>"Does the program wait, or does it compute?" Waiting: async or threads. Computing: processes or NumPy. With this question you can answer every variant.</p></div>
+<div class="trick" ><h4 data-src="One question: waiting or computing?">Trick: One question: waiting or computing?</h4><p>"Does the program wait, or does it compute?" Waiting: async or threads. Computing: processes or NumPy. With this question you can answer every variant.</p></div>
 <h3>And the new Python without the GIL?</h3>
 <p>Since version 3.13 there is a second build of Python without the GIL, and in 3.14 it is officially supported. It is not the normal one, and single threads run a bit slower in it. In an interview: "I know it, and until our libraries support it, I plan with the GIL."</p>
 <h2>Threads</h2>
@@ -77,7 +77,7 @@ for name in ("unsafe", "safe"):
     for t in threads: t.join()
     print(name, "counted all 10:", c.n == 10)</code></pre><pre data-lang="out" data-file="Output"><code>unsafe counted all 10: False
 safe counted all 10: True</code></pre></div>
-<div class="trick" ><h4>Trick: Lock the data, not the work</h4><p>Hold a lock only for the few lines that read and write the shared value. Never call an API while you hold it. Better still, use a <code>queue.Queue</code>, or give each thread its own data and join the results at the end.</p></div>
+<div class="trick" ><h4 data-src="Lock the data, not the work">Trick: Lock the data, not the work</h4><p>Hold a lock only for the few lines that read and write the shared value. Never call an API while you hold it. Better still, use a <code>queue.Queue</code>, or give each thread its own data and join the results at the end.</p></div>
 <p>A <strong>deadlock</strong>: thread 1 has lock A and waits for B, thread 2 has B and waits for A. The cure: always take the locks in the same order.</p>
 <h2>Async</h2>
 <p><code>async def</code> makes a coroutine. <code>await</code> says: "I wait here, others may run."</p>

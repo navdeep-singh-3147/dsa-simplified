@@ -74,7 +74,7 @@ for epoch in range(60):
 net.eval()
 with torch.no_grad():                           # no gradients needed
     print("accuracy", round((net(x).argmax(1) == y).float().mean().item(), 3))</code></pre><pre data-lang="out" data-file="Output"><code>accuracy 0.983</code></pre></div>
-<div class="trick" ><h4>Trick: Zero, backward, step</h4><p>Say these three words while you write. Forgetting <code>zero_grad</code> is the most frequent hidden bug: the gradients of all batches are added up.</p></div>
+<div class="trick" ><h4 data-src="Zero, backward, step">Trick: Zero, backward, step</h4><p>Say these three words while you write. Forgetting <code>zero_grad</code> is the most frequent hidden bug: the gradients of all batches are added up.</p></div>
 <h2>Eight bugs that interviewers hide</h2>
 <table class="stack">
 <thead>
@@ -146,7 +146,7 @@ print("weights that the optimizer sees:", count(Bad()), "and", count(Good()))
 p, y = torch.zeros(3, 1), torch.tensor([1., 2., 3.])
 print("shape of the difference:", tuple((p - y).shape))                 # (3, 3), and no error</code></pre><pre data-lang="out" data-file="Output"><code>weights that the optimizer sees: 0 and 60
 shape of the difference: (3, 3)</code></pre></div>
-<div class="trick" ><h4>Trick: Count the parameters</h4><p><code>sum(p.numel() for p in model.parameters())</code> is the fastest test that all layers are registered. Compare the number with what you compute by hand.</p></div>
+<div class="trick" ><h4 data-src="Count the parameters">Trick: Count the parameters</h4><p><code>sum(p.numel() for p in model.parameters())</code> is the fastest test that all layers are registered. Compare the number with what you compute by hand.</p></div>
 <h2>Your own gradient check</h2>
 <div class="io"><pre data-lang="python" data-file="Compare your NumPy code with PyTorch"><code>import numpy as np, torch
 

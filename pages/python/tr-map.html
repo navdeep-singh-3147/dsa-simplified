@@ -82,7 +82,7 @@ while q:
     for _ in range(len(q)):
         node = q.popleft()
         q.extend(c for c in (node.left, node.right) if c)</code></pre>
-<div class="trick" ><h4>Trick: Say what the function returns</h4><p>Before you write, say one sentence: "depth(node) returns the number of levels below and including node." Most wrong tree solutions mix up what is returned and what is stored.</p></div>
+<div class="trick" ><h4 data-src="Say what the function returns">Trick: Say what the function returns</h4><p>Before you write, say one sentence: "depth(node) returns the number of levels below and including node." Most wrong tree solutions mix up what is returned and what is stored.</p></div>
 <h2>Four tests for every solution</h2>
 <ol>
 <li>An empty tree.</li>

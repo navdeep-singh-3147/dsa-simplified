@@ -202,7 +202,7 @@ def page(p):
                 q.append({'t':int(d['T']),**({'c':CODE[int(d['C'])]} if 'C' in d else {}),**{x.lower():mi(d[x]) for x in 'QWSN'}})
             return H('<div id="mockUI"></div><script type="application/json" id="ivData">'+json.dumps(q,ensure_ascii=False).replace('</','<\\/')+'</script>')
         if c=='trick':
-            TRICKS.append((pid,h,b.strip()));return H(f'<div class="trick" ><h4>Trick: {mi(h)}</h4>{md(b)}</div>')
+            TRICKS.append((pid,h,b.strip()));return H(f'<div class="trick" ><h4 data-src="{esc(plain(mi(h)))}">Trick: {mi(h)}</h4>{md(b)}</div>')
         if c=='steps':return H(re.sub('<ol>','<ol class="walk">',md(b),count=1))
         if c=='refs':return H(re.sub('<ol>','<ol class="refs">',md(b),count=1))
         if c=='more':return H(f'<details class="qa more"><summary><span>{esc(h)}</span></summary><div>{md(b)}</div></details>')
@@ -299,11 +299,41 @@ def drills():
                 assert e,('no bug',t)
         if 'np.' in code+D.get('tests','')+D.get('answer',''):d['np']=1
         DRILLS.append(d)
+def plain(h):return html.unescape(re.sub('<[^>]+>','',h))
 def label(L):return L['t']+(f" (LeetCode {L['lc']})" if L['lc'] not in ('-','') else '')
 def ladder(i):
     L=LABS[i];d=dict(id=i,t=L['t'],app=L['app'],why=L['why'])
     n=label(L)
     return f'<div class="lth"><h4 class="lt" data-src="{esc(n)}">{esc(n)}</h4><a href="#problems" data-lab="{i}">Solve it yourself</a></div><div class="lad" data-id="{i}"><script type="application/json">'+json.dumps(d,ensure_ascii=False).replace('</','<\\/')+'</script></div>'
+def searchindex():
+    """search.json: [kind, page, title, jump, other names, words in the text, problem id]. Kinds: 0 page, 1 section, 2 problem, 3 trick, 4 drill, 5 word."""
+    import names;from terms import T;E=[];known=set(LABS)|set(TITLES)
+    assert not (set(names.LC)|set(names.ALSO))-known,('names.py: unknown id',(set(names.LC)|set(names.ALSO))-known)
+    norm=lambda s:re.sub(r'[^a-z0-9]+',' ',s.lower()).split();stem=lambda w:w[:-1] if len(w)>3 and re.search('[^s]s$',w) else w
+    stop=set('a an and are as at be but by can for from has have if in into is it its no not of on one or so than that the then there they this to two use was what when which with you your'.split())
+    def words(h,t=''):
+        x=html.unescape(re.sub('<[^>]+>',' ',re.sub(r'<script.*?</script>','',h,flags=re.S)));skip={stem(w) for w in norm(t)}
+        return ' '.join(sorted({stem(w) for w in norm(x) if len(w)>1 and not w.isdigit() and w not in stop}-skip))
+    where={}
+    for p in TITLES:
+        f=OUT/(p+'.html')
+        if not f.exists():continue
+        h=f.read_text();parts=re.split(r'(<h[23]>.*?</h[23]>)',h);lists=p.endswith('-tricks') and p not in('array-tricks','string-tricks') or p=='cheat-sheet'
+        E.append([0,p,TITLES[p],'',names.ALSO.get(p,[]),words(parts[0],TITLES[p])])
+        for a,c in zip(parts[1::2],parts[2::2]):
+            t=plain(a)
+            if not lists and t not in('The idea','Practise','Common mistakes'):E.append([1,p,t,t,[],words(c,t)])
+            elif not lists:E[0 if 0 else next(i for i,x in enumerate(E) if x[0]==0 and x[1]==p)][5]+=' '+words(c)
+        for m in re.findall(r'<div class="lad" data-id="(\w+)"',h):where.setdefault(m,p)
+    for i,L in LABS.items():
+        also=([names.LC[i]] if i in names.LC else [])+names.ALSO.get(i,[])+([f"LeetCode {L['lc']}"] if L['lc'] not in('','-') else [])+[i.replace('_',' ')]
+        seen=[];[seen.append(a) for a in also if norm(a)!=norm(L['t']) and norm(a) not in map(norm,seen)]
+        E.append([2,where.get(i,L['pg']),label(L),label(L) if i in where else '',seen,words(L['task']+' '+esc(L['sol'])+' '+L['pat'],L['t']),i])
+    for p,h,b in TRICKS:E.append([3,p,plain(mi(h)),plain(mi(h)),[],words(md(b),h)])
+    DP={topic(p):p for p in TITLES if p.endswith('drills')}
+    for d in DRILLS:E.append([4,DP[d['tp']],d['t'],d['k']+' '+d['id'],[],words(esc(d['c'])+' '+d['why'],d['t'])])
+    for _,n,x in T:E.append([5,'',n,x,[],''])
+    (OUT/'search.json').write_text(json.dumps({'e':E},ensure_ascii=False,separators=(',',':')));print('search:',len(E),'entries',(OUT/'search.json').stat().st_size//1024,'KB')
 if __name__=='__main__':
     import os
     if os.environ.get('PYTHONHASHSEED')!='0':os.environ['PYTHONHASHSEED']='0';os.execv(sys.executable,[sys.executable,*sys.argv])      # the same order of sets in every build
@@ -314,8 +344,8 @@ if __name__=='__main__':
         a,b,w=page(p);heads[p.stem]=a;links[p.stem]=b;tot+=w;print(f'{p.stem:16}{w}')
     for i in TITLES:
         if i not in heads:print('MISSING PAGE',i)
-    shown={x for v in heads.values() for x in v};heads['_open']=[[i,label(L)] for i,L in LABS.items() if label(L) not in shown]
-    (OUT/'heads.json').write_text(json.dumps(heads,ensure_ascii=False));CACHE.write_text(json.dumps(RC))
+    searchindex()
+    CACHE.write_text(json.dumps(RC))
     (OUT/'labs.json').write_text('[\n'+',\n'.join(json.dumps(x,ensure_ascii=False) for x in LABS.values())+'\n]')
     (OUT/'runs.json').write_text('{\n'+',\n'.join(json.dumps(i)+':'+json.dumps(BYFILE[d] if isinstance(d,str) else d,ensure_ascii=False,separators=(',',':')) for i,d in RUNS.items())+'\n}')
     (OUT/'drills.json').write_text('[\n'+',\n'.join(json.dumps(x,ensure_ascii=False) for x in DRILLS)+'\n]')

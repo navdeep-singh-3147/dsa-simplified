@@ -50,7 +50,7 @@ body.collapsed .side{border-right:0}
 </header>
 <div class="scrim" id="scrim"></div>
 <div class="wrap">
-<aside class="side" id="side" aria-label="Documentation"><div class="sidein"><input class="search" id="search" type="search" placeholder="Search pages and problems" aria-label="Search pages, headings and problems"><div id="hits"></div><nav id="nav"></nav></div></aside>
+<aside class="side" id="side" aria-label="Documentation"><div class="sidein"><input class="search" id="search" type="search" placeholder="Search topics and problems" aria-label="Search pages, problems, tricks and drills. Shortcut: slash"><div id="hits"></div><nav id="nav"></nav></div></aside>
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr);gap:40px;padding:0 max(18px,3.5vw)}
 @media(min-width:1280px){.main{grid-template-columns:minmax(0,1fr) 210px}}
@@ -115,11 +115,8 @@ const li=([id,t,k])=>k?`<li class="hk shut"><div class="hrow"><a href="#${id}" d
 o+=sub?`<div class="grp sub" data-g="${esc(g)}"><button type="button" aria-expanded="true">${esc(sub[0].toUpperCase()+sub.slice(1))}${chev}</button><ol>${ps.map(li).join('')}</ol></div>`:`<div class="grp flat" data-g="${esc(g)}"><ol>${ps.map(li).join('')}</ol></div>`}$('nav').innerHTML=o}
 $('nav').addEventListener('click',e=>{const t=e.target.closest('.tg');if(t){const l=t.closest('.hk');l.classList.toggle('shut');t.setAttribute('aria-expanded',!l.classList.contains('shut'))}});
 $('nav').addEventListener('click',e=>{const b=e.target.closest('.grp>button');if(b){const g=b.parentElement;g.classList.toggle('shut');b.setAttribute('aria-expanded',!g.classList.contains('shut'))}if(e.target.closest('a')&&innerWidth<1024)setNav(false)});
-let HEADS=null,jump=null;$('search').addEventListener('input',async e=>{const q=e.target.value.trim().toLowerCase();if(!HEADS){try{HEADS=await(await fetch('pages/heads.json')).json()}catch(x){HEADS={}}}
-const H=q.length>1?PAGES.flatMap(p=>[...(p.t.toLowerCase().includes(q)?[[p,'']]:[]),...(HEADS[p.id]||[]).filter(h=>h.toLowerCase().includes(q)).map(h=>[p,h])]).slice(0,24):[];
-$('nav').hidden=q.length>1;const X=q.length>1?(HEADS._open||[]).filter(x=>x[1].toLowerCase().includes(q)).slice(0,8):[];$('hits').innerHTML=q.length>1?(H.length+X.length?X.map(x=>`<a href="#problems" data-lab="${x[0]}">${esc(x[1])}<small>Problem</small></a>`).join('')+H.map(([p,h])=>`<a href="#${p.id}" data-h="${esc(h)}">${esc(h||p.t)}${h?`<small>${esc(p.t)}</small>`:''}</a>`).join(''):'<p>No page, heading or problem matches.</p>'):''});
-$('hits').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;if(a.dataset.lab){if(innerWidth<1024)setNav(false);return}jump=a.dataset.h||null;if(innerWidth<1024)setNav(false);if(location.hash===a.getAttribute('href')){e.preventDefault();land()}});
-const land=()=>{if(!jump)return;const h=[...document.querySelectorAll('#art h2,#art h3,#art h4.lt')].find(x=>x.dataset.src===jump);jump=null;if(h){const c=h.closest('.sec');if(c&&h.tagName==='H3'&&!c.classList.contains('open')&&$('art').classList.contains('storyonly'))c.querySelector('.opn').click();h.scrollIntoView()}};
+/*SEARCH*/
+const land=()=>{if(!jump)return;const h=[...document.querySelectorAll('#art h2,#art h3,#art h4.lt,#art .trick h4')].find(x=>x.dataset.src===jump);jump=null;if(h){const c=h.closest('.sec');if(c&&h.tagName==='H3'&&!c.classList.contains('open')&&$('art').classList.contains('storyonly'))c.querySelector('.opn').click();h.scrollIntoView()}};
 /* sidebar: collapse on desktop, drawer on mobile */
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 if(store.get('gsd-collapsed')==='1')document.body.classList.add('collapsed');

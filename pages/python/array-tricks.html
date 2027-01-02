@@ -17,7 +17,7 @@ for i, price in enumerate(prices):              # how you use it
 0 30
 1 45
 2 20</code></pre></div>
-<div class="trick" ><h4>Trick: zip(a, a[1:]) gives all neighbours</h4><p>It never runs past the end. "Is it sorted?" becomes <code>all(x &lt;= y for x, y in zip(a, a[1:]))</code>. The slice is a copy, so it uses O(n) space.</p></div>
+<div class="trick" ><h4 data-src="zip(a, a[1:]) gives all neighbours">Trick: zip(a, a[1:]) gives all neighbours</h4><p>It never runs past the end. "Is it sorted?" becomes <code>all(x &lt;= y for x, y in zip(a, a[1:]))</code>. The slice is a copy, so it uses O(n) space.</p></div>
 <h2>Slices</h2>
 <div class="io"><pre data-lang="python" data-file="a[start:stop:step], where stop is not included"><code>a = [10, 20, 30, 40, 50]
 print(a[:2], a[2:])      # first 2, everything after them
@@ -33,14 +33,14 @@ print(a)</code></pre><pre data-lang="out" data-file="Output"><code>[10, 20] [30,
 [40, 50]
 [10, 0, 40, 50]</code></pre></div>
 <p><code>a[i:j]</code> has exactly <code>j - i</code> items, because <code>stop</code> is not included. That makes window lengths easy.</p>
-<div class="trick" ><h4>Trick: a[-0:] is the whole list</h4><p><code>a[-k:]</code> gives the last <code>k</code> items, but with <code>k = 0</code> it gives everything, because <code>-0</code> is <code>0</code>. Use <code>a[len(a) - k:]</code> when <code>k</code> can be 0.</p></div>
+<div class="trick" ><h4 data-src="a[-0:] is the whole list">Trick: a[-0:] is the whole list</h4><p><code>a[-k:]</code> gives the last <code>k</code> items, but with <code>k = 0</code> it gives everything, because <code>-0</code> is <code>0</code>. Use <code>a[len(a) - k:]</code> when <code>k</code> can be 0.</p></div>
 <h2>Swap and unpack</h2>
 <div class="io"><pre data-lang="python" data-file="No temporary variable needed"><code>a = [1, 2, 3]
 a[0], a[2] = a[2], a[0]
 first, *rest = a
 *start, last = a
 print(a, first, rest, start, last)</code></pre><pre data-lang="out" data-file="Output"><code>[3, 2, 1] 3 [2, 1] [3, 2] 1</code></pre></div>
-<div class="trick" ><h4>Trick: Python works out the right side first, then assigns from left to right</h4><p><code>a, b = b, a + b</code> is safe. But <code>nums[i], nums[nums[i]] = nums[nums[i]], nums[i]</code> is a bug: <code>nums[i]</code> has already changed when Python looks for the second place. Save the index first: <code>j = nums[i]</code>.</p></div>
+<div class="trick" ><h4 data-src="Python works out the right side first, then assigns from left to right">Trick: Python works out the right side first, then assigns from left to right</h4><p><code>a, b = b, a + b</code> is safe. But <code>nums[i], nums[nums[i]] = nums[nums[i]], nums[i]</code> is a bug: <code>nums[i]</code> has already changed when Python looks for the second place. Save the index first: <code>j = nums[i]</code>.</p></div>
 <h2>Sort with a key</h2>
 <div class="io"><pre data-lang="python" data-file="Sort by any rule"><code>docs = [("intro", 0.71), ("pricing", 0.93), ("faq", 0.71)]
 print(sorted(docs, key=lambda d: d[1], reverse=True))    # by score, best first
@@ -66,7 +66,7 @@ for word in ["ant", "bee", "ape"]:
 print(dict(groups))</code></pre><pre data-lang="out" data-file="Output"><code>Counter({'cat': 2, 'dog': 1}) 0 [('cat', 2)]
 {'a': ['ant', 'ape'], 'b': ['bee']}</code></pre></div>
 <p>Without imports, <code>d[x] = d.get(x, 0) + 1</code> counts just as well.</p>
-<div class="trick" ><h4>Trick: Reading a defaultdict creates the key</h4><p><code>if d[x]:</code> adds <code>x</code> to a <code>defaultdict</code>. Use <code>if x in d:</code> when you only want to check. <code>Counter</code> does not have this problem.</p></div>
+<div class="trick" ><h4 data-src="Reading a defaultdict creates the key">Trick: Reading a defaultdict creates the key</h4><p><code>if d[x]:</code> adds <code>x</code> to a <code>defaultdict</code>. Use <code>if x in d:</code> when you only want to check. <code>Counter</code> does not have this problem.</p></div>
 <h2>Running totals, best values and binary search</h2>
 <div class="io"><pre data-lang="python" data-file="accumulate, any, all, bisect"><code>from itertools import accumulate
 from bisect import bisect_left, bisect_right
@@ -119,7 +119,7 @@ True True
 print(-1 % 5)</code></pre><pre data-lang="out" data-file="Output"><code>3 -4 -3
 4</code></pre></div>
 <p><code>//</code> rounds down, so <code>-7 // 2</code> is −4. <code>int()</code> cuts towards zero. The remainder <code>%</code> takes the sign of the right number, so <code>-1 % 5</code> is 4. That is useful for circles:</p>
-<div class="trick" ><h4>Trick: % makes an array circular</h4><p><code>a[(i + 1) % n]</code> goes from the last item back to the first, and <code>a[(i - 1) % n]</code> goes from the first to the last.</p></div>
+<div class="trick" ><h4 data-src="% makes an array circular">Trick: % makes an array circular</h4><p><code>a[(i + 1) % n]</code> goes from the last item back to the first, and <code>a[(i - 1) % n]</code> goes from the first to the last.</p></div>
 <h2>Default values that remember</h2>
 <div class="io"><pre data-lang="python" data-file="The list is created once, not per call"><code>def add(x, items=[]):
     items.append(x)

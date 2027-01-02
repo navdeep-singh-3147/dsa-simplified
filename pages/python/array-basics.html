@@ -146,7 +146,7 @@ b = [1, 2]
 fails(b)
 print("fails:", b)</code></pre><pre data-lang="out" data-file="Output"><code>works: [2, 4]
 fails: [1, 2]</code></pre></div>
-<div class="trick" ><h4>Trick: nums[:] = ... changes the caller's list</h4><p>When the question says "in place", <code>nums = ...</code> fails silently, because it only moves your local name. Write <code>nums[:] = ...</code>, or change single items.</p></div>
+<div class="trick" ><h4 data-src="nums[:] = ... changes the caller&#x27;s list">Trick: nums[:] = ... changes the caller's list</h4><p>When the question says "in place", <code>nums = ...</code> fails silently, because it only moves your local name. Write <code>nums[:] = ...</code>, or change single items.</p></div>
 <h2>The 2D list trap</h2>
 <div class="io"><pre data-lang="python" data-file="Never build a grid like this"><code>bad = [[0] * 3] * 2          # the same row, twice
 bad[0][0] = 7

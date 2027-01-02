@@ -20,7 +20,7 @@ print([x if x &gt; 0 else 0 for x in nums])        # at the front: every item st
 print([x for row in rows for x in row])                    # for row ...: for x in row: ...
 print([[r * c for c in range(1, 4)] for r in range(1, 3)]) # a list of lists</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2, 3]
 [[1, 2, 3], [2, 4, 6]]</code></pre></div>
-<div class="trick" ><h4>Trick: Stop at two</h4><p>More than two <code>for</code> or a long condition: write a normal loop. Interviewers like short code only as long as they can read it.</p></div>
+<div class="trick" ><h4 data-src="Stop at two">Trick: Stop at two</h4><p>More than two <code>for</code> or a long condition: write a normal loop. Interviewers like short code only as long as they can read it.</p></div>
 <p><code>:=</code> gives a name to a value in the middle of an expression. So an expensive function runs only once:</p>
 <div class="io"><pre data-lang="python" data-file="The walrus"><code>slow = lambda x: x * x - 4
 print([y for x in range(5) if (y := slow(x)) &gt; 0])</code></pre><pre data-lang="out" data-file="Output"><code>[5, 12]</code></pre></div>
@@ -79,7 +79,7 @@ Counter({'a': 1}) Counter({'b': 1})
 {'t': ['tea', 'toy'], 'c': ['cup']}
 [2, 3]
 3 Point(x=1, y=2)</code></pre></div>
-<div class="trick" ><h4>Trick: defaultdict also creates keys when you only look</h4><p><code>if d["x"]:</code> makes the key "x". To look without creating it, write <code>d.get("x")</code> or <code>"x" in d</code>.</p></div>
+<div class="trick" ><h4 data-src="defaultdict also creates keys when you only look">Trick: defaultdict also creates keys when you only look</h4><p><code>if d["x"]:</code> makes the key "x". To look without creating it, write <code>d.get("x")</code> or <code>"x" in d</code>.</p></div>
 <h2>Dict tricks</h2>
 <div class="io"><pre data-lang="python" data-file="Small things that save time"><code>d = {"a": 1}
 print(d.get("b", 0), d.setdefault("b", []), d)          # setdefault also stores the value

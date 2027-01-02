@@ -54,7 +54,7 @@ print(list(map(lambda a, b: a + b, [1, 2], [10, 20])))         # map can take tw
 [3, 4, 6]
 24
 [11, 22]</code></pre></div>
-<div class="trick" ><h4>Trick: map for a function that exists, comprehension for the rest</h4><p><code>list(map(int, line.split()))</code> is short and clear. <code>map(lambda x: x * 2, xs)</code> is longer than the comprehension. Say this rule when they ask which one is better.</p></div>
+<div class="trick" ><h4 data-src="map for a function that exists, comprehension for the rest">Trick: map for a function that exists, comprehension for the rest</h4><p><code>list(map(int, line.split()))</code> is short and clear. <code>map(lambda x: x * 2, xs)</code> is longer than the comprehension. Say this rule when they ask which one is better.</p></div>
 <h3>They are lazy</h3>
 <p><code>map</code>, <code>filter</code>, <code>zip</code> and <code>enumerate</code> compute nothing until you ask. They return an <a href="#pa-iter">iterator</a>, which is empty after one pass.</p>
 <div class="io"><pre data-lang="python" data-file="Used up"><code>m = map(str.upper, ["a", "b"])
@@ -78,7 +78,7 @@ print(max(counts, key=counts.get))                            # the key with the
 ['A', 'b', 'c']
 ('Ann', 31)
 y</code></pre></div>
-<div class="trick" ><h4>Trick: A tuple as key, and a minus for "down"</h4><p>Python compares tuples from left to right. So the most important thing comes first. The minus works only for numbers.</p></div>
+<div class="trick" ><h4 data-src="A tuple as key, and a minus for &quot;down&quot;">Trick: A tuple as key, and a minus for "down"</h4><p>Python compares tuples from left to right. So the most important thing comes first. The minus works only for numbers.</p></div>
 <p><strong>Two texts in different directions?</strong> Sort twice, and begin with the less important one. Equal items keep their order, because the sort is <button type="button" class="tm" data-n="Stable sort" data-x="Items that compare as equal keep their original order.">stable</button>.</p>
 <div class="io"><pre data-lang="python" data-file="City up, name down"><code>rows = [("Rome", "Ann"), ("Oslo", "Bob"), ("Rome", "Cat")]
 rows.sort(key=lambda r: r[1], reverse=True)      # first the less important key
