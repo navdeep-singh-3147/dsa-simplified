@@ -237,7 +237,7 @@ take    put at the end    queue after it    written
 3       -                 empty             4 2 6 1 3
 ```
 
-Look at the third line: 1 and 3 wait behind 6. That is why level 2 is finished before level 3 begins.
+Look at the line "take 2": 1 and 3 wait behind 6. That is why level 2 is finished before level 3 begins.
 
 @trace level_queue.py | Level order with a queue
 hide: q, root
@@ -324,7 +324,7 @@ def post(n):
 print(pre(root), ino(root), post(root), sep="\n")
 ```
 
-These short versions copy lists with `+`. For a clean O(n), use one shared list and `append`, as in the solutions below. Another good form is a generator:
+These short versions copy lists with `+`. For a clean O(n), use one shared list and `append`, as in the solutions above. Another good form is a generator:
 
 ```python run A generator, good for stopping early
 def walk(n):
