@@ -75,6 +75,7 @@ src/python/topics/*.txt   problems and drills from linked lists on, one file for
 src/python/*.txt          problems, solutions, dry runs and drills of arrays, binary search and strings
 tools/build.py            builds and tests everything
 tools/nav.py              sidebar: languages, topics and page order
+tools/names.py            other names for the search (LeetCode titles, short names)
 ```
 
 ## Change a page

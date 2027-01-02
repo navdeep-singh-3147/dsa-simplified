@@ -15,7 +15,7 @@
 load("5")
 load("x")</code></pre><pre data-lang="out" data-file="Output"><code>fine, done
 no number, done</code></pre></div>
-<div class="trick" ><h4 data-src="Catch little, and catch it late">Trick: Catch little, and catch it late</h4><p>Put only the line that can fail into <code>try</code>, and name the error. Catch it where you can <strong>do</strong> something about it. If you cannot, let it go up.</p></div>
+<div class="trick" ><h4>Trick: Catch little, and catch it late</h4><p>Put only the line that can fail into <code>try</code>, and name the error. Catch it where you can <strong>do</strong> something about it. If you cannot, let it go up.</p></div>
 <h2>Your own errors</h2>
 <div class="io"><pre data-lang="python" data-file="A cause that is not lost"><code>class ConfigError(Exception):
     """The settings are wrong."""
@@ -49,7 +49,7 @@ class Embedder(Protocol):                       # anything that has this method 
 print(top({"a": 0.2, "b": 0.9}, 1), find(["x", "yy"], lambda n: len(n) &gt; 1))
 print(top.__annotations__["k"])</code></pre><pre data-lang="out" data-file="Output"><code>[('b', 0.9)] yy
 &lt;class 'int'&gt;</code></pre></div>
-<div class="trick" ><h4 data-src="Take the general, return the exact">Trick: Take the general, return the exact</h4><p>Accept <code>Iterable</code> or <code>Sequence</code>, so that lists, tuples and generators fit. Return <code>list</code> or <code>dict</code>, so that the caller knows what to expect.</p></div>
+<div class="trick" ><h4>Trick: Take the general, return the exact</h4><p>Accept <code>Iterable</code> or <code>Sequence</code>, so that lists, tuples and generators fit. Return <code>list</code> or <code>dict</code>, so that the caller knows what to expect.</p></div>
 <p>Python does not check the types while running. For data from outside, such as the answer of a model, use Pydantic or <a href="#pt-agent">check it yourself</a>.</p>
 <h2>Tests</h2>
 <p>In an interview, three <code>assert</code> lines are enough. In a project, use <code>pytest</code>:</p>

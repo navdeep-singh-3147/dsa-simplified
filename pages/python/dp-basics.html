@@ -17,7 +17,7 @@ def climb(n):
     return 1 if n &lt;= 1 else climb(n - 1) + climb(n - 2)
 
 print(climb(90))</code></pre><pre data-lang="out" data-file="Output"><code>4660046610375530309</code></pre></div>
-<div class="trick" ><h4 data-src="Start with @cache">Trick: Start with @cache</h4><p>Write the plain recursion, and put <code>@cache</code> above it. This is already a correct solution with the best time. Then offer to turn it into a table. Most interviewers accept this order.</p></div>
+<div class="trick" ><h4>Trick: Start with @cache</h4><p>Write the plain recursion, and put <code>@cache</code> above it. This is already a correct solution with the best time. Then offer to turn it into a table. Most interviewers accept this order.</p></div>
 <h2>Five steps for every problem</h2>
 <ol class="walk">
 <li><strong>Question.</strong> Say in one sentence what <code>f(i)</code> means. "f(i) is the number of ways to reach stair i."</li>
@@ -26,7 +26,7 @@ print(climb(90))</code></pre><pre data-lang="out" data-file="Output"><code>46600
 <li><strong>Start.</strong> The smallest cases: "f(0) = 1, f(1) = 1."</li>
 <li><strong>Order and answer.</strong> Small to large. The answer is f(n).</li>
 </ol>
-<div class="trick" ><h4 data-src="Ask about the last step">Trick: Ask about the last step</h4><p>Not "what do I do first?" but "what was the last thing that happened?". The last coin, the last house, the last letters. This one question gives you the formula in most problems.</p></div>
+<div class="trick" ><h4>Trick: Ask about the last step</h4><p>Not "what do I do first?" but "what was the last thing that happened?". The last coin, the last house, the last letters. This one question gives you the formula in most problems.</p></div>
 <h2>What does it cost?</h2>
 <p><strong>Number of different questions × work for one question.</strong> The stairs have n questions with O(1) work: O(n). A table with m rows and n columns and O(1) work is O(m · n).</p>
 <h2>Memoization or a table?</h2>

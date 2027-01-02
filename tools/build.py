@@ -202,7 +202,7 @@ def page(p):
                 q.append({'t':int(d['T']),**({'c':CODE[int(d['C'])]} if 'C' in d else {}),**{x.lower():mi(d[x]) for x in 'QWSN'}})
             return H('<div id="mockUI"></div><script type="application/json" id="ivData">'+json.dumps(q,ensure_ascii=False).replace('</','<\\/')+'</script>')
         if c=='trick':
-            TRICKS.append((pid,h,b.strip()));return H(f'<div class="trick" ><h4 data-src="{esc(plain(mi(h)))}">Trick: {mi(h)}</h4>{md(b)}</div>')
+            TRICKS.append((pid,h,b.strip()));return H(f'<div class="trick" ><h4>Trick: {mi(h)}</h4>{md(b)}</div>')
         if c=='steps':return H(re.sub('<ol>','<ol class="walk">',md(b),count=1))
         if c=='refs':return H(re.sub('<ol>','<ol class="refs">',md(b),count=1))
         if c=='more':return H(f'<details class="qa more"><summary><span>{esc(h)}</span></summary><div>{md(b)}</div></details>')

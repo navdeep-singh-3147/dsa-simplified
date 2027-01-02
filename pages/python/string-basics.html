@@ -13,7 +13,7 @@ print("T" + s[1:])          # build a new string instead</code></pre><pre data-l
 error: 'str' object does not support item assignment
 Token</code></pre></div>
 <p>This is called <strong><button type="button" class="tm" data-n="Immutable" data-x="It cannot be changed after it was made. Every change builds a new one.">immutable</button></strong>: every "change" builds a new string. So a method such as <code>s.upper()</code> returns a new one, and <code>s</code> stays as it was.</p>
-<div class="trick" ><h4 data-src="The result of a string method must be stored">Trick: The result of a string method must be stored</h4><p><code>s.strip()</code> alone does nothing visible. Write <code>s = s.strip()</code>. The same holds for <code>replace</code>, <code>lower</code> and <code>upper</code>.</p></div>
+<div class="trick" ><h4>Trick: The result of a string method must be stored</h4><p><code>s.strip()</code> alone does nothing visible. Write <code>s = s.strip()</code>. The same holds for <code>replace</code>, <code>lower</code> and <code>upper</code>.</p></div>
 <h2>What each operation costs</h2>
 <table class="stack">
 <thead>

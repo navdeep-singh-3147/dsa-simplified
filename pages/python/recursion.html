@@ -33,7 +33,7 @@ total([4, 7, 1])</code></pre><pre data-lang="out" data-file="Output"><code>total
     returns 7 + ... = 8
 returns 4 + ... = 12</code></pre></div>
 <p>Read the output from top to bottom. The calls go down until the base case, then the results come back up.</p>
-<div class="trick" ><h4 data-src="Trust the smaller call">Trick: Trust the smaller call</h4><p>Do not follow every call in your head. Assume that <code>total(nums[1:])</code> returns the right sum, and only check: is my step right, and does the input get smaller? This is how you write recursion in an interview.</p></div>
+<div class="trick" ><h4>Trick: Trust the smaller call</h4><p>Do not follow every call in your head. Assume that <code>total(nums[1:])</code> returns the right sum, and only check: is my step right, and does the input get smaller? This is how you write recursion in an interview.</p></div>
 <h2>Three questions that write the function</h2>
 <table class="stack">
 <thead>
@@ -110,7 +110,7 @@ def fib(n):
     return fib(n - 1) + fib(n - 2)
 
 print(fib(40), fib.cache_info())</code></pre><pre data-lang="out" data-file="Output"><code>102334155 CacheInfo(hits=38, misses=41, maxsize=None, currsize=41)</code></pre></div>
-<div class="trick" ><h4 data-src="Same input twice? Add a cache">Trick: Same input twice? Add a cache</h4><p>Write the plain recursion first. If the same input appears again, put <code>@lru_cache(maxsize=None)</code> above it. Arguments must be hashable, so pass indexes and not lists.</p></div>
+<div class="trick" ><h4>Trick: Same input twice? Add a cache</h4><p>Write the plain recursion first. If the same input appears again, put <code>@lru_cache(maxsize=None)</code> above it. Arguments must be hashable, so pass indexes and not lists.</p></div>
 <h2>Try all choices</h2>
 <p>Recursion can also go through every selection. For each number there are two choices: leave it out or take it.</p>
 <div class="io"><pre data-lang="python" data-file="All selections of a list"><code>def subsets(nums):
@@ -187,7 +187,7 @@ print(subsets([1, 2, 3]))</code></pre><pre data-lang="out" data-file="Output"><c
 </tr>
 </tbody>
 </table>
-<div class="trick" ><h4 data-src="Slices in recursion are expensive">Trick: Slices in recursion are expensive</h4><p><code>total(nums[1:])</code> copies the rest in every call. The copies all wait on the stack, so time and space become O(n²). Pass an index instead: <code>total(nums, i + 1)</code>.</p></div>
+<div class="trick" ><h4>Trick: Slices in recursion are expensive</h4><p><code>total(nums[1:])</code> copies the rest in every call. The copies all wait on the stack, so time and space become O(n²). Pass an index instead: <code>total(nums, i + 1)</code>.</p></div>
 <h2>The depth limit</h2>
 <p>Python stops after about 1,000 open calls with a <code>RecursionError</code>. A list with 10,000 numbers breaks <code>total</code>. You can raise the limit with <code>sys.setrecursionlimit</code>, but it is safer to use a loop with your own stack:</p>
 <div class="io"><pre data-lang="python" data-file="Recursion without recursion"><code>def flatten(items):

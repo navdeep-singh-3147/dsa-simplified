@@ -116,7 +116,7 @@ o+=sub?`<div class="grp sub" data-g="${esc(g)}"><button type="button" aria-expan
 $('nav').addEventListener('click',e=>{const t=e.target.closest('.tg');if(t){const l=t.closest('.hk');l.classList.toggle('shut');t.setAttribute('aria-expanded',!l.classList.contains('shut'))}});
 $('nav').addEventListener('click',e=>{const b=e.target.closest('.grp>button');if(b){const g=b.parentElement;g.classList.toggle('shut');b.setAttribute('aria-expanded',!g.classList.contains('shut'))}if(e.target.closest('a')&&innerWidth<1024)setNav(false)});
 /*SEARCH*/
-const land=()=>{if(!jump)return;const h=[...document.querySelectorAll('#art h2,#art h3,#art h4.lt,#art .trick h4')].find(x=>x.dataset.src===jump);jump=null;if(h){const c=h.closest('.sec');if(c&&h.tagName==='H3'&&!c.classList.contains('open')&&$('art').classList.contains('storyonly'))c.querySelector('.opn').click();h.scrollIntoView()}};
+const land=()=>{if(!jump)return;const h=[...document.querySelectorAll('#art h2,#art h3,#art h4.lt,#art .trick h4')].find(x=>(x.dataset.src||x.textContent.replace(/^Trick: /,''))===jump);jump=null;if(h){const c=h.closest('.sec');if(c&&h.tagName==='H3'&&!c.classList.contains('open')&&$('art').classList.contains('storyonly'))c.querySelector('.opn').click();h.scrollIntoView()}};
 /* sidebar: collapse on desktop, drawer on mobile */
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 if(store.get('gsd-collapsed')==='1')document.body.classList.add('collapsed');

@@ -63,8 +63,8 @@ print(heapq.nsmallest(2, [5, 1, 4, 2]), heapq.nlargest(2, [5, 1, 4, 2]))</code><
 </tr>
 </tbody>
 </table>
-<div class="trick" ><h4 data-src="Python has only a min heap">Trick: Python has only a min heap</h4><p>For a max heap, store negative numbers: <code>heappush(h, -x)</code>, and read with <code>-h[0]</code>. For pairs, use <code>(-score, name)</code>.</p></div>
-<div class="trick" ><h4 data-src="Three parts in an entry">Trick: Three parts in an entry</h4><p>Use <code>(priority, number, object)</code>. The number (a counter) decides when two priorities are equal. Without it, Python compares the objects and raises a TypeError. It also keeps the order of arrival.</p></div>
+<div class="trick" ><h4>Trick: Python has only a min heap</h4><p>For a max heap, store negative numbers: <code>heappush(h, -x)</code>, and read with <code>-h[0]</code>. For pairs, use <code>(-score, name)</code>.</p></div>
+<div class="trick" ><h4>Trick: Three parts in an entry</h4><p>Use <code>(priority, number, object)</code>. The number (a counter) decides when two priorities are equal. Without it, Python compares the objects and raises a TypeError. It also keeps the order of arrival.</p></div>
 <h2>How push and pop work</h2>
 <ul>
 <li><strong>Push:</strong> put the new value at the end. While it is smaller than its parent, swap both. It rises.</li>

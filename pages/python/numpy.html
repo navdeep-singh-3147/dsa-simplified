@@ -21,7 +21,7 @@ print(x.sum(axis=1, keepdims=True).shape)</code></pre><pre data-lang="out" data-
 [5. 7. 9.]
 [ 6. 15.]
 (2, 1)</code></pre></div>
-<div class="trick" ><h4 data-src="The axis you name is the one that disappears">Trick: The axis you name is the one that disappears</h4><p><code>(2, 3)</code> summed over <code>axis=0</code> gives <code>(3,)</code>. Over <code>axis=1</code> it gives <code>(2,)</code>. So for "one value per row", name the column axis: <code>axis=1</code>.</p></div>
+<div class="trick" ><h4>Trick: The axis you name is the one that disappears</h4><p><code>(2, 3)</code> summed over <code>axis=0</code> gives <code>(3,)</code>. Over <code>axis=1</code> it gives <code>(2,)</code>. So for "one value per row", name the column axis: <code>axis=1</code>.</p></div>
 <h2>Broadcasting</h2>
 <p>NumPy can combine arrays with different shapes. It compares the shapes <strong>from the right</strong>. Two sizes fit if they are equal or if one of them is 1. Missing sizes count as 1.</p>
 <pre data-lang="text" data-file="Do these shapes fit?"><code>(4, 3)  and     (3,)      -&gt;  (4, 3)      yes: 3 = 3
@@ -41,7 +41,7 @@ print(x / length)</code></pre><pre data-lang="out" data-file="Output"><code>erro
 [[0.6 0.8]
  [0.6 0.8]
  [0.  1. ]]</code></pre></div>
-<div class="trick" ><h4 data-src="keepdims=True keeps the shape usable">Trick: keepdims=True keeps the shape usable</h4><p>After <code>sum</code>, <code>max</code> or <code>norm</code> along an axis, <code>keepdims=True</code> leaves a 1 in its place, so the result fits the original again. It is worst when the array is square: then the wrong version gives no error, only wrong numbers.</p></div>
+<div class="trick" ><h4>Trick: keepdims=True keeps the shape usable</h4><p>After <code>sum</code>, <code>max</code> or <code>norm</code> along an axis, <code>keepdims=True</code> leaves a 1 in its place, so the result fits the original again. It is worst when the array is square: then the wrong version gives no error, only wrong numbers.</p></div>
 <h2>Build a new axis with None</h2>
 <p><code>a[:, None]</code> adds a direction of size 1. It is the standard way to compare <strong>everything with everything</strong>:</p>
 <div class="io"><pre data-lang="python" data-file="All differences between two lists"><code>import numpy as np
@@ -63,7 +63,7 @@ print(s)</code></pre><pre data-lang="out" data-file="Output"><code>[0.9 0.5 0.7]
 [0 1 1 1]
 [1 3]
 [0.2 0.9 0.  0. ]</code></pre></div>
-<div class="trick" ><h4 data-src="Use &amp; with brackets, not &quot;and&quot;">Trick: Use &amp; with brackets, not "and"</h4><p><code>a &gt; 0 and a &lt; 5</code> raises "The truth value of an array ... is ambiguous". Write <code>(a &gt; 0) &amp; (a &lt; 5)</code>. The brackets are needed.</p></div>
+<div class="trick" ><h4>Trick: Use &amp; with brackets, not "and"</h4><p><code>a &gt; 0 and a &lt; 5</code> raises "The truth value of an array ... is ambiguous". Write <code>(a &gt; 0) &amp; (a &lt; 5)</code>. The brackets are needed.</p></div>
 <h2>View or copy?</h2>
 <div class="io"><pre data-lang="python" data-file="A slice shares its memory"><code>import numpy as np
 a = np.arange(5)
@@ -118,7 +118,7 @@ print("safe:  ", softmax(x).round(4))</code></pre><pre data-lang="out" data-file
 safe:   [[0.2689 0.7311]]</code></pre></div>
 <p><code>exp(1000)</code> is larger than the largest number that fits, so it becomes infinity. Infinity divided by infinity gives <code>nan</code>, "not a number".</p>
 <p><strong>Watch the best solution run:</strong></p><div class="w tr"><header>Softmax that does not overflow<small>Dry run · step through the code</small></header><div class="wb"></div><script type="application/json">{"title":"Softmax that does not overflow","file":"softmax.py","code":"import numpy as np\n\ndef softmax(x):\n    e = np.exp(x - x.max(axis=1, keepdims=True))\n    return e / e.sum(axis=1, keepdims=True)","runs":[{"steps":[{"l":4,"n":"Take the largest number of each row away first. Now nothing is above 0, so `exp` is at most 1 and cannot overflow.","v":[["x",{"g":[["1","2","3"]]}],["e",{"g":[["0.14","0.37","1"]]}],["x - largest of the row",{"g":[["-2","-1","0"]]}]]},{"l":5,"n":"Divide each row by its sum. The sums are [1.5]. After that, each row adds up to 1.","v":[["x",{"g":[["1","2","3"]]}],["e",{"g":[["0.14","0.37","1"]]}],["x - largest of the row",{"g":[["-2","-1","0"]]}]]}],"res":"[[0.09, 0.24, 0.67]]","tab":null,"call":"softmax(np.array([[1., 2., 3.]]))","label":"One row"},{"steps":[{"l":4,"n":"Take the largest number of each row away first. Now nothing is above 0, so `exp` is at most 1 and cannot overflow.","v":[["x",{"g":[["1000","1000"],["0","-1000"]]}],["e",{"g":[["1","1"],["1","0"]]}],["x - largest of the row",{"g":[["0","0"],["0","-1000"]]}]]},{"l":5,"n":"Divide each row by its sum. The sums are [2.0, 1.0]. After that, each row adds up to 1.","v":[["x",{"g":[["1000","1000"],["0","-1000"]]}],["e",{"g":[["1","1"],["1","0"]]}],["x - largest of the row",{"g":[["0","0"],["0","-1000"]]}]]}],"res":"[[0.5, 0.5], [1.0, 0.0]]","tab":null,"call":"softmax(np.array([[1000., 1000.], [0., -1000.]]))","label":"Very large numbers"}]}</script></div>
-<div class="trick" ><h4 data-src="Subtract the maximum before exp">Trick: Subtract the maximum before exp</h4><p>Subtracting the same number from all scores does not change the probabilities, because it cancels at the top and bottom. The largest exponent is then 0, and <code>exp(0) = 1</code> never overflows.</p></div>
+<div class="trick" ><h4>Trick: Subtract the maximum before exp</h4><p>Subtracting the same number from all scores does not change the probabilities, because it cancels at the top and bottom. The largest exponent is then 0, and <code>exp(0) = 1</code> never overflows.</p></div>
 <h2>Worked example 3: all distances</h2>
 <p><strong>Task.</strong> Distances between N points and M centres. This is the inner step of k-means and of nearest neighbours.</p>
 <div class="io"><pre data-lang="python" data-file="From two loops to none"><code>import numpy as np

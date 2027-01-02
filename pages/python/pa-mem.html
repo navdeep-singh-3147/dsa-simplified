@@ -94,7 +94,7 @@ s = set(xs)
 slow = min(timeit.repeat(lambda: 9_999 in xs, number=200, repeat=3))
 fast = min(timeit.repeat(lambda: 9_999 in s, number=200, repeat=3))
 print("the set is more than 50 times faster:", slow &gt; 50 * fast)</code></pre><pre data-lang="out" data-file="Output"><code>the set is more than 50 times faster: True</code></pre></div>
-<div class="trick" ><h4 data-src="Measure, then change one thing">Trick: Measure, then change one thing</h4><p>Say "I would profile first" before you suggest anything. It is the answer that interviewers wait for, and it protects you from making the wrong line faster.</p></div>
+<div class="trick" ><h4>Trick: Measure, then change one thing</h4><p>Say "I would profile first" before you suggest anything. It is the answer that interviewers wait for, and it protects you from making the wrong line faster.</p></div>
 <h2>What costs what?</h2>
 <table class="stack">
 <thead>

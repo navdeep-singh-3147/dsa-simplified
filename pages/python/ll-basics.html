@@ -85,7 +85,7 @@ print(vals(head), node.val)
 node.next = None            # the list is cut after 2
 print(vals(head))</code></pre><pre data-lang="out" data-file="Output"><code>[1, 2, 3] 2
 [1, 2]</code></pre></div>
-<div class="trick" ><h4 data-src="Draw it">Trick: Draw it</h4><p>Draw boxes and arrows for three nodes before you write code. For each line, draw the new arrow and cross out the old one. Interviewers like to see it, and it finds almost every mistake.</p></div>
+<div class="trick" ><h4>Trick: Draw it</h4><p>Draw boxes and arrows for three nodes before you write code. For each line, draw the new arrow and cross out the old one. Interviewers like to see it, and it finds almost every mistake.</p></div>
 <h2>Insert and remove</h2>
 <p>Both need the node <strong>before</strong> the place.</p>
 <pre data-lang="text" data-file="Insert 5 after node"><code>before     node -&gt; 7
@@ -117,7 +117,7 @@ def remove_all(head, x):
     return dummy.next
 
 print(vals(remove_all(ListNode(1, ListNode(1, ListNode(2, ListNode(1)))), 1)))</code></pre><pre data-lang="out" data-file="Output"><code>[2]</code></pre></div>
-<div class="trick" ><h4 data-src="Dummy node">Trick: Dummy node</h4><p>Use it whenever the first node can change: when you remove, merge, or build a list step by step. It removes the special case for the head.</p></div>
+<div class="trick" ><h4>Trick: Dummy node</h4><p>Use it whenever the first node can change: when you remove, merge, or build a list step by step. It removes the special case for the head.</p></div>
 <h2>Doubly linked lists</h2>
 <p>Each node also has an arrow <code>prev</code> to the node before it. Then you can remove a node with O(1) when you hold only that node. The price is a second arrow that you must keep correct. The LRU cache uses this, together with a dict.</p>
 <h2>Common mistakes</h2>

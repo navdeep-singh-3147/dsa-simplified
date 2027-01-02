@@ -12,7 +12,7 @@ print(" | ".join(["a", "b", "c"]))</code></pre><pre data-lang="out" data-file="O
 ['key', 'value=more']
 ['one', 'two']
 a | b | c</code></pre></div>
-<div class="trick" ><h4 data-src="split() and split(&quot; &quot;) are different">Trick: split() and split(" ") are different</h4><p>Without an argument, <code>split()</code> cuts at any run of spaces and drops the empty parts. <code>split(" ")</code> cuts at each single space and keeps empty strings.</p></div>
+<div class="trick" ><h4>Trick: split() and split(" ") are different</h4><p>Without an argument, <code>split()</code> cuts at any run of spaces and drops the empty parts. <code>split(" ")</code> cuts at each single space and keeps empty strings.</p></div>
 <p><code>join</code> needs strings. For numbers, write <code>",".join(map(str, nums))</code>.</p>
 <h2>Turn around</h2>
 <div class="io"><pre data-lang="python" data-file="Three ways to reverse"><code>s = "stream"
@@ -34,7 +34,7 @@ print(not Counter("ab") - Counter("aabbc"))   # is "ab" contained?</code></pre><
 True
 Counter({'a': 1, 'b': 1, 'c': 1})
 True</code></pre></div>
-<div class="trick" ><h4 data-src="Is one text contained in the letters of another?">Trick: Is one text contained in the letters of another?</h4><p><code>not Counter(small) - Counter(large)</code> is true when nothing of <code>small</code> is missing. Subtracting drops zero and negative counts.</p></div>
+<div class="trick" ><h4>Trick: Is one text contained in the letters of another?</h4><p><code>not Counter(small) - Counter(large)</code> is true when nothing of <code>small</code> is missing. Subtracting drops zero and negative counts.</p></div>
 <h2>What kind of character is it?</h2>
 <table class="stack">
 <thead>
@@ -83,7 +83,7 @@ print(s.partition(": "))</code></pre><pre data-lang="out" data-file="Output"><co
 2
 True
 ('error', ': ', 'disk full, error: retry')</code></pre></div>
-<div class="trick" ><h4 data-src="find returns -1, and -1 is true">Trick: find returns -1, and -1 is true</h4><p><code>if s.find("x"):</code> is wrong twice: it fails when <code>x</code> is at position 0, and it succeeds when <code>x</code> is missing. Write <code>if "x" in s:</code>.</p></div>
+<div class="trick" ><h4>Trick: find returns -1, and -1 is true</h4><p><code>if s.find("x"):</code> is wrong twice: it fails when <code>x</code> is at position 0, and it succeeds when <code>x</code> is missing. Write <code>if "x" in s:</code>.</p></div>
 <p><code>index</code> does the same as <code>find</code>, but raises an error when nothing is found.</p>
 <h2>Replace many characters at once</h2>
 <div class="io"><pre data-lang="python" data-file="translate"><code>table = str.maketrans("0OIl", "ooll", ".,!?")        # from, to, delete
@@ -110,7 +110,7 @@ print(re.findall(r"[a-z]+|\d+", "abc12de3"))</code></pre><pre data-lang="out" da
 too many spaces
 ['a', 'b', 'c']
 ['abc', '12', 'de', '3']</code></pre></div>
-<div class="trick" ><h4 data-src="Show the pattern, then offer the loop">Trick: Show the pattern, then offer the loop</h4><p>In a practical round, a regular expression is often the right tool. In a classic round, the interviewer usually wants to see the loop. Ask: "May I use re, or shall I read it step by step?"</p></div>
+<div class="trick" ><h4>Trick: Show the pattern, then offer the loop</h4><p>In a practical round, a regular expression is often the right tool. In a classic round, the interviewer usually wants to see the loop. Ask: "May I use re, or shall I read it step by step?"</p></div>
 <p><code>re.match</code> looks only at the start of the text, <code>re.search</code> everywhere.</p>
 <h2>Sort words</h2>
 <div class="io"><pre data-lang="python" data-file="Keys for sorting"><code>words = ["pear", "fig", "apple", "kiwi"]
