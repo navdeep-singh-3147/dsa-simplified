@@ -7,7 +7,7 @@ lead: Read this on the morning of the interview. Each line links to the page tha
 | [Pre-, in-, post-order](#tr-walk) | The node before, between, or after its sides | O(n), O(h) |
 | [Ask both children](#tr-dfs) | Empty case, two calls, one line that joins | O(n), O(h) |
 | [Paths](#tr-path) | Store left + right, return the better side | O(n), O(h) |
-| [Level by level](#tr-bfs) | Queue, and `range(len(q))` for one level | O(n), O(w) |
+| [Level order traversal](#tr-bfs) | Queue, and `range(len(q))` for one level | O(n), O(w) |
 | [Search tree](#tr-bst) | One comparison, one side. In-order is sorted | O(h) |
 | [Check a search tree](#tr-bst) | Pass low and high down | O(n), O(h) |
 | [Build](#tr-build) | Root, then left, then right | O(n) |

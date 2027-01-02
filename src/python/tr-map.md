@@ -28,7 +28,7 @@ tr-ai | Decision tree | The best split of the data
 | "depth", "height", "balanced", "same", "mirror" | [Ask both children](#tr-dfs) |
 | "longest path", "maximum path sum" | [Return one, store one](#tr-path) |
 | "path with the sum k" | [Running sum going down](#tr-path) |
-| "level", "side view", "zigzag", "nearest leaf" | [Level by level](#tr-bfs) |
+| "level", "side view", "zigzag", "nearest leaf" | [Level order traversal](#tr-bfs) |
 | "in-order", "without recursion", "O(1) memory" | [Traversals](#tr-walk) |
 | "k-th smallest", "sorted", "search tree" | [In-order walk](#tr-bst) |
 | "insert", "delete", "iterator", "two values swapped" | [Work with a search tree](#tr-ops) |

@@ -25,7 +25,7 @@
 <td>O(n), O(h)</td>
 </tr>
 <tr>
-<td><a href="#tr-bfs">Level by level</a></td>
+<td><a href="#tr-bfs">Level order traversal</a></td>
 <td>Queue, and <code>range(len(q))</code> for one level</td>
 <td>O(n), O(w)</td>
 </tr>
@@ -82,6 +82,11 @@
 <li><strong>The name tells you where the node is.</strong> <strong>Pre</strong> = the node is before its children. <strong>In</strong> = in the middle. <strong>Post</strong> = after. Left always comes before right. So you never have to learn the orders by heart. <a href="#tr-walk">Open</a></li>
 <li><strong>Go left, take one, go right.</strong> Say it while you write: <code>while node: push, go left</code>, then <code>pop and use</code>, then <code>node = node.right</code>. The outer condition is <code>while node or stack</code>. With only <code>while stack</code>, the loop does not start. <a href="#tr-walk">Open</a></li>
 </ul>
+<h3>Level order traversal</h3>
+<ul>
+<li><strong>The length marks the end of the level.</strong> At the start of a round, the queue holds exactly one level. So take <code>len(q)</code> nodes. You need no second queue and no marks. <a href="#tr-bfs">Open</a></li>
+<li><strong>Two lists in place of a queue.</strong> <code>level = [c for n in level for c in (n.left, n.right) if c]</code> does one round in one line. It is as fast as a queue and easy to read. <a href="#tr-bfs">Open</a></li>
+</ul>
 <h3>Which pattern do I use?</h3>
 <ul>
 <li><strong>Say what the function returns.</strong> Before you write, say one sentence: "depth(node) returns the number of levels below and including node." Most wrong tree solutions mix up what is returned and what is stored. <a href="#tr-map">Open</a></li>
@@ -97,11 +102,6 @@
 <li><strong>Cut off what does harm.</strong> <code>max(0, side)</code> means "take this side only if it helps". It is the same thought as in the <a href="#kadane">running best</a> for arrays. <a href="#tr-path">Open</a></li>
 <li><strong>Undo when you leave.</strong> What you add to a shared dict or list when you enter a node, you must remove when you leave it. This is the heart of <a href="#bt-basics">backtracking</a> too. <a href="#tr-path">Open</a></li>
 <li><strong>Add, go down, take away.</strong> The same three steps as in <a href="#bt-basics">backtracking</a>. One path is shared by all calls, and only a path that fits is copied. <a href="#tr-path">Open</a></li>
-</ul>
-<h3>Level by level</h3>
-<ul>
-<li><strong>The length marks the end of the level.</strong> At the start of a round, the queue holds exactly one level. So take <code>len(q)</code> nodes. You need no second queue and no marks. <a href="#tr-bfs">Open</a></li>
-<li><strong>Two lists in place of a queue.</strong> <code>level = [c for n in level for c in (n.left, n.right) if c]</code> does one round in one line. It is as fast as a queue and easy to read. <a href="#tr-bfs">Open</a></li>
 </ul>
 <h3>Views of a tree</h3>
 <ul>

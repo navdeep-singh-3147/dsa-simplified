@@ -13,7 +13,7 @@ Take photos of a tree from different sides. The tree does not change. You only d
 | Around the edge | Left edge, leaves, right edge |
 | Width | The first and the last number of each level |
 
-The side views are on the page [Level by level](#tr-bfs).
+The side views are on the page [Level order traversal](#tr-bfs).
 
 ## Worked example 1: zigzag
 @ladder zigzag

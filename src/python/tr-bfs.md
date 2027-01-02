@@ -1,10 +1,10 @@
-title: Level by level
-lead: A queue visits the tree line by line, like reading a page. Use it when the question is about levels or about the nearest node.
+title: Level order traversal
+lead: A queue visits the tree level by level, like reading a page line by line. Use it when the question is about levels or about the nearest node.
 ---
 ## The idea
 Throw a stone into water. The waves go out in circles: first everything at distance 1, then distance 2. This is **breadth-first search** (BFS). In a tree the circles are the levels.
 
-A [queue](#st-basics) gives this order by itself: children go to the end, so they wait until the whole current level is done.
+A [queue](#st-basics) gives this order by itself: children go to the end, so they wait until the whole current level is done. For a first, simple walkthrough with the queue on paper, see [the four orders](#tr-walk).
 
 ## The template: breadth-first search (BFS)
 ```python One level in each round
@@ -26,7 +26,7 @@ while q:
 At the start of a round, the queue holds exactly one level. So take `len(q)` nodes. You need no second queue and no marks.
 @end
 
-## Worked example 1: all levels
+## Worked example 1: level order, one list for each level
 @ladder level_order
 
 @dry level_order

@@ -1,5 +1,5 @@
 title: Pre-order, in-order, post-order
-lead: Three ways to walk through a tree, each with recursion and with your own stack. They are the basis of almost every other tree problem.
+lead: Three ways to walk through a tree, each with recursion and with your own stack, and level order with a queue. They are the basis of almost every other tree problem.
 ---
 ## The idea
 You visit a house with many rooms. At each door, you can write down the name of the room at three moments: when you **enter** it, when you come back from the **left** part, or when you **leave** it for the last time. The way through the house is always the same. Only the moment of writing changes.
@@ -9,7 +9,7 @@ You visit a house with many rooms. At each door, you can write down the name of 
 | **Pre-order** | Before both sides | 4 2 1 3 6 | Copy, save, print folders |
 | **In-order** | Between the sides | 1 2 3 4 6 | Read a search tree in sorted order |
 | **Post-order** | After both sides | 1 3 2 6 4 | Size, depth, delete, evaluate |
-| **Level order** | Line by line, with a queue | 4 2 6 1 3 | [Levels, shortest way](#tr-bfs) |
+| **Level order** | Line by line, with a queue | 4 2 6 1 3 | Levels, the nearest node |
 
 @trick The name tells you where the node is
 **Pre** = the node is before its children. **In** = in the middle. **Post** = after. Left always comes before right. So you never have to learn the orders by heart.
@@ -214,7 +214,56 @@ look at 4: 6 was finished just now, take 4   empty             1 3 2 6 4
 
 @dry postorder
 
-## One loop for all three
+## Level order: line by line
+The first three orders go **down** first. Level order goes **across**: first the root, then all its children, then all their children. So it is not part of the walk above, and it needs another helper: a **queue** in place of a stack.
+
+| | Stack | Queue |
+|---|---|---|
+| Who comes out first? | The newest one | The oldest one |
+| So the walk goes | Down, into one side | Across, one level after the other |
+
+1. Put the root into the queue.
+2. Take the node at the **front** and write it down.
+3. Put its left child, then its right child, at the **end**.
+4. Repeat until the queue is empty.
+
+```text On paper (the front of the queue is on the left)
+take    put at the end    queue after it    written
+-       4                 4
+4       2, then 6         2 6               4
+2       1, then 3         6 1 3             4 2
+6       -                 1 3               4 2 6
+1       -                 3                 4 2 6 1
+3       -                 empty             4 2 6 1 3
+```
+
+Look at the third line: 1 and 3 wait behind 6. That is why level 2 is finished before level 3 begins.
+
+@trace level_queue.py | Level order with a queue
+hide: q, root
+show: queue=[x.val for x in q]
+run: level_order(tree([4, 2, 6, 1, 3])) | Five nodes
+run: level_order(tree([1, None, 2, 3])) | Only one node in each level
+---
+from collections import deque
+
+def level_order(root):
+    out, q = [], deque([root] if root else [])
+    while q:
+        node = q.popleft()
+        out.append(node.val)             #: Take {node} from the front of the queue and write it down.
+        if node.left:
+            q.append(node.left)          #: Its left child {node.left} goes to the end of the queue.
+        if node.right:
+            q.append(node.right)         #: Its right child {node.right} goes to the end of the queue.
+    return out
+@end
+
+Compare it with the pre-order loop: only two things are different. `popleft()` replaces `pop()`, and the **left** child goes in first.
+
+The interview question (LeetCode 102) wants one list for **each level**: `[[4], [2, 6], [1, 3]]`. The page [Level order traversal](#tr-bfs) adds this with one more loop, and shows the version with recursion.
+
+## One loop for the three depth-first orders
 If you forget the loops in the interview, use this. Put a mark next to each node: "was I here before?" The order of the three pushes is the order of the walk, backwards.
 
 ```python run One pattern, three orders

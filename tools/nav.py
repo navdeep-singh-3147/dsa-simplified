@@ -39,8 +39,8 @@ NAVS={'python':{
       ['Patterns',[['st-match','Match pairs'],['st-eval','Evaluate and decode'],['st-mono','Monotonic stack'],['st-design','Build your own']]],
       ['Revise',[['st-drills','Code drills'],['st-tricks','All tricks on one page']]]]},
     {'t':'Trees','g':[
-      ['Basics', [['tr-basics', 'How trees work'], ['tr-walk', 'Pre-order, in-order, post-order'], ['tr-map', 'Which pattern do I use?']]],
-      ['Patterns', [['tr-dfs', 'Ask both children'], ['tr-path', 'Paths in a tree'], ['tr-bfs', 'Level by level'], ['tr-views', 'Views of a tree'], ['tr-bst', 'Binary search trees'], ['tr-ops', 'Insert, delete, iterate'], ['tr-build', 'Build and save trees'], ['tr-change', 'Parents and links'], ['tr-range', 'Range queries with updates'], ['tr-ai', 'Decision trees from scratch']]],
+      ['Basics', [['tr-basics', 'How trees work'], ['tr-walk', 'Pre-order, in-order, post-order'], ['tr-bfs', 'Level order traversal'], ['tr-map', 'Which pattern do I use?']]],
+      ['Patterns', [['tr-dfs', 'Ask both children'], ['tr-path', 'Paths in a tree'], ['tr-views', 'Views of a tree'], ['tr-bst', 'Binary search trees'], ['tr-ops', 'Insert, delete, iterate'], ['tr-build', 'Build and save trees'], ['tr-change', 'Parents and links'], ['tr-range', 'Range queries with updates'], ['tr-ai', 'Decision trees from scratch']]],
       ['Revise', [['tr-drills', 'Code drills'], ['tr-tricks', 'All tricks on one page']]]]},
     {'t':'Heaps','g':[
       ['Basics', [['hp-basics', 'How heaps work'], ['hp-sort', 'Build a heap and heapsort'], ['hp-map', 'Which pattern do I use?']]],
