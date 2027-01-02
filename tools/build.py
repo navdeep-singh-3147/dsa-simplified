@@ -227,7 +227,7 @@ def page(p):
     ms='<span>Code in Python</span>'+''.join(f'<span>{esc(x)}</span>' for x in M.get('meta','').split(' ;; ') if x)
     OUT.joinpath(pid+'.html').write_text(f'<header class="ph"><div class="eb">{esc(WHERE[pid].replace(" / "," · ") or "Python")}</div><h1>{esc(M["title"])}</h1><p class="lead">{esc(M["lead"])}</p><div class="meta">{ms}</div></header>\n{h}\n')
     tx=re.sub(r'<script.*?</script>','',h,flags=re.S)
-    return [html.unescape(re.sub('<[^>]+>','',x)) for x in re.findall(r'<h[23]>(.*?)</h[23]>',h)],set(re.findall(r'href="#([\w-]+)"',h)),len(re.sub('<[^>]+>',' ',tx).split())
+    return [html.unescape(re.sub('<[^>]+>','',x)) for x in re.findall(r'<h(?:[23]|4 class="lt"[^>]*)>(.*?)</h[234]>',h)],set(re.findall(r'href="#([\w-]+)"',h)),len(re.sub('<[^>]+>',' ',tx).split())
 CODE=[x.strip('\n') for x in (SRC/'mock-code.txt').read_text().split('\n====\n')]
 import helpers
 HELP=helpers.BASE+helpers.NODES
@@ -299,9 +299,11 @@ def drills():
                 assert e,('no bug',t)
         if 'np.' in code+D.get('tests','')+D.get('answer',''):d['np']=1
         DRILLS.append(d)
+def label(L):return L['t']+(f" (LeetCode {L['lc']})" if L['lc'] not in ('-','') else '')
 def ladder(i):
     L=LABS[i];d=dict(id=i,t=L['t'],app=L['app'],why=L['why'])
-    return f'<div class="lad" data-id="{i}"><script type="application/json">'+json.dumps(d,ensure_ascii=False).replace('</','<\\/')+'</script></div>'
+    n=label(L)
+    return f'<div class="lth"><h4 class="lt" data-src="{esc(n)}">{esc(n)}</h4><a href="#problems" data-lab="{i}">Solve it yourself</a></div><div class="lad" data-id="{i}"><script type="application/json">'+json.dumps(d,ensure_ascii=False).replace('</','<\\/')+'</script></div>'
 if __name__=='__main__':
     import os
     if os.environ.get('PYTHONHASHSEED')!='0':os.environ['PYTHONHASHSEED']='0';os.execv(sys.executable,[sys.executable,*sys.argv])      # the same order of sets in every build
@@ -312,6 +314,7 @@ if __name__=='__main__':
         a,b,w=page(p);heads[p.stem]=a;links[p.stem]=b;tot+=w;print(f'{p.stem:16}{w}')
     for i in TITLES:
         if i not in heads:print('MISSING PAGE',i)
+    shown={x for v in heads.values() for x in v};heads['_open']=[[i,label(L)] for i,L in LABS.items() if label(L) not in shown]
     (OUT/'heads.json').write_text(json.dumps(heads,ensure_ascii=False));CACHE.write_text(json.dumps(RC))
     (OUT/'labs.json').write_text('[\n'+',\n'.join(json.dumps(x,ensure_ascii=False) for x in LABS.values())+'\n]')
     (OUT/'runs.json').write_text('{\n'+',\n'.join(json.dumps(i)+':'+json.dumps(BYFILE[d] if isinstance(d,str) else d,ensure_ascii=False,separators=(',',':')) for i,d in RUNS.items())+'\n}')

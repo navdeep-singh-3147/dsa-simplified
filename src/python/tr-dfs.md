@@ -28,6 +28,11 @@ def f(node):
 
 Look at the row **call stack** in the dry run. It shows the calls that are open now: the path from the root to the current node. Its length is the space that you use.
 
+### Nodes or edges?
+This depth counts **nodes**: a tree with one node has depth 1. Some books count **edges**, the lines between the nodes. Then the same tree has height 0, and the empty case must return −1 in place of 0. Ask the interviewer which one is meant.
+
+The next famous question on top of the depth is the [diameter](#tr-path), the longest path between any two nodes. It counts edges.
+
 ## Worked example 2: mirror a tree
 @ladder invert_tree
 

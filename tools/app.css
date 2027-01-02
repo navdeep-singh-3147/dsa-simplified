@@ -92,3 +92,5 @@ figure.chz{border-radius:0!important;hyphens:manual}figure.chz li>*{display:flex
 .gar{fill:var(--muted)}.gw{font:12px var(--mono);text-anchor:middle;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 .gs .gr{margin:0}.gs{display:flex;flex-wrap:wrap;gap:6px 18px}.gs small{display:block;font:400 11.5px var(--mono);color:var(--muted);line-height:1.5}
 .shp{display:block;font:400 11.5px var(--mono);color:var(--muted);line-height:1.3}
+
+.lth{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px;margin:1.5em 0 .6em}.art .lth h4{margin:0;scroll-margin-top:72px}.lth a{font:500 13px var(--ui);white-space:nowrap}.lth+.lad{margin-top:0}
